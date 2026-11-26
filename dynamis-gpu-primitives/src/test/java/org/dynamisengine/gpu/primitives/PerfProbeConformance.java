@@ -18,6 +18,7 @@ import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.gpu.api.compute.Placement;
 import org.dynamisengine.gpu.primitives.GemmF16.Algorithm;
+import org.dynamisengine.gpu.primitives.GemmF16.Epilogue;
 import org.dynamisengine.gpu.primitives.GemmF16.Shape;
 import org.dynamisengine.gpu.primitives.QuantizedMatrix.Format;
 import org.junit.jupiter.api.AfterEach;
@@ -70,6 +71,16 @@ abstract class PerfProbeConformance {
                 t.wallMedian(), t.encodeMedian(), check);
     }
 
+    /** One raw product record (1.15 step 5): times in microseconds per product, normalized by the repetitions. */
+    void rawProduct(StringBuilder out, String section, long seed, int round, int order, String arm, int reps, String algorithm,
+            String format, int block, Shape s, String input, String output, String epilogue, GpuBenchmark.Timing x) {
+        BenchRaw.header("product", "backend|device|section|seed|round|order|arm|reps|algorithm|format|block|m|n|k|batch|layout|input|output"
+                + "|epilogue|gpu_us|encode_us|wall_us");
+        BenchRaw.line(out, "product", device.adapter().backend(), device.adapter().name(), section, seed, round, order, arm, reps, algorithm,
+                format, block, s.m(), s.n(), s.k(), s.batch(), s.transposeB() ? "B^T" : "B", input, output, epilogue,
+                x.gpuMicros(), x.encodeMicros(), x.wallMicros());
+    }
+
     /** Worst |C - exact| / (4 k 2^-24 sum |a b|) over sampled elements of C = A B (or A B^T). */
     static double checkGemm(float[] c, GemmF16.Elements a, GemmF16.Elements b, Shape s, SplittableRandom r) {
         double worst = 0;
@@ -95,6 +106,9 @@ abstract class PerfProbeConformance {
         if (only.contains("gate")) prefillGate();
         if (only.contains("pad")) padExperiment();
         if (only.contains("kernelab")) kernelAb();
+        if (only.contains("route")) route();
+        if (only.contains("bridge")) routeBridge();
+        if (only.contains("heldout")) heldout();
         if (only.contains("gemm")) squareGemm();
         if (only.contains("selector")) selectorMisses();
         if (only.contains("quant")) quantized();
@@ -134,6 +148,17 @@ abstract class PerfProbeConformance {
             var t = GpuBenchmark.alternating(device, bodies, ROUNDS);
             for (int i = 0; i < kernels.size(); i++)
                 print(section, names.get(i), s, input.name(), selected.get(i), GpuBenchmark.Stats.of(t.get(i)), checks[i]);
+            var raw = new StringBuilder();
+            long seed = 0x5eed ^ s.m() * 31L ^ s.n() * 17L ^ s.k();
+            for (int i = 0; i < kernels.size(); i++)
+                for (int round = 0; round < ROUNDS; round++) {
+                    var x = t.get(i).get(round);
+                    // alternating: round r runs workload (r + j) mod size at position j
+                    int order = Math.floorMod(i - round, kernels.size());
+                    rawProduct(raw, section, seed, round, order, names.get(i), GpuBenchmark.lastReps, selected.get(i), "FP16", 0, s,
+                            input.name(), "FP32", "NONE", x);
+                }
+            BenchRaw.flush(raw);
         } finally {
             kernels.forEach(GemmF16::close);
         }
@@ -491,6 +516,262 @@ abstract class PerfProbeConformance {
         } finally {
             kernels.forEach(GemmF16::close);
         }
+    }
+
+    static int[] intList(String property, String fallback) {
+        return java.util.Arrays.stream(System.getProperty(property, fallback).split(",")).mapToInt(Integer::parseInt).toArray();
+    }
+
+    short[] halves16(GpuBuffer b) {
+        try (var e = device.encoder()) {
+            var r = e.download(b);
+            try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+            var bb = java.nio.ByteBuffer.wrap(r.bytes()).order(java.nio.ByteOrder.nativeOrder());
+            short[] h = new short[r.bytes().length / 2];
+            for (int i = 0; i < h.length; i++) h[i] = bb.getShort(2 * i);
+            return h;
+        }
+    }
+
+    static final int GUARD = 64;   // halves after C that a product must not write
+    static final short NAN16 = 0x7E00;
+
+    /**
+     * Worst sampled error of an FP16 C = epilogue(A W^T) against the exact dequantized W, over a sanity bound: the loose
+     * accumulation bound 4 k 2^-24 sum |a w| (which also covers rounding W to FP16 for k >= 512), carried through SiLU
+     * (Lipschitz 1.1) and the gate, plus the final rounding to FP16. The corners and the first and last rows and columns
+     * are always sampled. Infinite for a NaN.
+     */
+    static double checkHalf(short[] c, GemmF16.Elements a, QuantizedMatrix w, byte[] packed, Shape s, Epilogue epi, short[] gate,
+            short[] residual, SplittableRandom r) {
+        int m = s.m(), n = s.n(), k = s.k();
+        double worst = 0;
+        for (int t = 0; t < 40; t++) {
+            int i, j;
+            if (t < 4) { i = (t & 1) == 0 ? 0 : m - 1; j = (t & 2) == 0 ? 0 : n - 1; }
+            else if (t < 12) { i = t % 2 == 0 ? 0 : m - 1; j = r.nextInt(n); }
+            else if (t < 20) { i = r.nextInt(m); j = t % 2 == 0 ? 0 : n - 1; }
+            else { i = r.nextInt(m); j = r.nextInt(n); }
+            double acc = 0, mag = 0;
+            for (int l = 0; l < k; l++) {
+                double x = a.at((long) i * k + l), y = w.value(packed, j, l);
+                acc += x * y; mag += Math.abs(x * y);
+            }
+            double v = acc, b = 4.0 * k * 0x1p-24 * mag;
+            if (epi.activation() == Epilogue.Activation.SILU) { v = v / (1 + Math.exp(-v)); b = 1.1 * b + 1e-6 * Math.abs(v); }
+            if (epi.gated()) { double g = Float.float16ToFloat(gate[i * n + j]); v *= g; b *= Math.abs(g); }
+            if (epi.residual()) v += Float.float16ToFloat(residual[i * n + j]);
+            b += Math.abs(v) * 0x1p-11 + 0x1p-25 + 1e-30;
+            double got = Float.float16ToFloat(c[i * n + j]);
+            double err = Math.abs(got - v) / b;
+            worst = Double.isNaN(err) ? Double.POSITIVE_INFINITY : Math.max(worst, err);
+        }
+        return worst;
+    }
+
+    static Epilogue epilogue(String name) {
+        return switch (name) {
+            case "NONE" -> Epilogue.NONE;
+            case "RESIDUAL" -> Epilogue.NONE.withResidual();
+            case "SILU_GATE" -> Epilogue.NONE.withActivation(Epilogue.Activation.SILU).withGate();
+            default -> throw new IllegalArgumentException(name);
+        };
+    }
+
+    /** The production projection roles: n, k and their epilogues (1.15 step 5 plan, section 4). */
+    static Object[] role(String role) {
+        return switch (role) {
+            case "qo" -> new Object[] {4096, 4096, new String[] {"NONE", "RESIDUAL"}};
+            case "kv" -> new Object[] {1024, 4096, new String[] {"NONE"}};
+            case "upgate" -> new Object[] {14336, 4096, new String[] {"NONE", "SILU_GATE"}};
+            case "down" -> new Object[] {4096, 14336, new String[] {"RESIDUAL"}};
+            default -> throw new IllegalArgumentException("role " + role);
+        };
+    }
+
+    /**
+     * Routing discovery (1.15 step 5): the current public QuantizedGemm AUTO against the direct path (unpackF16 into a
+     * preallocated FP16 scratch, then GemmF16 AUTO), FP16 activations and FP16 C with the stack's epilogues, on the
+     * production projection shapes; at m <= 16 forced SKINNY and TILED too. Every arm is checked (sampled elements
+     * including the corners and edges, and the guard after C) before the arms run counterbalanced in the same rounds,
+     * on identical packed bytes. The direct path is a test-harness candidate, not public API.
+     * Properties: perf.routeFormats (FORMAT/block), perf.routeM, perf.routeRoles (qo, kv, upgate, down), perf.routeSeed,
+     * perf.routeSection. Lines: perf|route|FORMAT/block role:epilogue arm|..., input FP16>FP16, then raw-product rows.
+     */
+    private void route() {
+        long seed = Long.getLong("perf.routeSeed", 1515);
+        var formats = List.of(System.getProperty("perf.routeFormats", "Q4K/256,Q4M/32,Q4M/128,Q5K/256,Q6K/256,Q4/32,Q8/32").split(","));
+        int[] ms = intList("perf.routeM", "16,17,32,63,64,65,127,128");
+        var roles = List.of(System.getProperty("perf.routeRoles", "qo,kv,upgate,down").split(","));
+        String section = System.getProperty("perf.routeSection", "route");
+        try (var auto = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16);
+             var skinny = QuantizedGemm.create(device, QuantizedGemm.Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP16);
+             var tiled = QuantizedGemm.create(device, QuantizedGemm.Algorithm.TILED, GemmF16.Input.FP16, Precision.FP16);
+             var gemm = GemmF16.create(device, GemmF16.Input.FP16, Precision.FP16); var unpack = Quantize.create(device)) {
+            for (String role : roles) {
+                Object[] spec = role(role);
+                int n = (int) spec[0], k = (int) spec[1];
+                String[] epis = (String[]) spec[2];
+                var r = new SplittableRandom(seed ^ role.hashCode());
+                float[] values = new float[n * k];
+                for (int i = 0; i < values.length; i++) values[i] = (float) (r.nextGaussian() * 0.02);
+                try (var w16 = buffer(2L * n * k)) {
+                    for (String fb : formats) {
+                        String[] fp = fb.split("/");
+                        var format = Format.valueOf(fp[0]);
+                        int block = Integer.parseInt(fp[1]);
+                        QuantizedMatrix w;
+                        byte[] packed;
+                        try {
+                            w = new QuantizedMatrix(format, block, n, k);
+                            packed = w.quantize(values);
+                        } catch (RuntimeException ex) {
+                            System.out.println("perf-unsupported|" + section + "|" + fb + "|" + role + "|all|" + ex.getMessage());
+                            continue;
+                        }
+                        byte[] up = packed.length % 4 == 0 ? packed : java.util.Arrays.copyOf(packed, (packed.length + 3) & ~3);
+                        try (var gw = buffer(up.length)) {
+                            run(e -> e.upload(gw, up));
+                            for (int m : ms) routeCase(section, seed, fb, role, epis, w, packed, gw, w16, m, n, k, r, auto, skinny, tiled, gemm, unpack);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void routeCase(String section, long seed, String fb, String role, String[] epis, QuantizedMatrix w, byte[] packed, GpuBuffer gw,
+            GpuBuffer w16, int m, int n, int k, SplittableRandom r, QuantizedGemm auto, QuantizedGemm skinny, QuantizedGemm tiled, GemmF16 gemm,
+            Quantize unpack) {
+        var s = Shape.ofTransposedB(m, n, k, 1, 0);
+        short[] ah = GemmF16Conformance.halves(m * k + (m * k & 1), r);
+        short[] gh = GemmF16Conformance.halves(m * n + (m * n & 1), r), rh = GemmF16Conformance.halves(m * n + (m * n & 1), r);
+        var aEl = GemmF16.Elements.fp16(ah);
+        long cHalves = (long) m * n + GUARD;
+        try (var ga = buffer(2L * ah.length); var gg = buffer(2L * gh.length); var gres = buffer(2L * rh.length);
+             var gc = buffer((2 * cHalves + 3) & ~3L)) {
+            run(e -> e.upload(ga, GemmF16Conformance.bytes(ah)).upload(gg, GemmF16Conformance.bytes(gh)).upload(gres, GemmF16Conformance.bytes(rh)));
+            for (String epiName : epis) {
+                var epi = epilogue(epiName);
+                GpuBuffer gate = epi.gated() ? gg : null, res = epi.residual() ? gres : null;
+                var names = new ArrayList<String>();
+                var selected = new ArrayList<String>();
+                var bodies = new ArrayList<Consumer<GpuCommandEncoder>>();
+                names.add("AUTO"); selected.add(auto.algorithm(s, w).name());
+                bodies.add(e -> auto.encode(e, ga, w, gw, gc, s, epi, null, gate, res));
+                names.add("direct"); selected.add("UNPACK16+" + gemm.algorithm(s).name());
+                bodies.add(e -> { unpack.unpackF16(e, w, gw, w16); gemm.encode(e, ga, w16, gc, s, epi, null, gate, res); });
+                if (m <= GemmF16.SKINNY_MAX_M) {
+                    names.add("SKINNY"); selected.add("SKINNY");
+                    bodies.add(e -> skinny.encode(e, ga, w, gw, gc, s, epi, null, gate, res));
+                    names.add("TILED"); selected.add("TILED");
+                    bodies.add(e -> tiled.encode(e, ga, w, gw, gc, s, epi, null, gate, res));
+                }
+                double[] checks = new double[bodies.size()];
+                for (int i = 0; i < bodies.size(); i++) {
+                    var body = bodies.get(i);
+                    run(e -> e.fill(gc, 0x7E007E00));   // FP16 NaNs: a skipped element fails the check
+                    run(body);
+                    short[] c = halves16(gc);
+                    checks[i] = checkHalf(c, aEl, w, packed, s, epi, gh, rh, new SplittableRandom(seed + m));
+                    String what = section + " " + fb + " " + role + ":" + epiName + " " + names.get(i) + " m=" + m;
+                    assertTrue(checks[i] <= 1, what + ": sampled error " + checks[i] + " of the bound");
+                    for (long g = (long) m * n; g < cHalves; g++) assertEquals(NAN16, c[(int) g], what + ": guard half " + g + " written");
+                }
+                var t = GpuBenchmark.counterbalanced(device, bodies, ROUNDS, true);
+                String variant = fb + " " + role + ":" + epiName + " ";
+                for (int i = 0; i < bodies.size(); i++)
+                    print(section, variant + names.get(i), s, "FP16>FP16", selected.get(i), GpuBenchmark.Stats.of(t.get(i)), checks[i]);
+                var raw = new StringBuilder();
+                String[] fp = fb.split("/");
+                for (int round = 0; round < ROUNDS; round++) {
+                    int[] order = GpuBenchmark.lastOrders[round];
+                    for (int pos = 0; pos < order.length; pos++) {
+                        int i = order[pos];
+                        rawProduct(raw, section + ":" + role, seed, round, pos, names.get(i), GpuBenchmark.lastReps, selected.get(i), fp[0],
+                                Integer.parseInt(fp[1]), s, "FP16", "FP16", epiName, t.get(i).get(round));
+                    }
+                }
+                BenchRaw.flush(raw);
+            }
+        }
+    }
+
+    /**
+     * The bridge to step 4's gate (1.15 step 5): FP32 C, no epilogue, quantized AUTO against direct, counterbalanced, on
+     * the gate's three shapes. Lines: perf|route-bridge|FORMAT/block shape arm|...
+     */
+    private void routeBridge() {
+        long seed = Long.getLong("perf.routeSeed", 1515);
+        var formats = List.of(System.getProperty("perf.bridgeFormats", "Q4K/256,Q4/32").split(","));
+        int[] ms = intList("perf.bridgeM", "17,64,127");
+        int[][] nks = {{4096, 4096}, {14336, 4096}, {4096, 14336}};
+        try (var auto = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32);
+             var gemm = GemmF16.create(device, GemmF16.Input.FP16, Precision.FP32); var unpack = Quantize.create(device)) {
+            for (int[] nk : nks) {
+                int n = nk[0], k = nk[1];
+                var r = new SplittableRandom(seed ^ n * 31L ^ k);
+                float[] values = new float[n * k];
+                for (int i = 0; i < values.length; i++) values[i] = (float) (r.nextGaussian() * 0.02);
+                try (var w16 = buffer(2L * n * k)) {
+                    for (String fb : formats) {
+                        String[] fp = fb.split("/");
+                        var w = new QuantizedMatrix(Format.valueOf(fp[0]), Integer.parseInt(fp[1]), n, k);
+                        byte[] packed = w.quantize(values);
+                        byte[] up = packed.length % 4 == 0 ? packed : java.util.Arrays.copyOf(packed, (packed.length + 3) & ~3);
+                        try (var gw = buffer(up.length)) {
+                            run(e -> e.upload(gw, up));
+                            for (int m : ms) {
+                                var s = Shape.ofTransposedB(m, n, k, 1, 0);
+                                short[] ah = GemmF16Conformance.halves(m * k + (m * k & 1), r);
+                                var aEl = GemmF16.Elements.fp16(ah);
+                                try (var ga = buffer(2L * ah.length); var gc = buffer(s.cBytes())) {
+                                    run(e -> e.upload(ga, GemmF16Conformance.bytes(ah)));
+                                    List<Consumer<GpuCommandEncoder>> bodies = List.of(e -> auto.encode(e, ga, w, gw, gc, s),
+                                            e -> { unpack.unpackF16(e, w, gw, w16); gemm.encode(e, ga, w16, gc, s); });
+                                    String[] names = {"AUTO", "direct"};
+                                    String[] selected = {auto.algorithm(s, w).name(), "UNPACK16+" + gemm.algorithm(s).name()};
+                                    double[] checks = new double[2];
+                                    for (int i = 0; i < 2; i++) {
+                                        var body = bodies.get(i);
+                                        run(e -> e.fill(gc, 0x7FC00000));
+                                        run(body);
+                                        checks[i] = checkQuant(download(gc), aEl, w, packed, s);
+                                        assertTrue(checks[i] <= 1, "bridge " + fb + " " + names[i] + " " + s + ": " + checks[i]);
+                                    }
+                                    var t = GpuBenchmark.counterbalanced(device, bodies, ROUNDS, true);
+                                    var raw = new StringBuilder();
+                                    for (int i = 0; i < 2; i++) print("route-bridge", fb + " " + n + "x" + k + " " + names[i], s, "FP16>FP32", selected[i],
+                                            GpuBenchmark.Stats.of(t.get(i)), checks[i]);
+                                    for (int round = 0; round < ROUNDS; round++) {
+                                        int[] order = GpuBenchmark.lastOrders[round];
+                                        for (int pos = 0; pos < 2; pos++)
+                                            rawProduct(raw, "route-bridge", seed, round, pos, names[order[pos]], GpuBenchmark.lastReps, selected[order[pos]],
+                                                    fp[0], Integer.parseInt(fp[1]), s, "FP16", "FP32", "NONE", t.get(order[pos]).get(round));
+                                    }
+                                    BenchRaw.flush(raw);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * The dense selector's held-out generalization set (1.15 step 5): 31, 32 and 33 column groups (N = 496, 512, 528
+     * with B^T; 1984, 2048, 2112 with B), M = 1, 3, 8, 16, two long K. Not used for fitting. Lines: perf|heldout|...
+     */
+    private void heldout() {
+        var all = List.of(Algorithm.values());
+        int[] ms = intList("perf.heldoutM", "1,3,8,16");
+        int[] ks = intList("perf.heldoutK", "4096,14336");
+        for (int k : ks)
+            for (int m : ms) {
+                for (int n : new int[] {496, 512, 528}) gemmCase("heldout", Shape.ofTransposedB(m, n, k, 1, 0), GemmF16.Input.FP16, all);
+                for (int n : new int[] {1984, 2048, 2112}) gemmCase("heldout", Shape.of(m, n, k, 1, 0), GemmF16.Input.FP16, all);
+            }
     }
 
     interface WeightBody { void accept(GpuCommandEncoder e, GpuBuffer w); }

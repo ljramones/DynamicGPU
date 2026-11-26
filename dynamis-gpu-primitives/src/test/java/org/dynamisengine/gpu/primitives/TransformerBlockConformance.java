@@ -117,6 +117,8 @@ abstract class TransformerBlockConformance {
         final QuantizedMatrix q;
         final byte[] packed;
         final GpuBuffer buffer;
+        /** The projection: q, k, v, o, up, gate or down (1.15 step 5 routing). */
+        String role = "";
 
         Weight(int n, int k, Format format, SplittableRandom r) {
             this.n = n; this.k = k;
@@ -163,11 +165,20 @@ abstract class TransformerBlockConformance {
          * selects 2; =compare alternates all four in the same rounds.
          */
         int mode = "dequant".equals(System.getProperty("block.quantPrefill")) ? 2 : 0;
+        /**
+         * Mode 4, routed (1.15 step 5, a test-harness candidate): per projection role, direct from the smallest m in
+         * {@code -Dblock.route=q=17,k=64,...}; a role not listed, or a smaller m, keeps QuantizedGemm AUTO.
+         */
+        final java.util.Map<String, Integer> route = parseRoute(System.getProperty("block.route", ""));
         final Quantize unpack = Quantize.create(device);
         final Cast cast = Cast.create(device);
         GpuBuffer w16, w32;
 
-        boolean unpacks(Weight w, int m) { return w.q != null && mode > 0 && m > QuantizedGemm.skinnyMaxM(w.q.format()); }
+        boolean unpacks(Weight w, int m) {
+            if (w.q == null || mode == 0) return false;
+            if (mode == 4) return route.containsKey(w.role) && m >= route.get(w.role);
+            return m > QuantizedGemm.skinnyMaxM(w.q.format());
+        }
 
         void encode(GpuCommandEncoder e, GpuBuffer a, Weight w, GpuBuffer c, int m, Epilogue epi, GpuBuffer gate, GpuBuffer residual) {
             var s = GemmF16.Shape.ofTransposedB(m, w.n, w.k, 1f, 0f);
@@ -175,7 +186,7 @@ abstract class TransformerBlockConformance {
             else if (unpacks(w, m)) {
                 if (mode == 3) { gemm.encode(e, a, w.resident(unpack), c, s, epi, null, gate, residual); return; }
                 if (w16 == null) w16 = buffer(2L * F * D);
-                if (mode == 2) unpack.unpackF16(e, w.q, w.buffer, w16);   // 1.15.0: straight to FP16
+                if (mode == 2 || mode == 4) unpack.unpackF16(e, w.q, w.buffer, w16);   // 1.15.0: straight to FP16
                 else {
                     if (w32 == null) w32 = buffer(4L * F * D);
                     var view = StridedView.contiguous((long) w.n * w.k);
@@ -188,7 +199,7 @@ abstract class TransformerBlockConformance {
 
         String selected(Weight w, int m) {
             var s = GemmF16.Shape.ofTransposedB(m, w.n, w.k, 1f, 0f);
-            if (unpacks(w, m)) return (mode == 3 ? "RESIDENT16+" : mode == 2 ? "UNPACK16+" : "UNPACK+CAST+") + gemm.algorithm(s).name();
+            if (unpacks(w, m)) return (mode == 3 ? "RESIDENT16+" : mode == 2 || mode == 4 ? "UNPACK16+" : "UNPACK+CAST+") + gemm.algorithm(s).name();
             return w.q == null ? gemm.algorithm(s).name() : qgemm.algorithm(s, w.q).name();
         }
 
@@ -197,6 +208,23 @@ abstract class TransformerBlockConformance {
             if (w16 != null) w16.close();
             if (w32 != null) w32.close();
         }
+    }
+
+    static java.util.Map<String, Integer> parseRoute(String spec) {
+        var map = new java.util.HashMap<String, Integer>();
+        for (String part : spec.split(",")) {
+            if (part.isBlank()) continue;
+            String[] kv = part.split("=");
+            map.put(kv[0].trim(), Integer.parseInt(kv[1].trim()));
+        }
+        return map;
+    }
+
+    /** The route of all seven projections at m tokens. */
+    String routes(Model model, int m) {
+        var p = model.products;
+        return "q=" + p.selected(model.wq, m) + " k=" + p.selected(model.wk, m) + " v=" + p.selected(model.wv, m) + " o=" + p.selected(model.wo, m)
+                + " up=" + p.selected(model.wup, m) + " gate=" + p.selected(model.wgate, m) + " down=" + p.selected(model.wdown, m);
     }
 
     /** Activations for up to {@code maxTokens} tokens. */
@@ -232,6 +260,7 @@ abstract class TransformerBlockConformance {
             wq = new Weight(QD, D, format, r); wk = new Weight(KD, D, format, r); wv = new Weight(KD, D, format, r);
             wo = new Weight(D, QD, format, r); wup = new Weight(F, D, format, r); wgate = new Weight(F, D, format, r);
             wdown = new Weight(D, F, format, r);
+            wq.role = "q"; wk.role = "k"; wv.role = "v"; wo.role = "o"; wup.role = "up"; wgate.role = "gate"; wdown.role = "down";
             float[] n1 = new float[D], n2 = new float[D];
             for (int i = 0; i < D; i++) { n1[i] = (float) (1 + 0.1 * r.nextGaussian()); n2[i] = (float) (1 + 0.1 * r.nextGaussian()); }
             norm1 = buffer(4L * D); norm2 = buffer(4L * D);
@@ -334,7 +363,9 @@ abstract class TransformerBlockConformance {
     private short[][] history;
 
     private void phase(Model model, Activations a, String weights, String phase, int t, int start) {
-        if ("compare".equals(System.getProperty("block.quantPrefill")) && !weights.equals("FP16") && t > 16) { compare(model, a, weights, phase, t, start); return; }
+        // a routed arm (-Dblock.route) can unpack at t <= 16, so the compare mode runs there too when a route is given
+        if ("compare".equals(System.getProperty("block.quantPrefill")) && !weights.equals("FP16")
+                && (t > 16 || !System.getProperty("block.route", "").isEmpty())) { compare(model, a, weights, phase, t, start); return; }
         var r = new SplittableRandom(31L * t + start);
         short[] x = gaussianHalves(t * D, 1, r);
         run(e -> e.upload(a.x0, bytes(x)));
@@ -347,53 +378,98 @@ abstract class TransformerBlockConformance {
             byte[] xb = bytes(x);
             Consumer<GpuCommandEncoder> pass = e -> { e.upload(a.x0, xb); model.forward(e, a, t, start, seq, layers); };
             var timings = new ArrayList<GpuBenchmark.Timing>();
+            var traces = new ArrayList<GpuBenchmark.Trace>();
             for (int i = 0; i < 2; i++) GpuBenchmark.once(device, pass, 1);   // warm
-            for (int i = 0; i < rounds; i++) timings.add(GpuBenchmark.once(device, pass, 1));
+            for (int i = 0; i < rounds; i++) {
+                var tr = GpuBenchmark.traced(device, pass);   // one submission per pass: host spans around it
+                traces.add(tr);
+                timings.add(tr.timing());
+            }
+            var raw = new StringBuilder();
+            BenchRaw.header("pass", "backend|device|weights|arm|phase|tokens|context|layers|round|order|reps|submissions|upload_bytes"
+                    + "|create_us|record_us|submit_us|wait_us|wall_us|gpu_us");
+            for (int i = 0; i < traces.size(); i++) {
+                var tr = traces.get(i);
+                BenchRaw.line(raw, "pass", device.adapter().backend(), device.adapter().name(), weights, model.products.mode == 2 ? "direct" : "AUTO",
+                        phase, t, start + t, layers, i, 0, 1, 1, xb.length, tr.createMicros(), tr.recordMicros(), tr.submitMicros(), tr.waitMicros(),
+                        tr.wallMicros(), tr.gpuMicros());
+            }
+            BenchRaw.flush(raw);
             var st = GpuBenchmark.Stats.of(timings);
             System.out.printf(Locale.ROOT, "block|%s|%s|%s|%d|%d|%d|%d|%.3f|%.3f|%.3f|%.3f|%.3f|%.1f|%.3g%n", device.adapter().backend(), weights, phase,
                     t, start + t, layers, st.n(), st.gpuMedian() / 1e3, st.gpuP10() / 1e3, st.gpuP90() / 1e3, st.wallMedian() / 1e3,
                     st.encodeMedian() / 1e3, t / (st.wallMedian() / 1e6), check);
-            System.out.println("block-selected|" + weights + "|" + phase + "|" + t + "|q=" + model.products.selected(model.wq, t) + " o="
-                    + model.products.selected(model.wo, t) + " up=" + model.products.selected(model.wup, t) + " down=" + model.products.selected(model.wdown, t));
+            System.out.println("block-selected|" + weights + "|" + phase + "|" + t + "|" + routes(model, t));
             profile(model, a, weights, phase, t, start, seq);
         }
     }
 
-    /** The quantized-prefill paths (with the resident FP16 control), each checked, then timed alternately in the same rounds. */
+    static final String[] MODE_NAMES = {"TILED", "two-pass", "direct", "resident", "routed"};
+
+    /**
+     * The quantized-prefill paths, each checked, then timed counterbalanced in the same rounds (1.15 step 5: with four
+     * arms the orders A B D C, B C A D, C D B A, D A C B). {@code -Dblock.compareModes} picks the arms (default
+     * 0,1,2,3: TILED, two-pass, direct, resident; 4 is routed). Before timing, the direct and resident arms must give
+     * bit for bit the same FP16 weights and the same layer output. Each arm's seven routes are printed; each round of
+     * each arm is a raw-pass record.
+     */
     private void compare(Model model, Activations a, String weights, String phase, int t, int start) {
         var r = new SplittableRandom(31L * t + start);
         short[] x = gaussianHalves(t * D, 1, r);
         byte[] xb = bytes(x);
-        String[] names = {"TILED", "two-pass", "direct", "resident"};
-        int paths = names.length;
+        int[] modes = java.util.Arrays.stream(System.getProperty("block.compareModes", "0,1,2,3").split(",")).mapToInt(Integer::parseInt).toArray();
+        int paths = modes.length;
         try (var seq = sequence(model, a, t, start, r)) {
             double[] checks = new double[paths];
-            for (int mode = 0; mode < paths; mode++) {
-                model.products.mode = mode;
+            short[][] outputs = new short[MODE_NAMES.length][];
+            for (int i = 0; i < paths; i++) {
+                model.products.mode = modes[i];
                 run(e -> e.upload(a.x0, xb));
                 run(e -> model.layer(e, 0, a, a.x0, a.x1, t, start, seq));
-                checks[mode] = checkLayer(model, a, x, t, start);
-                assertTrue(checks[mode] <= 1, weights + " " + names[mode] + " " + phase + " t=" + t + ": a stage of layer 0 is off by " + checks[mode]);
+                outputs[modes[i]] = halves(a.x1, t * D);
+                checks[i] = checkLayer(model, a, x, t, start);
+                assertTrue(checks[i] <= 1, weights + " " + MODE_NAMES[modes[i]] + " " + phase + " t=" + t + ": a stage of layer 0 is off by " + checks[i]);
+                System.out.println("block-selected|" + weights + "/" + MODE_NAMES[modes[i]] + "|" + phase + "|" + t + "|" + routes(model, t));
+            }
+            boolean both = outputs[2] != null && outputs[3] != null;
+            model.products.mode = 2;
+            if (both && model.products.unpacks(model.wdown, t)) {
+                // W_down unpacked into the scratch: the same bits as the resident copy; and the same layer output
+                run(e -> model.products.unpack.unpackF16(e, model.wdown.q, model.wdown.buffer, model.products.w16));
+                short[] scratch = halves(model.products.w16, model.wdown.n * model.wdown.k);
+                short[] resident = halves(model.wdown.resident(model.products.unpack), model.wdown.n * model.wdown.k);
+                boolean weightsSame = java.util.Arrays.equals(scratch, resident), outputSame = java.util.Arrays.equals(outputs[2], outputs[3]);
+                System.out.println("block-parity|" + weights + "|" + phase + "|" + t + "|direct-vs-resident|weights_bitwise=" + weightsSame
+                        + "|layer0_output_bitwise=" + outputSame);
+                assertTrue(weightsSame && outputSame, "direct and resident differ at t=" + t);
             }
             Consumer<GpuCommandEncoder> pass = e -> { e.upload(a.x0, xb); model.forward(e, a, t, start, seq, layers); };
-            var timings = new ArrayList<List<GpuBenchmark.Timing>>();
-            for (int mode = 0; mode < paths; mode++) {
-                timings.add(new ArrayList<>());
+            var bodies = new ArrayList<Consumer<GpuCommandEncoder>>();
+            for (int i = 0; i < paths; i++) {
+                int mode = modes[i];
+                bodies.add(e -> { model.products.mode = mode; pass.accept(e); });   // the mode is read while recording
                 model.products.mode = mode;
                 GpuBenchmark.once(device, pass, 1);   // warm each path
             }
-            for (int round = 0; round < rounds; round++)
-                for (int j = 0; j < paths; j++) {
-                    int mode = (round + j) % paths;
-                    model.products.mode = mode;
-                    timings.get(mode).add(GpuBenchmark.once(device, pass, 1));
-                }
-            for (int mode = 0; mode < paths; mode++) {
-                var st = GpuBenchmark.Stats.of(timings.get(mode));
+            var timings = GpuBenchmark.counterbalanced(device, bodies, rounds, false);
+            for (int i = 0; i < paths; i++) {
+                var st = GpuBenchmark.Stats.of(timings.get(i));
                 System.out.printf(Locale.ROOT, "block|%s|%s/%s|%s|%d|%d|%d|%d|%.3f|%.3f|%.3f|%.3f|%.3f|%.1f|%.3g%n", device.adapter().backend(), weights,
-                        names[mode], phase, t, start + t, layers, st.n(), st.gpuMedian() / 1e3, st.gpuP10() / 1e3, st.gpuP90() / 1e3,
-                        st.wallMedian() / 1e3, st.encodeMedian() / 1e3, t / (st.wallMedian() / 1e6), checks[mode]);
+                        MODE_NAMES[modes[i]], phase, t, start + t, layers, st.n(), st.gpuMedian() / 1e3, st.gpuP10() / 1e3, st.gpuP90() / 1e3,
+                        st.wallMedian() / 1e3, st.encodeMedian() / 1e3, t / (st.wallMedian() / 1e6), checks[i]);
             }
+            var raw = new StringBuilder();
+            BenchRaw.header("pass", "backend|device|weights|arm|phase|tokens|context|layers|round|order|reps|submissions|upload_bytes"
+                    + "|create_us|record_us|submit_us|wait_us|wall_us|gpu_us");
+            for (int round = 0; round < rounds; round++) {
+                int[] order = GpuBenchmark.lastOrders[round];
+                for (int pos = 0; pos < order.length; pos++) {
+                    var tm = timings.get(order[pos]).get(round);
+                    BenchRaw.line(raw, "pass", device.adapter().backend(), device.adapter().name(), weights, MODE_NAMES[modes[order[pos]]], phase, t,
+                            start + t, layers, round, pos, 1, 1, xb.length, "", "", "", "", tm.wallMicros(), tm.gpuMicros());
+                }
+            }
+            BenchRaw.flush(raw);
             model.products.mode = 0;
         }
     }
@@ -415,33 +491,80 @@ abstract class TransformerBlockConformance {
         }
     }
 
+    /**
+     * The sustained workload: one 512-token prefill then 32 decode tokens at a fixed position 4095, repeated for
+     * {@code minutes}; per-minute summaries ({@code block-sustained|}), every observation as a raw-soak record, and the
+     * device's memory statistics at warm-up and each minute, with high-water marks sampled after every cycle (1.15 step 5;
+     * all of it printed or sampled outside the timed submissions).
+     */
     private void sustained(Model model, String weights, int minutes) {
         int ctx = 4096, t = 512;
         var r = new SplittableRandom(99);
         short[] xp = gaussianHalves(t * D, 1, r), xd = gaussianHalves(D, 1, r);
+        BenchRaw.header("soak", "backend|minute|cycle|kind|index|gpu_us|encode_us|wall_us|elapsed_s");
+        BenchRaw.header("memory", "backend|label|elapsed_s|used_bytes|reserved_bytes|blocks|allocations|block_allocations|budget_bytes"
+                + "|device_usage_bytes|sampled_max_used_bytes|sampled_max_reserved_bytes|sampled_max_device_usage_bytes");
         try (var ap = new Activations(t); var ad = new Activations(1); var seqP = sequence(model, ap, t, 0, r)) {
             var seqD = sequence(model, ad, 1, ctx - 1, r);
             byte[] xpb = bytes(xp), xdb = bytes(xd);
             try (seqD) {
+                var raw = new StringBuilder();
+                long[] high = new long[3];
+                memory(raw, "warm-up", 0, high);
                 long end = System.nanoTime() + minutes * 60_000_000_000L, t0 = System.nanoTime();
-                int minute = 0;
+                int minute = 0, cycle = 0;
+                long preTokens = 0, decTokens = 0;
+                double preWall = 0, decWall = 0;
                 var pre = new ArrayList<GpuBenchmark.Timing>();
                 var dec = new ArrayList<GpuBenchmark.Timing>();
                 while (System.nanoTime() < end) {
-                    pre.add(GpuBenchmark.once(device, e -> { e.upload(ap.x0, xpb); model.forward(e, ap, t, 0, seqP, layers); }, 1));
+                    var p = GpuBenchmark.once(device, e -> { e.upload(ap.x0, xpb); model.forward(e, ap, t, 0, seqP, layers); }, 1);
+                    pre.add(p);
+                    preTokens += t; preWall += p.wallMicros();
+                    var ds = new GpuBenchmark.Timing[32];
                     for (int i = 0; i < 32; i++)
-                        dec.add(GpuBenchmark.once(device, e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); }, 1));
+                        ds[i] = GpuBenchmark.once(device, e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); }, 1);
+                    double elapsed = (System.nanoTime() - t0) / 1e9;
+                    BenchRaw.line(raw, "soak", device.adapter().backend(), minute + 1, cycle, "prefill512", 0, p.gpuMicros(), p.encodeMicros(), p.wallMicros(), elapsed);
+                    for (int i = 0; i < 32; i++) {
+                        dec.add(ds[i]);
+                        decTokens++; decWall += ds[i].wallMicros();
+                        BenchRaw.line(raw, "soak", device.adapter().backend(), minute + 1, cycle, "decode4096", i, ds[i].gpuMicros(), ds[i].encodeMicros(),
+                                ds[i].wallMicros(), elapsed);
+                    }
+                    sample(high);
+                    cycle++;
                     int now = (int) ((System.nanoTime() - t0) / 60_000_000_000L);
                     if (now > minute || System.nanoTime() >= end) {
-                        var ps = GpuBenchmark.Stats.of(pre); var ds = GpuBenchmark.Stats.of(dec);
+                        var ps = GpuBenchmark.Stats.of(pre); var dss = GpuBenchmark.Stats.of(dec);
                         System.out.printf(Locale.ROOT, "block-sustained|%s|%s|minute=%d|prefill512 n=%d wall=%.3fms gpu=%.3fms tok/s=%.0f|decode@4096 n=%d wall=%.3fms gpu=%.3fms tok/s=%.1f%n",
                                 device.adapter().backend(), weights, minute + 1, ps.n(), ps.wallMedian() / 1e3, ps.gpuMedian() / 1e3, t / (ps.wallMedian() / 1e6),
-                                ds.n(), ds.wallMedian() / 1e3, ds.gpuMedian() / 1e3, 1 / (ds.wallMedian() / 1e6));
+                                dss.n(), dss.wallMedian() / 1e3, dss.gpuMedian() / 1e3, 1 / (dss.wallMedian() / 1e6));
+                        memory(raw, "minute=" + (minute + 1), (System.nanoTime() - t0) / 1e9, high);
+                        BenchRaw.flush(raw);
                         pre.clear(); dec.clear(); minute = now;
                     }
                 }
+                BenchRaw.flush(raw);
+                System.out.printf(Locale.ROOT, "block-sustained-total|%s|%s|cycles=%d|prefill tokens=%d wall=%.3fs tok/s=%.1f|decode tokens=%d wall=%.3fs tok/s=%.2f%n",
+                        device.adapter().backend(), weights, cycle, preTokens, preWall / 1e6, preTokens / (preWall / 1e6), decTokens, decWall / 1e6,
+                        decTokens / (decWall / 1e6));
             }
         }
+    }
+
+    private void sample(long[] high) {
+        var m = device.memoryStats();
+        high[0] = Math.max(high[0], m.usedBytes());
+        high[1] = Math.max(high[1], m.reservedBytes());
+        high[2] = Math.max(high[2], m.deviceUsageBytes());
+    }
+
+    private void memory(StringBuilder raw, String label, double elapsed, long[] high) {
+        var m = device.memoryStats();
+        sample(high);
+        BenchRaw.line(raw, "memory", device.adapter().backend(), label, elapsed, m.usedBytes(), m.reservedBytes(), m.blocks(), m.allocations(),
+                m.blockAllocations(), m.budgetBytes(), m.deviceUsageBytes(), high[0], high[1], high[2]);
     }
 
     // ---- checks: each stage of layer 0 against a double-precision computation from that stage's GPU inputs ----

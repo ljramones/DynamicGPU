@@ -102,6 +102,7 @@ final class GpuBenchmark {
             reps = (int) Math.min(8192, Math.ceil(reps * Math.min(8.0, 24e6 / Math.max(1, fastest))));
             assertTrue(ramp < 32, "could not size a 20 ms round");
         }
+        lastReps = reps;
         var out = new java.util.ArrayList<List<Timing>>();
         for (int i = 0; i < workloads.size(); i++) out.add(new java.util.ArrayList<>());
         for (int round = 0; round < n; round++) {
@@ -111,6 +112,76 @@ final class GpuBenchmark {
             }
         }
         return out;
+    }
+
+    /** Repetitions per submission of the last {@link #alternating} or {@link #counterbalanced} run (1.15 step 5). */
+    static int lastReps = 1;
+    /** For the last {@link #counterbalanced} run: the arms in the order each round ran them. */
+    static int[][] lastOrders = new int[0][];
+
+    /**
+     * The orders of a counterbalanced comparison (1.15 step 5): two arms alternate AB/BA; four arms take the plan's
+     * A B D C, B C A D, C D B A, D A C B (each arm in each position once, and each arm directly before each other arm
+     * once); three arms take all six permutations; otherwise rotations.
+     */
+    static int[][] orders(int arms) {
+        if (arms == 2) return new int[][] {{0, 1}, {1, 0}};
+        if (arms == 3) return new int[][] {{0, 1, 2}, {1, 2, 0}, {2, 0, 1}, {0, 2, 1}, {1, 0, 2}, {2, 1, 0}};
+        if (arms == 4) return new int[][] {{0, 1, 3, 2}, {1, 2, 0, 3}, {2, 3, 1, 0}, {3, 0, 2, 1}};
+        int[][] o = new int[arms][arms];
+        for (int r = 0; r < arms; r++) for (int j = 0; j < arms; j++) o[r][j] = (r + j) % arms;
+        return o;
+    }
+
+    /**
+     * {@code n} rounds of every workload, round i in order {@code orders(size)[i % orders.length]} (1.15 step 5).
+     * With {@code ramp}, every submission repeats the bodies so the fastest takes at least 20 ms (as {@link
+     * #alternating}); without, each submission records one body (a whole pass). Per workload, its n timings, in round
+     * order; {@link #lastOrders} and {@link #lastReps} describe the run.
+     */
+    static List<List<Timing>> counterbalanced(GpuDevice device, List<Consumer<GpuCommandEncoder>> workloads, int n, boolean ramp) {
+        int reps = 1;
+        for (int r = 0; ramp; r++) {
+            double fastest = Double.MAX_VALUE;
+            for (var w : workloads) fastest = Math.min(fastest, once(device, w, reps).gpuMicros() * 1000.0 * reps);
+            if (fastest >= 20e6 || reps >= 8192) break;
+            reps = (int) Math.min(8192, Math.ceil(reps * Math.min(8.0, 24e6 / Math.max(1, fastest))));
+            assertTrue(r < 32, "could not size a 20 ms round");
+        }
+        int[][] orders = orders(workloads.size());
+        lastReps = reps;
+        lastOrders = new int[n][];
+        var out = new java.util.ArrayList<List<Timing>>();
+        for (int i = 0; i < workloads.size(); i++) out.add(new java.util.ArrayList<>());
+        for (int round = 0; round < n; round++) {
+            lastOrders[round] = orders[round % orders.length];
+            for (int w : lastOrders[round]) out.get(w).add(once(device, workloads.get(w), reps));
+        }
+        return out;
+    }
+
+    /**
+     * One submission of one body with host timestamps (1.15 step 5): encoder creation, recording, the submit call, and
+     * the wait for completion, each from System.nanoTime; GPU time from the submission's own clock. Microseconds.
+     */
+    record Trace(double createMicros, double recordMicros, double submitMicros, double waitMicros, double wallMicros, double gpuMicros) {
+        Timing timing() { return new Timing(gpuMicros, createMicros + recordMicros, wallMicros); }
+    }
+
+    static Trace traced(GpuDevice device, Consumer<GpuCommandEncoder> body) {
+        long t0 = System.nanoTime();
+        try (var encoder = device.encoder()) {
+            long t1 = System.nanoTime();
+            body.accept(encoder);
+            long t2 = System.nanoTime();
+            try (var sub = device.queue().submit(encoder)) {
+                long t3 = System.nanoTime();
+                assertTrue(sub.await(Duration.ofSeconds(120)));
+                long t4 = System.nanoTime();
+                double gpu = sub.gpuTime().orElseThrow().toNanos() / 1e3;
+                return new Trace((t1 - t0) / 1e3, (t2 - t1) / 1e3, (t3 - t2) / 1e3, (t4 - t3) / 1e3, (t4 - t0) / 1e3, gpu);
+            }
+        }
     }
 
     /** One submission of {@code reps} bodies: its GPU, encode and wall time per body. */
