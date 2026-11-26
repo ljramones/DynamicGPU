@@ -1,0 +1,15 @@
+{
+  "observations": 164,
+  "max_regret": 1.3408355133994185,
+  "worst_case": [
+    "rows-check",
+    "5",
+    "11008",
+    "4096",
+    "1",
+    "B",
+    "FP16"
+  ],
+  "over_1.15": 5,
+  "unchecked_batched_variant_rows": 54
+}
