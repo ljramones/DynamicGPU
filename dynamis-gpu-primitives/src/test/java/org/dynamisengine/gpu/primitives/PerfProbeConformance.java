@@ -106,6 +106,8 @@ abstract class PerfProbeConformance {
         if (only.contains("gate")) prefillGate();
         if (only.contains("pad")) padExperiment();
         if (only.contains("kernelab")) kernelAb();
+        if (only.contains("sentinel")) sentinel("standalone");
+        if (only.contains("grid")) grid();
         if (only.contains("route")) route();
         if (only.contains("bridge")) routeBridge();
         if (only.contains("heldout")) heldout();
@@ -129,6 +131,9 @@ abstract class PerfProbeConformance {
             var selected = new ArrayList<String>();
             var auto = GemmF16.create(device, input, Precision.FP32);
             kernels.add(auto); names.add("AUTO"); selected.add(auto.algorithm(s).name());
+            // 1.15 step 6: the Step 5 baseline estimator's pick for the same observation (test-only copy of its costs)
+            System.out.printf(Locale.ROOT, "perf-legacy|%s|%d|%d|%d|%d|%s|%s|%s%n", section, s.m(), s.n(), s.k(), s.batch(),
+                    s.transposeB() ? "B^T" : "B", LegacyDenseCosts.pick(device, s).name(), auto.algorithm(s).name());
             for (var alg : forced) {
                 if (!GemmF16.supports(device, alg, input)) continue;
                 if (alg == Algorithm.SKINNY && s.m() > GemmF16.SKINNY_MAX_M) continue;
@@ -142,8 +147,10 @@ abstract class PerfProbeConformance {
                 bodies.add(body);
                 run(e -> e.fill(gc, 0x7FC00000));   // NaN, so a kernel that skips elements fails the check
                 run(body);
-                checks[i] = s.batch() == 1 ? checkGemm(download(gc), a.elements(), b.elements(), s, new SplittableRandom(7)) : Double.NaN;
-                if (s.batch() == 1) assertTrue(checks[i] <= 1, section + " " + names.get(i) + " " + s + ": sampled error " + checks[i] + " of the bound");
+                // 1.15 step 6: batched outputs are checked too (sampled matrices, rows and columns)
+                checks[i] = s.batch() == 1 ? checkGemm(download(gc), a.elements(), b.elements(), s, new SplittableRandom(7))
+                        : checkGemmBatched(download(gc), a.elements(), b.elements(), s, new SplittableRandom(7));
+                assertTrue(checks[i] <= 1, section + " " + names.get(i) + " " + s + ": sampled error " + checks[i] + " of the bound");
             }
             var t = GpuBenchmark.alternating(device, bodies, ROUNDS);
             for (int i = 0; i < kernels.size(); i++)
@@ -162,6 +169,93 @@ abstract class PerfProbeConformance {
         } finally {
             kernels.forEach(GemmF16::close);
         }
+    }
+
+    /** As {@link #checkGemm} for a batch: 96 samples over the matrices (the first and last always), rows and columns. */
+    static double checkGemmBatched(float[] c, GemmF16.Elements a, GemmF16.Elements b, Shape s, SplittableRandom r) {
+        double worst = 0;
+        for (int t = 0; t < 96; t++) {
+            int z = t == 0 ? 0 : t == 1 ? s.batch() - 1 : r.nextInt(s.batch());
+            int i = r.nextInt(s.m()), j = r.nextInt(s.n());
+            double exact = 0, mag = 0;
+            for (int l = 0; l < s.k(); l++) {
+                double x = a.at(s.aIndex(z, i, l)), y = b.at(s.bIndex(z, l, j));
+                exact += x * y; mag += Math.abs(x * y);
+            }
+            double bound = 4.0 * s.k() * 0x1p-24 * mag + 1e-30;
+            double err = Math.abs(c[(int) s.cIndex(z, i, j)] - exact) / bound;
+            worst = Double.isNaN(err) ? Double.POSITIVE_INFINITY : Math.max(worst, err);
+        }
+        return worst;
+    }
+
+    // ---- 1.15 step 6 -------------------------------------------------------------------------------------------
+
+    private int sentinelSeq;
+
+    /**
+     * The fixed reference workload (1.15 step 6): forced TILED on 1024 x 1024 x 1024 FP16 with B transposed (compute),
+     * and forced SKINNY on 1 x 4096 x 4096 FP16 B^T (a 32 MiB weight stream), FP32 C, seeded inputs, 10 alternating
+     * rounds of at least 20 ms each. One raw-sentinel record per kernel: its median, p10 and p90 GPU time and median
+     * wall time per product, with the bytes it reads and writes. Comparing readings across blocks shows drift
+     * independently of the selector.
+     */
+    void sentinel(String label) {
+        var r = new SplittableRandom(0x5e17);
+        var compute = Shape.ofTransposedB(1024, 1024, 1024, 1, 0);
+        var stream = Shape.ofTransposedB(1, 4096, 4096, 1, 0);
+        short[] ah = GemmF16Conformance.halves(1024 * 1024, r), bh = GemmF16Conformance.halves(1024 * 1024, r);
+        short[] xh = GemmF16Conformance.halves(4096, r), wh = GemmF16Conformance.halves(4096 * 4096, r);
+        try (var tiled = GemmF16.create(device, Algorithm.TILED, GemmF16.Input.FP16, Precision.FP32);
+             var skinny = GemmF16.create(device, Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP32);
+             var ga = buffer(2L * ah.length); var gb = buffer(2L * bh.length); var gc = buffer(compute.cBytes());
+             var gx = buffer(2L * xh.length); var gw = buffer(2L * wh.length); var gy = buffer(stream.cBytes())) {
+            run(e -> e.upload(ga, GemmF16Conformance.bytes(ah)).upload(gb, GemmF16Conformance.bytes(bh))
+                    .upload(gx, GemmF16Conformance.bytes(xh)).upload(gw, GemmF16Conformance.bytes(wh)));
+            List<Consumer<GpuCommandEncoder>> arms = List.of(e -> tiled.encode(e, ga, gb, gc, compute), e -> skinny.encode(e, gx, gw, gy, stream));
+            for (var arm : arms) run(arm);
+            var t = GpuBenchmark.alternating(device, arms, 10);
+            int seq = sentinelSeq++;
+            BenchRaw.header("sentinel", "backend|device|label|seq|utc|kernel|shape|dtype|bytes|reps|gpu_median_us|gpu_p10_us|gpu_p90_us|wall_median_us");
+            var raw = new StringBuilder();
+            String[] kernels = {"TILED", "SKINNY"};
+            Shape[] shapes = {compute, stream};
+            for (int i = 0; i < 2; i++) {
+                var st = GpuBenchmark.Stats.of(t.get(i));
+                var s = shapes[i];
+                BenchRaw.line(raw, "sentinel", device.adapter().backend(), device.adapter().name(), label, seq, java.time.Instant.now(), kernels[i],
+                        s.m() + "x" + s.n() + "x" + s.k() + " B^T", "FP16>FP32", s.aBytes() + s.bBytes() + s.cBytes(), GpuBenchmark.lastReps,
+                        st.gpuMedian(), st.gpuP10(), st.gpuP90(), st.wallMedian());
+            }
+            BenchRaw.flush(raw);
+        }
+    }
+
+    /**
+     * A dense GEMM grid from a file (1.15 step 6, section 3): {@code -Dperf.gridFile}, one case per line
+     * {@code section,m,n,k,layout,batch} (layout B or B^T; '#' comments), each timed as {@link #gemmCase} (AUTO and every
+     * eligible forced kernel, alternating, outputs checked first). The fixed reference workload runs at the start,
+     * every {@code -Dperf.sentinelEvery} cases (default 24) and at the end. Duplicate shapes in different sections are
+     * separate observations.
+     */
+    private void grid() {
+        var path = java.nio.file.Path.of(System.getProperty("perf.gridFile"));
+        List<String> lines;
+        try { lines = java.nio.file.Files.readAllLines(path); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        int every = Integer.getInteger("perf.sentinelEvery", 24), done = 0;
+        var all = List.of(Algorithm.values());
+        sentinel("grid-start");
+        for (String line : lines) {
+            line = line.strip();
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith("section,")) continue;
+            String[] f = line.split(",");
+            int m = Integer.parseInt(f[1]), n = Integer.parseInt(f[2]), k = Integer.parseInt(f[3]), batch = Integer.parseInt(f[5]);
+            var s = "B^T".equals(f[4]) ? Shape.ofTransposedB(m, n, k, 1, 0) : Shape.of(m, n, k, 1, 0);
+            gemmCase(f[0], batch > 1 ? s.batched(batch) : s, GemmF16.Input.FP16, all);
+            if (++done % every == 0) sentinel("grid-" + done);
+        }
+        sentinel("grid-end");
+        System.out.println("perf-grid-done|" + done);
     }
 
     private void squareGemm() {
