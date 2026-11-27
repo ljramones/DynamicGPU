@@ -250,12 +250,23 @@ abstract class QuantizedConformance {
                 checkQuantized(g, new QuantizedMatrix(format, format.kQuant() ? 256 : 32, 96, 4096), GemmF16.Shape.ofTransposedB(4, 96, 4096, 1f, 0f), none, seed++);
             assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f)));
             assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(17, 96, 4096, 1f, 0f)));
-            // Q6K switches to TILED from m = 14 (1.15.0); the other formats keep SKINNY through 16
-            var q6k = new QuantizedMatrix(Format.Q6K, 256, 96, 4096);
-            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(13, 96, 4096, 1f, 0f), q6k));
-            assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(14, 96, 4096, 1f, 0f), q6k));
+            // Q6K with more than 1024 rows of W switches to TILED from m = 14 (1.15.0); with at most 1024 (K/V projections)
+            // it keeps SKINNY through 16 (1.15.0, step 6), as the other formats do
+            var q6k = new QuantizedMatrix(Format.Q6K, 256, 1088, 4096);
+            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(13, 1088, 4096, 1f, 0f), q6k));
+            assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), q6k));
+            var q6kKv = new QuantizedMatrix(Format.Q6K, 256, 1024, 4096);
+            for (int m : new int[] {13, 14, 16})
+                assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(m, 1024, 4096, 1f, 0f), q6kKv));
+            assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(17, 1024, 4096, 1f, 0f), q6kKv));
+            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f), new QuantizedMatrix(Format.Q6K, 256, 96, 4096)));
+            assertEquals(13, QuantizedGemm.skinnyMaxM(Format.Q6K, 4096));
+            assertEquals(16, QuantizedGemm.skinnyMaxM(Format.Q6K, 1024));
+            assertEquals(16, QuantizedGemm.skinnyMaxM(Format.Q4K, 4096));
             assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f), new QuantizedMatrix(Format.Q5K, 256, 96, 4096)));
-            checkQuantized(g, q6k, GemmF16.Shape.ofTransposedB(14, 96, 4096, 1f, 0f), none, seed++);
+            // the dispatched products, TILED and SKINNY, at 14 rows
+            checkQuantized(g, q6k, GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), none, seed++);
+            checkQuantized(g, q6kKv, GemmF16.Shape.ofTransposedB(14, 1024, 4096, 1f, 0f), none, seed++);
         }
     }
 

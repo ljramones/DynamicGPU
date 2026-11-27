@@ -65,8 +65,8 @@ public final class QuantizedGemm implements AutoCloseable {
     }
 
     /**
-     * Both algorithms, chosen per shape and format: SKINNY up to {@link #skinnyMaxM} rows of A (16, or 13 for Q6K),
-     * TILED beyond.
+     * Both algorithms, chosen per shape and format: SKINNY up to {@link #skinnyMaxM(QuantizedMatrix.Format, int)} rows
+     * of A (16, or 13 for Q6K with more than 1024 rows of W), TILED beyond.
      */
     public static QuantizedGemm create(GpuDevice device, Input input, Precision output) {
         return compile(device, List.of(Algorithm.SKINNY, Algorithm.TILED), true, input, output);
@@ -129,7 +129,7 @@ public final class QuantizedGemm implements AutoCloseable {
     public Algorithm algorithm(Shape s, QuantizedMatrix w) {
         Checks.notNull(w, "weights");
         if (!dispatch) return algorithms.getFirst();
-        return s.m() <= skinnyMaxM(w.format()) && !KitOptions.current().reproducible() ? Algorithm.SKINNY : Algorithm.TILED;
+        return s.m() <= skinnyMaxM(w.format(), s.n()) && !KitOptions.current().reproducible() ? Algorithm.SKINNY : Algorithm.TILED;
     }
 
     /**
@@ -140,6 +140,20 @@ public final class QuantizedGemm implements AutoCloseable {
      */
     public static int skinnyMaxM(QuantizedMatrix.Format format) {
         return Checks.notNull(format, "format") == QuantizedMatrix.Format.Q6K ? 13 : SKINNY_MAX_M;
+    }
+
+    /**
+     * The most rows of A for which shape dispatch picks SKINNY with weights of {@code format} and {@code n} rows (the
+     * output columns), which {@link #algorithm(Shape, QuantizedMatrix)} and {@link #encode} use (1.15.0, step 6). As
+     * {@link #skinnyMaxM(QuantizedMatrix.Format)}, except that Q6K with at most 1024 rows of W keeps SKINNY through
+     * m = 16: there TILED has at most 16 column tiles, too few to fill the GPU. On an M4 Max, Q6K/256 K/V projections
+     * (1024 x 4096) at m = 14 to 16 ran 2.5 to 3.1 times faster with SKINNY than with TILED, on native Metal and
+     * MoltenVK (the 1.15 step 5 routing data, confirmed on a fresh seed in step 6). The 4096 x 4096, 14336 x 4096 and
+     * 4096 x 14336 projections keep 13.
+     */
+    public static int skinnyMaxM(QuantizedMatrix.Format format, int n) {
+        if (n <= 0) throw new IllegalArgumentException("n must be positive: " + n);
+        return Checks.notNull(format, "format") == QuantizedMatrix.Format.Q6K && n <= 1024 ? SKINNY_MAX_M : skinnyMaxM(format);
     }
 
     public Input input() { return input; }

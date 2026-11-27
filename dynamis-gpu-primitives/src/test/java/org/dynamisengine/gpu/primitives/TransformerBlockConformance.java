@@ -201,7 +201,7 @@ abstract class TransformerBlockConformance {
         boolean unpacks(Weight w, int m) {
             if (w.q == null || mode == 0) return false;
             if (mode == 4 || mode == 5) return !composite(w, m) && route.containsKey(w.role) && m >= route.get(w.role);
-            return m > QuantizedGemm.skinnyMaxM(w.q.format());
+            return m > QuantizedGemm.skinnyMaxM(w.q.format(), w.n);
         }
 
         void encode(GpuCommandEncoder e, GpuBuffer a, Weight w, GpuBuffer c, int m, Epilogue epi, GpuBuffer gate, GpuBuffer residual) {
