@@ -270,6 +270,67 @@ abstract class QuantizedConformance {
         }
     }
 
+    @Test void fusedFfnMatchesDependentSkinnyWithRoundedUp() {
+        var w = new QuantizedMatrix(Format.Q4K, 256, 14336, 4096);
+        var skinny = QuantizedGemm.Algorithm.SKINNY;
+        try (var gemm = QuantizedGemm.create(device, skinny, GemmF16.Input.FP16, Precision.FP16);
+             var encoder = device.encoder()) {
+            if (device.adapter().backend() != Backend.METAL || !"Apple M4 Max".equals(device.adapter().name())) {
+                var failure = assertThrows(ComputeException.class, () ->
+                        gemm.encodeFusedQ4kUpGate(encoder, null, w, null, w, null, null));
+                assertEquals(ComputeException.Code.UNSUPPORTED, failure.code());
+                return;
+            }
+            var patterns = new QuantizedMatrix(Format.Q4K, 256, 16, w.cols());
+            var random = new SplittableRandom(23011);
+            byte[][] compact = new byte[2][];
+            for (int matrix = 0; matrix < compact.length; matrix++) {
+                float[] values = new float[patterns.rows() * patterns.cols()];
+                for (int i = 0; i < values.length; i++) {
+                    int row = i / patterns.cols();
+                    float scale = row == 0 ? 0f : (row % 3 == 0 ? 0x1p-12f : 0.125f);
+                    values[i] = (float) random.nextDouble(-1, 1) * scale;
+                }
+                compact[matrix] = patterns.quantize(values);
+            }
+            short[] a = activations(GemmF16.Input.FP16, w.cols(), random);
+            a[0] = 0; a[1] = (short) 0x8000; a[2] = 1;
+            short[] expectedUp = new short[patterns.rows()];
+            var referenceShape = GemmF16.Shape.ofTransposedB(1, patterns.rows(), patterns.cols(), 1f, 0f);
+            QuantizedGemm.referenceF16(skinny, GemmF16.Elements.fp16(a), patterns, compact[0], expectedUp,
+                    referenceShape, GemmF16.Epilogue.NONE, null, null, null);
+            var shape = GemmF16.Shape.ofTransposedB(1, w.rows(), w.cols(), 1f, 0f);
+            try (var input = buffer(2L * a.length); var uw = buffer(w.bytes()); var gw = buffer(w.bytes());
+                 var up = buffer(2L * w.rows()); var separate = buffer(2L * w.rows()); var fused = buffer(2L * w.rows())) {
+                encoder.upload(input, halfBytes(a));
+                encoder.upload(uw, repeatQ4kRows(w, patterns, compact[0]));
+                encoder.upload(gw, repeatQ4kRows(w, patterns, compact[1]));
+                gemm.encode(encoder, input, w, uw, up, shape);
+                gemm.encode(encoder, input, w, gw, separate, shape, GemmF16.Epilogue.swiGlu(), null, up, null);
+                gemm.encodeFusedQ4kUpGate(encoder, input, w, uw, w, gw, fused);
+                var upRead = encoder.download(up);
+                var stockRead = encoder.download(separate);
+                var fusedRead = encoder.download(fused);
+                try (var sub = device.queue().submit(encoder)) { assertTrue(sub.await(WAIT)); }
+                var actualUp = ByteBuffer.wrap(upRead.bytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+                for (int i = 0; i < w.rows(); i++) assertEquals(expectedUp[i % patterns.rows()], actualUp.get(i));
+                assertArrayEquals(stockRead.bytes(), fusedRead.bytes());
+            }
+        }
+    }
+
+    private static byte[] repeatQ4kRows(QuantizedMatrix full, QuantizedMatrix patterns, byte[] packed) {
+        byte[] all = new byte[Math.toIntExact(full.bytes())];
+        int codes = Math.toIntExact(patterns.parameterOffset());
+        int parameters = packed.length - codes;
+        int fullParameterOffset = Math.toIntExact(full.parameterOffset());
+        for (int i = 0; i < full.rows() / patterns.rows(); i++) {
+            System.arraycopy(packed, 0, all, i * codes, codes);
+            System.arraycopy(packed, codes, all, fullParameterOffset + i * parameters, parameters);
+        }
+        return all;
+    }
+
     /** The short-prompt Q6K policy depends on device, types, inner dimension and batch occupancy. */
     @Test void q6kShortPromptSelection() {
         boolean calibrated = "Apple M4 Max".equals(device.adapter().name());
