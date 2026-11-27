@@ -15,6 +15,8 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
   timestamps, kernel errors and the shader toolchain.
 - **The primitives:** [docs/primitives.md](docs/primitives.md) covers the kernels, their accuracy contracts and
   measurements.
+- For real-checkpoint inference on the M4 Max, start with the fusion, selector and prefill accuracy decisions in
+  [the Step 12 hardware report](docs/benchmarks-1.15-step12.md).
 - **Releases:** `docs/releases/<version>.md` has the notes for each release.
 
 ## Modules

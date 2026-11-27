@@ -1,0 +1,15 @@
+{
+  "cycles": 1,
+  "tokens": 128,
+  "mean_ms": 19.7380286484375,
+  "tok_s": 50.66362086160828,
+  "generation": {
+    "cycles": 1,
+    "tokens": 128,
+    "eog_stops": 0,
+    "tok_s": 49.22955346907742,
+    "mean_complete_step_ms": 20.3130016328125,
+    "mean_first_select_ms": 2.191958,
+    "mean_first_complete_ms": 21.499208
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "source_revision": "b5940ae2b1a443f2a796d066ecbebe470cf56d98",
+  "artifact_sha256": "e40b4089b393df5c2bfadf13c265b158d61d370923706feaa7bfed82491803f7",
+  "verified_full_native_and_packed_vectors": 9,
+  "exact_packed_logit_positions": [
+    0,
+    63,
+    64,
+    511,
+    4095,
+    4096,
+    4159,
+    4160,
+    4223
+  ],
+  "max_native_kl": 0.00023101996860101892,
+  "direct_weights": 0,
+  "greedy_and_seeded_api": "prompt=The largest planet in our solar system is\ngreedy_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\ngreedy_text= Jupiter, which has a diameter of about\nsampled_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\nsampled_text= Jupiter, which has a diameter of about\nseed=117\ntemperature=0.7",
+  "sampled_tokens": 128,
+  "sampled_eog_stops": 0,
+  "text_smoke_prompt": "The largest planet is",
+  "text_example_sha256": "45aecec1435240f4e088a3dc886b9c68b4d4f9f6bef8b003a981b4b480070c4b",
+  "text_process_exit": 0,
+  "text_stdout": "Jupiter, which has a diameter of approximately 142,984 kilometers. It is a gas giant, meaning it is primarily composed of hydrogen and helium.\nWhat are",
+  "scope": "Demonstrates model loading, default packed inference, text tokenization, seeded sampling and decoded output. This short smoke does not score the prose."
+}

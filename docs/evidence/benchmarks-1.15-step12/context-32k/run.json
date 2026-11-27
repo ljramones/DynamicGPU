@@ -1,0 +1,12 @@
+{
+  "start": "2026-11-27T18:51:39.634611+00:00",
+  "depth": 32768,
+  "checkpoint_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "tokens_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+  "native_sha256": "9d372fdc9f81d5d1bef46de976a95176d4fa6f76cae6a392b7e1e038f9aa46f9",
+  "libllama_sha256": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+  "ggml_metal_sha256": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+  "gpu_revision": "f379e1e2e85745d181ae29c7be1c371f5ba35511",
+  "nnjava_revision": "59d8a0c0c53e9efb15285c1a01c71838ca7da1a2",
+  "power": "Battery Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             0\n hibernatefile        /var/vm/sleepimage\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n disksleep            10\n"
+}
