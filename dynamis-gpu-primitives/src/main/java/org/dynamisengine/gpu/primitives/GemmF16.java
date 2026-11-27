@@ -299,23 +299,31 @@ public final class GemmF16 implements AutoCloseable {
      * Estimated GPU time in microseconds of each algorithm for a shape, the shape registry's costs (1.8.0). Fitted to
      * the {@code -Dgemm.shapes=true} and {@code -Dgemm.decode=true} sweeps on an Apple M4 Max (native Metal and
      * MoltenVK agree): on all 156 shapes of the 1.15 refit probe, timed on the 1.15 kernels (the 1.8.0 sweep, the 1.14.1
-     * decode grid, the Phase 0 selector shapes and the 3- to 6-row projections), it picks the fastest algorithm or one
+     * decode grid, the Phase 0 selector shapes and the 3- to 6-row projections), and the 84 of the 1.15 step 6
+     * calibration grid, it picks the fastest algorithm or one
      * within 1.2 times of it, with the matrix kernel and without ({@code GemmF16Test.costModelPicksTheMeasuredFastest}):
      * <ul>
      * <li>TILED runs 5.5 TFLOP/s over its 64-padded work when the GPU is full, which takes about 100 of its groups:
      * a 128^3 multiply (4 groups) runs at 4% of that;</li>
      * <li>SMALL runs 2.15 TFLOP/s over its 16-padded work, full from about 190 groups; it wins wherever TILED's tiles
      * are mostly padding (m or n up to 32) or too few to fill the GPU. With B transposed it slows by 1/16384 per unit
-     * of k beyond 4096 (1.15.0);</li>
+     * of k beyond 4096 (1.15.0). One product with B transposed and up to 16 rows (1.15 step 6) is modelled apart:
+     * 1.5 TFLOP/s, full from 76 groups, and 1/65536 per unit of k beyond 4096. Below full it is latency-bound at about
+     * 0.025 k microseconds whatever n, 0.55 to 0.65 of the general estimate, and full it runs at 1.5 rather than
+     * 2.15 TFLOP/s;</li>
      * <li>SKINNY streams B at 400 GB/s with B transposed (300 without) when full (256 groups of 16 columns; 64 of 64),
      * slower by 17% (40%; 45% until 1.15.0, refitted to the 1.14.1 decode grid) per extra row of A. With B transposed
      * and fewer than 32 groups it is latency-bound instead,
-     * at about 1.2 + 1.5 m + 0.00064 m k microseconds (1.15.0). It is offered only where it can win
+     * at about 1.2 + 1.5 m + 0.00064 m k microseconds (1.15.0); for one product that rule holds up to 256 groups (1.15
+     * step 6: the stream estimate's fill term had it 4.5 times slower from 32 groups, where it measured within 0.8 to
+     * 1.2 of the latency rule). It is offered only where it can win
      * ({@link #skinnyApplies}).</li>
      * <li>SIMDGROUP_MATRIX runs in 0.5 of TILED's time from m = 64 (1.7.0). Below 64 rows, with A not transposed,
      * m at least 8 and k a multiple of 8, each complete column tile takes 0.65 (0.55 for B transposed): the kernel's
      * row-edge path (1.15.0). A partial column tile, and other shapes, take 1.5 (0.75 for B transposed and m up to
-     * 16).</li>
+     * 16). Below 64 rows, one product with B transposed takes at least the time to stream B at 100 GB/s (1.15 step 6:
+     * from about 64 column tiles the row-edge kernel is bandwidth-bound, 0.69 to 0.94 of TILED's estimate at 16 rows
+     * and n 5120 to 11008).</li>
      * </ul>
      */
     static final class Costs {
@@ -326,8 +334,18 @@ public final class GemmF16 implements AutoCloseable {
             double groups = (double) Math.ceilDiv(s.m(), TILE) * Math.ceilDiv(s.n(), TILE) * s.batch();
             return 2.0 * pad(s.m(), TILE) * pad(s.n(), TILE) * s.k() * s.batch() / (5.5e6 * fill(groups, 100));
         }
+        /** One product, B transposed, A not: the shapes the 1.15 step 6 refit models apart. */
+        static boolean single(Shape s) { return s.batch() == 1 && s.transposeB() && !s.transposeA(); }
         static double small(Shape s) {
             double groups = (double) Math.ceilDiv(s.m(), SMALL_TILE) * Math.ceilDiv(s.n(), SMALL_TILE) * s.batch();
+            if (single(s) && s.m() <= 16) {
+                // 1.15 step 6: one product of up to 16 rows with B transposed is latency-bound below about 76 groups
+                // (0.025 k us whatever n: 0.55 to 0.65 of the general estimate at 1 to 16 rows, n 8 to 1024) and runs
+                // 1.5 rather than 2.15 TFLOP/s when full (1.2 to 1.5 times the general estimate at n 4096 to 11008);
+                // the long-k penalty is a quarter of the general one (1.1 at k = 14336, not 1.6)
+                double t = 2.0 * SMALL_TILE * pad(s.n(), SMALL_TILE) * s.k() / (1.5e6 * fill(groups, 76));
+                return s.k() > 4096 ? t * (1 + (s.k() - 4096) / 65536.0) : t;
+            }
             double t = 2.0 * pad(s.m(), SMALL_TILE) * pad(s.n(), SMALL_TILE) * s.k() * s.batch() / (2.15e6 * fill(groups, 190));
             // 1.15.0: with B transposed, k beyond 4096 runs slower per FLOP (the 1.15 refit probe: 1.3 times the estimate
             // at k = 4096, 1.5 to 1.8 at k = 11008), where SKINNY's m = 16 projections are faster
@@ -336,7 +354,10 @@ public final class GemmF16 implements AutoCloseable {
         static double skinny(Shape s) {
             double groups = (double) Math.ceilDiv(s.n(), s.transposeB() ? SKINNY_COLUMNS_T : SKINNY_COLUMNS_N) * s.batch();
             if (s.transposeB()) {
-                if (groups < 32) {
+                // 1.15 step 6: for one product the latency rule holds up to 256 groups, where the stream estimate
+                // reaches the full rate (16 rows, n 496 to 1024: within 0.8 to 1.2 of the latency rule, while the fill
+                // term put it at 4.5 times that); a batch keeps the 1.15.0 rule
+                if (groups < 32 || (single(s) && groups < 256)) {
                     // too few groups to stream: the larger of streaming B at the full rate and the groups' latency,
                     // which grows with m k (1.15.0; fitted to one- and two-group products in the Phase 0 probe: 4 to 16
                     // rows, k 2048 to 8192)
@@ -364,6 +385,11 @@ public final class GemmF16 implements AutoCloseable {
             return Math.ceilDiv(s.n(), SKINNY_COLUMNS_N) * (long) s.batch() >= 32;
         }
         static double simdgroup(Shape s) {
+            double t = simdgroupTiles(s);
+            // 1.15 step 6: below 64 rows one product with B transposed is bound by streaming B, at about 100 GB/s
+            return single(s) && s.m() < 64 ? Math.max(t, s.bBytes() / 1e5) : t;
+        }
+        static double simdgroupTiles(Shape s) {
             if (s.m() >= 64) return tiled(s) * 0.5;
             if (!s.transposeA() && s.m() >= 8 && s.k() % 8 == 0) {
                 // 1.15.0: a tile whose rows pass m but whose columns are complete takes the kernel's row-edge path, at
