@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shlex
 import subprocess
 import time
 
@@ -12,6 +13,31 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 s8 = runpy.run_path(str(HERE.parent/"benchmarks-1.15-step8/run.py"))
 s6, s7 = s8["S6"], s8["S7"]
+
+
+def lifetime_stages():
+    """Run only the copied-page lifetime test against the separately pinned correction."""
+    for target in ("metal", "moltenvk", "lavapipe"):
+        metal = target == "metal"
+        test = ("Metal" if metal else "Vulkan") + "AttentionTest"
+        method = "-Dtest=" + test + "#pagedCopyOnWriteReleasesPools"
+        args = ["-pl", "dynamis-gpu-primitives", "-am", method, "-Dsurefire.failIfNoSpecifiedTests=false"]
+        env = {}
+        if target == "lavapipe":
+            cmd = ["sh", "scripts/test-lavapipe.sh", *args]
+        elif metal:
+            cmd = ["mvn", "-o", "-B", "-Pmetal-native,metal-hardware", *args, "test"]
+        else:
+            sdk = s7["SDK"]
+            env["VK_DRIVER_FILES"] = str(sdk/"share/vulkan/icd.d/MoltenVK_icd.json")
+            cmd = ["mvn", "-o", "-B", "-Pvulkan-hardware",
+                   "-Ddynamisgpu.vk.loader=" + str(sdk/"lib/libvulkan.1.dylib"), *args, "test"]
+        backend = "METAL" if metal else "VULKAN"
+        counts = r"Tests run: 1, Failures: 0, Errors: 0, Skipped: 0.* -- in .*\." + test
+        device = r"llvmpipe[^|]*" if target == "lavapipe" else r"Apple M4 Max"
+        marker = r"cow-lifetime\|" + backend + r"\|" + device + r"\|layers=2\|pools=4\|copied-bytes=512\|released=4"
+        yield ("lifetime", dict(id="conf-cow-" + target, kind="shell", env=env, cmd=shlex.join(cmd),
+                                timeout_min=20, expect_log={counts: 1, marker: 1}))
 
 
 def main():
@@ -34,6 +60,8 @@ def main():
     stages.append(("diagnostic",s7["new_stage"]("metal","TransformerBlockTest","fixed",fixed,{"raw-s9-fixed-total|":1,"raw-s9-fixed-check|":8,"raw-s9-fixed-fault|":4})))
     stages.append(("clean",s7["new_stage"]("metal","TransformerBlockTest","moving",move,{"raw-s9-move-done|":1,"raw-s9-move|":288,"raw-s9-move-fault|":3})))
     stages.extend(("clean",s) for s in s7["make_stages"](Path("/unused"),Path("/unused")) if s["id"].startswith("conf-"))
+    if (out/"lifetime.ready").is_file():
+        stages.extend(lifetime_stages())
     run_stage = s6["run_stage"]
     run_stage.__globals__["RUN"] = out
     common = s6["load_step5"](REPO)

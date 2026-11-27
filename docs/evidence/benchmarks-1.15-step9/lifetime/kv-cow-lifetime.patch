@@ -1,0 +1,199 @@
+From 1be961f29e207b76a79a4ea392689923478d1dbb Mon Sep 17 00:00:00 2001
+From: Larry Mitchell <118214035+lmitchell137@users.noreply.github.com>
+Date: Fri, 27 Nov 2026 11:22:57 -0500
+Subject: [PATCH 1/2] Release temporary KV page views after recording
+ copy-on-write
+
+---
+ .../gpu/primitives/PagedKvCache.java          |  7 +-
+ .../gpu/primitives/PagedKvCacheTest.java      | 71 +++++++++++++++++++
+ 2 files changed, 76 insertions(+), 2 deletions(-)
+ create mode 100644 dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
+
+diff --git a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/PagedKvCache.java b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/PagedKvCache.java
+index 4da9952d9b37be30d1d487e72d3b5ecd6d6062b2..cd123b2417c3cc95261c43d1d2bbb661f3a8278f 100644
+--- a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/PagedKvCache.java
++++ b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/PagedKvCache.java
+@@ -211,8 +211,11 @@ public final class PagedKvCache implements AutoCloseable {
+             refs[fresh] = 1;
+             long pb = config.pageBytes();
+             for (int l = 0; l < config.layers(); l++) {
+-                encoder.copy(keys[l].slice(old * pb, pb), keys[l].slice(fresh * pb, pb));
+-                encoder.copy(values[l].slice(old * pb, pb), values[l].slice(fresh * pb, pb));
++                try (var oldKeys = keys[l].slice(old * pb, pb); var newKeys = keys[l].slice(fresh * pb, pb);
++                     var oldValues = values[l].slice(old * pb, pb); var newValues = values[l].slice(fresh * pb, pb)) {
++                    encoder.copy(oldKeys, newKeys);
++                    encoder.copy(oldValues, newValues);
++                }
+             }
+             unref(old);
+             s.pages.add(fresh);
+diff --git a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..370e59a8a65a122871785d7139e64a0397898584
+--- /dev/null
++++ b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
+@@ -0,0 +1,71 @@
++package org.dynamisengine.gpu.primitives;
++
++import org.dynamisengine.gpu.api.compute.*;
++import org.dynamisengine.gpu.test.compute.MockComputeProvider;
++import org.junit.jupiter.api.Test;
++
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++import java.time.Duration;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class PagedKvCacheTest {
++    @Test void copyOnWriteReleasesThePoolsWhenTheRecordedCopiesComplete() {
++        var driver = new MockComputeProvider.MockDriver();
++        var adapter = new MockComputeProvider(driver).adapters().getFirst();
++        var config = new PagedKvCache.Config(2, 1, 2, 32, 2);
++        long size = config.pageBytes();
++        try (var device = new CopyOnlyDevice(adapter.open()); var encoder = device.encoder()) {
++            var reads = new GpuReadback[config.layers() * 2];
++            try (var cache = PagedKvCache.create(device, config); var parent = cache.newSequence()) {
++                cache.reserve(encoder, parent, 1);
++                for (int layer = 0; layer < config.layers(); layer++) {
++                    for (int kind = 0; kind < 2; kind++) {
++                        var pool = kind == 0 ? cache.keys(layer) : cache.values(layer);
++                        encoder.fill(pool, 0);
++                        try (var original = pool.slice(parent.pages()[0] * size, size)) {
++                            encoder.fill(original, 1 + layer * 2 + kind);
++                        }
++                    }
++                }
++                try (var child = cache.fork(parent)) {
++                    cache.reserve(encoder, child, 1);
++                    assertNotEquals(parent.pages()[0], child.pages()[0]);
++                    for (int i = 0; i < reads.length; i++) {
++                        var pool = i % 2 == 0 ? cache.keys(i / 2) : cache.values(i / 2);
++                        try (var copied = pool.slice(child.pages()[0] * size, size)) {
++                            reads[i] = encoder.download(copied);
++                        }
++                    }
++                }
++            }
++            assertEquals(0, driver.released, "the encoder still owns the recorded copies");
++            try (var sub = device.queue().submit(encoder)) {
++                assertTrue(sub.await(Duration.ofSeconds(1)));
++            }
++            for (int i = 0; i < reads.length; i++) {
++                var ints = ByteBuffer.wrap(reads[i].bytes()).order(ByteOrder.nativeOrder()).asIntBuffer();
++                while (ints.hasRemaining()) assertEquals(i + 1, ints.get());
++            }
++            assertEquals(config.layers() * 2, driver.allocated);
++            assertEquals(driver.allocated, driver.released, "all cache pools must be released before device.close()");
++        }
++    }
++
++    /** The mock executes real fills, copies and downloads. reserve() does not dispatch the KV write pipeline. */
++    private record CopyOnlyDevice(GpuDevice delegate) implements GpuDevice {
++        @Override public GpuAdapter adapter() { return delegate.adapter(); }
++        @Override public GpuBuffer allocate(BufferDescriptor d) { return delegate.allocate(d); }
++        @Override public GpuCommandEncoder encoder() { return delegate.encoder(); }
++        @Override public GpuQueue queue() { return delegate.queue(); }
++        @Override public void close() { delegate.close(); }
++        @Override public GpuComputePipeline pipeline(PipelineDescriptor descriptor) {
++            return new GpuComputePipeline() {
++                @Override public GpuDevice device() { return CopyOnlyDevice.this; }
++                @Override public PipelineDescriptor descriptor() { return descriptor; }
++                @Override public void close() { }
++            };
++        }
++    }
++}
+-- 
+2.56.1
+
+
+From f379e1e2e85745d181ae29c7be1c371f5ba35511 Mon Sep 17 00:00:00 2001
+From: Larry Mitchell <118214035+lmitchell137@users.noreply.github.com>
+Date: Fri, 27 Nov 2026 11:26:43 -0500
+Subject: [PATCH 2/2] Verify copied KV pool lifetimes on native compute
+ backends
+
+---
+ .../gpu/primitives/AttentionConformance.java  |  8 +++++++
+ .../gpu/primitives/PagedKvCacheTest.java      | 22 ++++++++++++++-----
+ 2 files changed, 25 insertions(+), 5 deletions(-)
+
+diff --git a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/AttentionConformance.java b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/AttentionConformance.java
+index 4be6b41e071987d047a4d960242096fce672f429..2dea3163d5d3cf41703bfd6db4136785902b9593 100644
+--- a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/AttentionConformance.java
++++ b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/AttentionConformance.java
+@@ -28,6 +28,14 @@ abstract class AttentionConformance {
+     @BeforeEach void open() { device = provider().adapters().getFirst().open(); }
+     @AfterEach void close() { device.close(); }
+ 
++    @Test void pagedCopyOnWriteReleasesPools() {
++        var baseline = device.memoryByLabel();
++        PagedKvCacheTest.exerciseFork(device);
++        assertEquals(baseline, device.memoryByLabel(), "all copied pools must be released before device.close()");
++        System.out.printf("cow-lifetime|%s|%s|layers=2|pools=4|copied-bytes=512|released=4%n",
++                device.adapter().backend(), device.adapter().name());
++    }
++
+     GpuBuffer buffer(long bytes) {
+         return device.allocate(new BufferDescriptor((bytes + 3) & ~3L, EnumSet.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_SOURCE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE));
+     }
+diff --git a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
+index 370e59a8a65a122871785d7139e64a0397898584..dbcbf6f41d78083987c0d46056bb5dc34a20e246 100644
+--- a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
++++ b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PagedKvCacheTest.java
+@@ -14,9 +14,17 @@ class PagedKvCacheTest {
+     @Test void copyOnWriteReleasesThePoolsWhenTheRecordedCopiesComplete() {
+         var driver = new MockComputeProvider.MockDriver();
+         var adapter = new MockComputeProvider(driver).adapters().getFirst();
++        try (var device = new CopyOnlyDevice(adapter.open())) {
++            exerciseFork(device);
++            assertEquals(4, driver.allocated);
++            assertEquals(driver.allocated, driver.released, "all cache pools must be released before device.close()");
++        }
++    }
++
++    static void exerciseFork(GpuDevice device) {
+         var config = new PagedKvCache.Config(2, 1, 2, 32, 2);
+         long size = config.pageBytes();
+-        try (var device = new CopyOnlyDevice(adapter.open()); var encoder = device.encoder()) {
++        try (var encoder = device.encoder()) {
+             var reads = new GpuReadback[config.layers() * 2];
+             try (var cache = PagedKvCache.create(device, config); var parent = cache.newSequence()) {
+                 cache.reserve(encoder, parent, 1);
+@@ -40,16 +48,19 @@ class PagedKvCacheTest {
+                     }
+                 }
+             }
+-            assertEquals(0, driver.released, "the encoder still owns the recorded copies");
++            for (int layer = 0; layer < config.layers(); layer++) {
++                for (String prefix : new String[]{"kv-keys-", "kv-values-"}) {
++                    assertEquals(new MemoryUse(1, config.poolBytes()), device.memoryByLabel().get(prefix + layer),
++                            "the encoder still owns the recorded copies");
++                }
++            }
+             try (var sub = device.queue().submit(encoder)) {
+-                assertTrue(sub.await(Duration.ofSeconds(1)));
++                assertTrue(sub.await(Duration.ofSeconds(30)));
+             }
+             for (int i = 0; i < reads.length; i++) {
+                 var ints = ByteBuffer.wrap(reads[i].bytes()).order(ByteOrder.nativeOrder()).asIntBuffer();
+                 while (ints.hasRemaining()) assertEquals(i + 1, ints.get());
+             }
+-            assertEquals(config.layers() * 2, driver.allocated);
+-            assertEquals(driver.allocated, driver.released, "all cache pools must be released before device.close()");
+         }
+     }
+ 
+@@ -57,6 +68,7 @@ class PagedKvCacheTest {
+     private record CopyOnlyDevice(GpuDevice delegate) implements GpuDevice {
+         @Override public GpuAdapter adapter() { return delegate.adapter(); }
+         @Override public GpuBuffer allocate(BufferDescriptor d) { return delegate.allocate(d); }
++        @Override public java.util.Map<String, MemoryUse> memoryByLabel() { return delegate.memoryByLabel(); }
+         @Override public GpuCommandEncoder encoder() { return delegate.encoder(); }
+         @Override public GpuQueue queue() { return delegate.queue(); }
+         @Override public void close() { delegate.close(); }
+-- 
+2.56.1
+
