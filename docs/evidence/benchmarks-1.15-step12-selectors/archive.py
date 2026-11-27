@@ -28,6 +28,10 @@ def collect(runs, target, phase):
         writer.writeheader()
         writer.writerows(rows)
 
+def manifest(target):
+    files = sorted(p for p in target.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
+    (target / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(target)}\n" for f in files))
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", type=Path)
@@ -36,6 +40,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for phase in args.phases:
         collect(args.runs, args.target, phase)
-    files = sorted(p for p in args.target.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
-    manifest = args.target / "SHA256SUMS"
-    manifest.write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(args.target)}\n" for f in files))
+    manifest(args.target)
