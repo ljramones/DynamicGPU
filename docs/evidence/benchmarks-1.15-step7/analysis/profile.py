@@ -66,7 +66,7 @@ def interval_union(ranges):
 
 
 def traces(records, out, rounds):
-    summaries, stage_rows = [], []
+    summaries, stage_rows, gap_rows = [], [], []
     intervals = defaultdict(list)
     for obs in records["token-dispatch"]:
         intervals[obs["run"], obs["backend"], obs["window"], int(obs["round"])].append(obs)
@@ -93,6 +93,22 @@ def traces(records, out, rounds):
                 ranges = [(int(d["begin_ns"]), int(d["end_ns"])) for d in dispatches]
                 u, h = interval_union(ranges)
                 require((u, h) == (int(profile["union_ns"]), int(profile["hull_ns"])), "interval coverage mismatch")
+                # Describe where the profiled token's uncovered intervals occur. The
+                # right index is native dispatch order, zero based. Merged intervals
+                # ensure a sample overlapping several earlier samples creates no gap.
+                order = sorted((int(d["begin_ns"]), int(d["end_ns"]), int(d["dispatch"])) for d in dispatches)
+                latest = order[0][1]
+                gaps = []
+                for begin, end, index in order[1:]:
+                    gaps.append((index, max(0, begin - latest)))
+                    latest = max(end, latest)
+                large = [(idx, ns) for idx, ns in gaps if ns > 100_000]
+                require(sum(ns for _, ns in gaps) == h - u, "inconsistent internal gaps")
+                gap_rows.append({"run": run, "backend": backend, "window": window, "round": i,
+                                 "dispatches": count, "gap_us_p50": middle(ns / 1e3 for _, ns in gaps),
+                                 "gaps_over_100us": len(large),
+                                 "fraction_internal_gap_time_over_100us": round(sum(ns for _, ns in large) / (h - u), 6) if h > u else "",
+                                 "right_indices_over_100us": " ".join(str(idx) for idx, _ in large)})
             else:
                 require(not profile["union_ns"] and not profile["hull_ns"], "inferred non-Metal interval")
             sums = defaultdict(int)
@@ -106,6 +122,8 @@ def traces(records, out, rounds):
         for arm, arows in (("plain", plain_rows), ("profile", prof_rows)):
             for field in ("gpu", "wall"):
                 outrow[f"{arm}_{field}_ms_p50"] = middle(int(a[f"{field}_ns"]) / 1e6 for a in arows)
+        outrow["plain_wall_minus_gpu_ms_p50"] = middle(
+            (int(a["wall_ns"]) - int(a["gpu_ns"])) / 1e6 for a in plain_rows)
         for field in ("gpu", "wall"):
             outrow[f"profile_over_plain_{field}_paired_p50"] = middle(
                 int(p[f"{field}_ns"]) / int(c[f"{field}_ns"]) for p, c in zip(prof_rows, plain_rows))
@@ -113,6 +131,11 @@ def traces(records, out, rounds):
         outrow["profile_union_ms_p50"] = middle(int(p["union_ns"]) / 1e6 for p in prof_rows) if backend == "METAL" else ""
         outrow["profile_gpu_minus_union_ms_p50"] = middle(
             (int(p["gpu_ns"]) - int(p["union_ns"])) / 1e6 for p in prof_rows) if backend == "METAL" else ""
+        if backend == "METAL":
+            outrow["profile_inside_gaps_ms_p50"] = middle(
+                (int(p["hull_ns"]) - int(p["union_ns"])) / 1e6 for p in prof_rows)
+            outrow["profile_outside_hull_ms_p50"] = middle(
+                (int(p["gpu_ns"]) - int(p["hull_ns"])) / 1e6 for p in prof_rows)
         summaries.append(outrow)
         for label, durations in sorted(stages.items()):
             require(len(durations) == rounds, f"missing stage {label}")
@@ -121,6 +144,7 @@ def traces(records, out, rounds):
     require(not intervals, "unjoined dispatch rows")
     save(out / "token-windows.csv", summaries)
     save(out / "token-stages.csv", stage_rows)
+    save(out / "token-gap-pattern.csv", gap_rows)
     return summaries
 
 
