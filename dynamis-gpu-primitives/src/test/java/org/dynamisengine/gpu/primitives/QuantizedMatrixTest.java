@@ -15,6 +15,22 @@ class QuantizedMatrixTest {
         return f;
     }
 
+    @Test void fusedQ4kUpGateLayoutMatchesTheEncoder() {
+        var weights = QuantizedGemm.FUSED_FFN_WEIGHTS;
+        assertEquals(QuantizedMatrix.Format.Q4K, weights.format());
+        assertEquals(14336, weights.rows());
+        assertEquals(4096, weights.cols());
+        assertEquals(256, weights.block());
+        assertEquals(16L * weights.rows() * weights.cols() / 32, weights.parameterOffset());
+        assertEquals(0, weights.rows() % 8);
+
+        String kernel = QuantizedGemm.FUSED_FFN_KERNEL;
+        assertEquals(java.util.List.of("activations", "upWeights", "gateWeights", "result"), GemmF16.KERNELS.buffers(kernel));
+        assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(256, 1, 1), GemmF16.KERNELS.localSize(kernel));
+        assertEquals(0, GemmF16.KERNELS.parameterBytes(kernel));
+        assertEquals(256 * 8L, GemmF16.KERNELS.groupSharedBytes(kernel));
+    }
+
     @Test void layout() {
         var q8 = new QuantizedMatrix(Format.Q8, 32, 3, 64);
         assertEquals(64, q8.rowCodeBytes()); assertEquals(192, q8.codeBytes()); assertEquals(192, q8.parameterOffset());

@@ -48,6 +48,11 @@ public final class QuantizedGemm implements AutoCloseable {
     static final int LANES = 32, SKINNY_COLUMNS = 16, TILE = 64;
     private static final List<Access> ACCESSES = List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ, Access.READ, Access.READ);
 
+    static final String FUSED_FFN_KERNEL = "gemm_q4k_fused_up_gate";
+    static final QuantizedMatrix FUSED_FFN_WEIGHTS = new QuantizedMatrix(QuantizedMatrix.Format.Q4K, 256, 14336, 4096);
+    private static final Dimensions FUSED_FFN_GROUPS = new Dimensions(FUSED_FFN_WEIGHTS.rows() / 8, 1, 1);
+    private static final byte[] NO_PARAMETERS = new byte[0];
+
     private final GpuDevice device;
     /** The algorithms this instance runs. */
     private final List<Algorithm> algorithms;
@@ -203,6 +208,31 @@ public final class QuantizedGemm implements AutoCloseable {
                 : new Dimensions(Math.ceilDiv(s.n(), TILE), Math.ceilDiv(s.m(), TILE), s.batch());
         return encoder.dispatch(pipeline(run, w, s.m()), Map.of(0, a, 1, packed, 2, c, 3, bias, 4, gate, 5, residual), params, groups,
                 run == Algorithm.SKINNY ? "qgemm.skinny" : "qgemm.tiled");
+    }
+
+    /**
+     * Experimental native M4 Max single-row FFN dispatch for FP16 activations and output. Each of the two
+     * 14336-by-4096 Q4_K projections takes its SKINNY reduction order. The up product rounds to FP16,
+     * exactly as if it had been stored; the gate applies SiLU in FP32, multiplies by that rounded up value,
+     * then rounds the final result to FP16. Input and the two packed-weight views require 16-byte alignment.
+     */
+    public GpuCommandEncoder encodeFusedQ4kUpGate(GpuCommandEncoder encoder, GpuBuffer input, QuantizedMatrix up,
+            GpuBuffer upPacked, QuantizedMatrix gate, GpuBuffer gatePacked, GpuBuffer output) {
+        if (this.input != Input.FP16 || this.output != Precision.FP16 || !algorithms.contains(Algorithm.SKINNY)
+                || device.adapter().backend() != Backend.METAL || !"Apple M4 Max".equals(device.adapter().name()))
+            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "fused Q4_K up/gate needs native M4 Max Metal and FP16 SKINNY");
+        if (!FUSED_FFN_WEIGHTS.equals(up) || !FUSED_FFN_WEIGHTS.equals(gate))
+            throw new IllegalArgumentException("both FFN weights must be Q4_K, 14336 rows by 4096 columns");
+        Checks.range(input, 0, up.cols(), this.input.bytes(), "input");
+        Checks.range(upPacked, 0, up.bytes() / 16, 16, "up weights");
+        Checks.range(gatePacked, 0, gate.bytes() / 16, 16, "gate weights");
+        Checks.range(output, 0, up.rows(), this.output.bytes(), "output");
+        if (input.offset() % 16 != 0 || upPacked.offset() % 16 != 0 || gatePacked.offset() % 16 != 0 || output.offset() % 2 != 0)
+            throw new IllegalArgumentException("fused up/gate needs 16-byte-aligned inputs and FP16-aligned output");
+        var pipeline = pipelines.computeIfAbsent(FUSED_FFN_KERNEL, name -> device.pipeline(GemmF16.KERNELS.pipeline(name,
+                List.of(Access.READ, Access.READ, Access.READ, Access.WRITE), types(this.input, this.output), Set.of())));
+        return encoder.dispatch(pipeline, Map.of(0, input, 1, upPacked, 2, gatePacked, 3, output),
+                NO_PARAMETERS, FUSED_FFN_GROUPS, "qgemm.skinny.q4k.fused-up-gate");
     }
 
     private GpuBuffer operand(GpuBuffer buffer, boolean used, long elements, String name) {
