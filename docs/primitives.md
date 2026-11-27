@@ -367,6 +367,13 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     A change of AUTO route can change the low bits because SKINNY and TILED sum blocks in different orders.
     Use the forced-algorithm factory to pin either order, or enable `dynamisgpu.reproducible` to select TILED
     for every AUTO call. The error bound against A times the dequantized W is `(k + 2) 2^-24 sum |a w|`.
+- **Paired Q4_K feed-forward projections.** On native Metal on an Apple M4 Max,
+  `encodeFusedQ4kUpGate` encodes a single token with 4,096 FP16 activations and two packed
+  14,336 × 4,096 Q4_K matrices. It produces the same FP16 gate output as dependent up and
+  SwiGLU gate calls using SKINNY. It keeps the SKINNY sum order, rounds up to FP16 before
+  the multiply, and retains the gate epilogue’s existing SiLU accuracy contract. Inputs and
+  packed weights need 16-byte alignment. Use the two ordinary calls for other shapes, devices,
+  or when the required reduction order is TILED. The paired timing used the 40-core M4 Max.
 - **Decode, measured** (`-Dquant.decode=true`): M4 Max, m = 1, GPU time per product (1.9.1).
   - **Method:** the quantized weights rotate through copies over 256 MiB, so the system cache cannot serve them.
     Each figure is the best of rounds of about 20 ms, after a warm-up round.
