@@ -109,12 +109,13 @@ def score(lines, inventory, backend):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path, help="JUnit XML or complete archived text (optionally gzipped)")
-    parser.add_argument("dataset", choices=["calibration","validation"])
+    parser.add_argument("dataset", choices=["calibration","validation","confirmation"])
     parser.add_argument("backend", choices=["METAL","VULKAN"])
     parser.add_argument("out", type=Path, help="output CSV")
     args = parser.parse_args()
     grid = ROOT / "grids" / f"q6k-{args.dataset}.csv"
-    hashes = dict(line.split()[::-1] for line in grid.with_name("Q6K.sha256").read_text().splitlines())
+    manifest = "Q6K-confirmation.sha256" if args.dataset == "confirmation" else "Q6K.sha256"
+    hashes = dict(line.split()[::-1] for line in grid.with_name(manifest).read_text().splitlines())
     require(hashlib.sha256(grid.read_bytes()).hexdigest() == hashes[grid.name], "frozen grid hash mismatch")
     with grid.open(newline="") as f:
         rows = score(read_log(args.log), list(csv.DictReader(f)), args.backend)

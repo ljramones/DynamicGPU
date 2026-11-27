@@ -291,7 +291,7 @@ abstract class QuantizedConformance {
                         assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 4096, 4096, 1f, 0f), wide));
                         var shortK = new QuantizedMatrix(Format.Q6K, 256, 1025, 512);
                         assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 1025, 512, 1f, 0f), shortK));
-                        for (int[] boundary : new int[][] {{1, 3200}, {2, 1600}, {4, 1152}}) {
+                        for (int[] boundary : new int[][] {{1, 3200}, {2, 1600}}) {
                             for (int n = boundary[1]; n <= boundary[1] + 1; n++) {
                                 var batched = GemmF16.Shape.ofTransposedB(16, n, 8192, 1f, 0f)
                                         .withBatch(boundary[0], 16L * 8192, 0, 16L * n);
@@ -299,7 +299,11 @@ abstract class QuantizedConformance {
                                 assertEquals(n == boundary[1] ? expected : tiled, gemm.algorithm(batched, weights));
                             }
                         }
-                        assertEquals(tiled, gemm.algorithm(shape.withBatch(3, 16L * 4096, 0, 16L * 1025), w));
+                        for (int batch : new int[] {3, 4}) {
+                            assertEquals(tiled, gemm.algorithm(shape.withBatch(batch, 16L * 4096, 0, 16L * 1025), w));
+                            var kv = GemmF16.Shape.ofTransposedB(16, 1024, 4096, 1f, 0f).withBatch(batch, 16L * 4096, 0, 16L * 1024);
+                            assertEquals(skinny, gemm.algorithm(kv, new QuantizedMatrix(Format.Q6K, 256, 1024, 4096)));
+                        }
                     });
                     reproducible.run(() -> assertEquals(tiled, gemm.algorithm(shape, w)));
                 }

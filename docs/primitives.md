@@ -345,7 +345,7 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
   Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
   - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
     13 rows above that. On the Apple M4 Max, AUTO also keeps SKINNY at 14–16 rows through 3,200 output columns
-    for batch 1, 1,600 for batch 2, and 1,152 for batch 4. This profile applies to FP16 input with FP16 output
+    for batch 1 and 1,600 for batch 2. Larger batches use the portable cutoff. This profile applies to FP16 input with FP16 output
     and BF16 input with FP32 output at K from 4,096 through 8,192. The measurements used K=4,096 and 8,192,
     shared packed weights and the identity epilogue on native Metal and MoltenVK. Other configurations use the
     portable policy. The selected kernel applies the requested epilogue.

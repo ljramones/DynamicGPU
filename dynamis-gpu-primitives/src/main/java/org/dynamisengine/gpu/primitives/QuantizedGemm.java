@@ -145,7 +145,6 @@ public final class QuantizedGemm implements AutoCloseable {
             int widthLimit = switch (s.batch()) {
                 case 1 -> 3200;
                 case 2 -> 1600;
-                case 4 -> 1152;
                 default -> 1024;
             };
             return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
