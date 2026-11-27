@@ -57,6 +57,8 @@ abstract class TransformerBlockConformance {
     static final float EPS = 1e-5f, THETA = 500000f;
     final int layers = Integer.getInteger("block.layers", 32);
     final int rounds = Integer.getInteger("block.rounds", 10);
+    // Zero preserves previous fixtures. A new seed changes both model weights and activations.
+    final long seed = Long.getLong("block.seed", 0L);
 
     @BeforeEach void open() { device = provider().adapters().getFirst().open(); }
     @AfterEach void close() { device.close(); }
@@ -180,12 +182,22 @@ abstract class TransformerBlockConformance {
         QuantizedGemm skinny;
 
         boolean composite(Weight w, int m) {
-            return mode == 5 && w.q != null && m > QuantizedGemm.SKINNY_MAX_M && routeSkinny.containsKey(w.role) && m <= routeSkinny.get(w.role);
+            return (mode == 5 || mode == 6) && w.q != null && m > QuantizedGemm.SKINNY_MAX_M
+                    && routeSkinny.containsKey(w.role) && m <= routeSkinny.get(w.role);
+        }
+
+        /** Mode 6 uses equally sized matrices in one dispatch (3 x 11 at 33 rows) when possible. */
+        List<int[]> compositePlan(int m) {
+            if (mode == 6) {
+                var even = PerfProbeConformance.evenPlan(m);
+                if (!even.isEmpty()) return even;
+            }
+            return PerfProbeConformance.splitPlan(m);
         }
 
         void encodeComposite(GpuCommandEncoder e, GpuBuffer a, Weight w, GpuBuffer c, int m, Epilogue epi, GpuBuffer gate, GpuBuffer residual) {
             if (skinny == null) skinny = QuantizedGemm.create(device, QuantizedGemm.Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP16);
-            for (int[] p : PerfProbeConformance.splitPlan(m)) {
+            for (int[] p : compositePlan(m)) {
                 int first = p[0], rows = p[1], count = p[2];
                 var part = GemmF16.Shape.ofTransposedB(rows, w.n, w.k, 1f, 0f);
                 if (count > 1) part = part.withBatch(count, (long) rows * w.k, 0, (long) rows * w.n);
@@ -200,7 +212,7 @@ abstract class TransformerBlockConformance {
 
         boolean unpacks(Weight w, int m) {
             if (w.q == null || mode == 0) return false;
-            if (mode == 4 || mode == 5) return !composite(w, m) && route.containsKey(w.role) && m >= route.get(w.role);
+            if (mode >= 4) return !composite(w, m) && route.containsKey(w.role) && m >= route.get(w.role);
             return m > QuantizedGemm.skinnyMaxM(w.q.format(), w.n);
         }
 
@@ -211,20 +223,19 @@ abstract class TransformerBlockConformance {
             else if (unpacks(w, m)) {
                 if (mode == 3) { gemm.encode(e, a, w.resident(unpack), c, s, epi, null, gate, residual); return; }
                 if (w16 == null) w16 = buffer(2L * F * D);
-                if (mode == 2 || mode == 4 || mode == 5) unpack.unpackF16(e, w.q, w.buffer, w16);   // 1.15.0: straight to FP16
-                else {
+                if (mode == 1) {
                     if (w32 == null) w32 = buffer(4L * F * D);
                     var view = StridedView.contiguous((long) w.n * w.k);
                     unpack.unpack(e, w.q, w.buffer, w32);
                     cast.cast(e, Cast.Type.FP32, Cast.Type.FP16, w32, view, w16, view);
-                }
+                } else unpack.unpackF16(e, w.q, w.buffer, w16);
                 gemm.encode(e, a, w16, c, s, epi, null, gate, residual);
             } else qgemm.encode(e, a, w.q, w.buffer, c, s, epi, null, gate, residual);
         }
 
         String selected(Weight w, int m) {
             var s = GemmF16.Shape.ofTransposedB(m, w.n, w.k, 1f, 0f);
-            if (composite(w, m)) return "SKINNY[" + PerfProbeConformance.planName(PerfProbeConformance.splitPlan(m)) + "]";
+            if (composite(w, m)) return "SKINNY[" + PerfProbeConformance.planName(compositePlan(m)) + "]";
             if (unpacks(w, m)) return (mode == 3 ? "RESIDENT16+" : mode >= 4 || mode == 2 ? "UNPACK16+" : "UNPACK+CAST+") + gemm.algorithm(s).name();
             return w.q == null ? gemm.algorithm(s).name() : qgemm.algorithm(s, w.q).name();
         }
@@ -283,7 +294,7 @@ abstract class TransformerBlockConformance {
         final PagedKvCache cache;
 
         Model(Format format, int maxTokens, int maxContext) {
-            var r = new SplittableRandom(0x8b0c);
+            var r = new SplittableRandom(seed ^ 0x8b0c);
             wq = new Weight(QD, D, format, r); wk = new Weight(KD, D, format, r); wv = new Weight(KD, D, format, r);
             wo = new Weight(D, QD, format, r); wup = new Weight(F, D, format, r); wgate = new Weight(F, D, format, r);
             wdown = new Weight(D, F, format, r);
@@ -360,6 +371,7 @@ abstract class TransformerBlockConformance {
         int maxTokens = java.util.Arrays.stream(prefill).max().orElse(1);
         int maxContext = Math.max(java.util.Arrays.stream(decode).max().orElse(1), maxTokens);
         System.out.println("block-device|" + device.adapter().name() + "|" + device.adapter().backend() + "|layers=" + layers + "|rounds=" + rounds);
+        System.out.println("block-seed|" + seed);
         for (String wname : System.getProperty("block.weights", "FP16,Q4K").split(",")) {
             Format format = wname.equals("FP16") ? null : Format.valueOf(wname);
             try (var model = new Model(format, maxTokens, maxContext)) {
@@ -393,7 +405,7 @@ abstract class TransformerBlockConformance {
         // a routed arm (-Dblock.route) can unpack at t <= 16, so the compare mode runs there too when a route is given
         if ("compare".equals(System.getProperty("block.quantPrefill")) && !weights.equals("FP16")
                 && (t > 16 || !System.getProperty("block.route", "").isEmpty())) { compare(model, a, weights, phase, t, start); return; }
-        var r = new SplittableRandom(31L * t + start);
+        var r = new SplittableRandom(seed ^ (31L * t + start));
         short[] x = gaussianHalves(t * D, 1, r);
         run(e -> e.upload(a.x0, bytes(x)));
         try (var seq = sequence(model, a, t, start, r)) {
@@ -431,7 +443,7 @@ abstract class TransformerBlockConformance {
         }
     }
 
-    static final String[] MODE_NAMES = {"TILED", "two-pass", "direct", "resident", "routed", "routed-skinny"};
+    static final String[] MODE_NAMES = {"TILED", "two-pass", "direct", "resident", "routed", "routed-skinny", "routed-skinny-even"};
 
     /**
      * The quantized-prefill paths, each checked, then timed counterbalanced in the same rounds (1.15 step 5: with four
@@ -441,7 +453,7 @@ abstract class TransformerBlockConformance {
      * each arm is a raw-pass record.
      */
     private void compare(Model model, Activations a, String weights, String phase, int t, int start) {
-        var r = new SplittableRandom(31L * t + start);
+        var r = new SplittableRandom(seed ^ (31L * t + start));
         short[] x = gaussianHalves(t * D, 1, r);
         byte[] xb = bytes(x);
         int[] modes = java.util.Arrays.stream(System.getProperty("block.compareModes", "0,1,2,3").split(",")).mapToInt(Integer::parseInt).toArray();
@@ -472,11 +484,23 @@ abstract class TransformerBlockConformance {
             }
             Consumer<GpuCommandEncoder> pass = e -> { e.upload(a.x0, xb); model.forward(e, a, t, start, seq, layers); };
             var bodies = new ArrayList<Consumer<GpuCommandEncoder>>();
+            short[][] fullOutputs = new short[MODE_NAMES.length][];
             for (int i = 0; i < paths; i++) {
                 int mode = modes[i];
                 bodies.add(e -> { model.products.mode = mode; pass.accept(e); });   // the mode is read while recording
                 model.products.mode = mode;
                 GpuBenchmark.once(device, pass, 1);   // warm each path
+                if (Boolean.getBoolean("block.checkStack")) {
+                    var output = halves(layers % 2 == 0 ? a.x0 : a.x1, t * D);
+                    for (short h : output) assertTrue(Float.isFinite(f(h)), "nonfinite final stack output");
+                    fullOutputs[mode] = output;
+                    System.out.println("block-finite|" + MODE_NAMES[mode] + "|" + phase + "|" + t + "|checked=" + output.length);
+                }
+            }
+            if (fullOutputs[5] != null && fullOutputs[6] != null) {
+                boolean same = java.util.Arrays.equals(fullOutputs[5], fullOutputs[6]);
+                System.out.println("block-parity|" + weights + "|" + phase + "|" + t + "|split-vs-even|full_stack_bitwise=" + same);
+                assertTrue(same, "the two composite SKINNY plans differ on the final stack output");
             }
             var timings = GpuBenchmark.counterbalanced(device, bodies, rounds, false);
             for (int i = 0; i < paths; i++) {
@@ -526,7 +550,7 @@ abstract class TransformerBlockConformance {
      */
     private void sustained(Model model, String weights, int minutes) {
         int ctx = 4096, t = 512;
-        var r = new SplittableRandom(99);
+        var r = new SplittableRandom(seed ^ 99);
         short[] xp = gaussianHalves(t * D, 1, r), xd = gaussianHalves(D, 1, r);
         BenchRaw.header("soak", "backend|minute|cycle|kind|index|gpu_us|encode_us|wall_us|elapsed_s");
         BenchRaw.header("memory", "backend|label|elapsed_s|used_bytes|reserved_bytes|blocks|allocations|block_allocations|budget_bytes"
@@ -538,6 +562,9 @@ abstract class TransformerBlockConformance {
                 var raw = new StringBuilder();
                 long[] high = new long[3];
                 memory(raw, "warm-up", 0, high);
+                Consumer<GpuCommandEncoder> decodeToken = e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); };
+                boolean sampleToken = Boolean.getBoolean("block.profileToken");
+                if (sampleToken) TokenTraceProbe.sample(device, decodeToken, layers, xdb.length, "before");
                 long end = System.nanoTime() + minutes * 60_000_000_000L, t0 = System.nanoTime();
                 int minute = 0, cycle = 0;
                 long preTokens = 0, decTokens = 0;
@@ -550,7 +577,7 @@ abstract class TransformerBlockConformance {
                     preTokens += t; preWall += p.wallMicros();
                     var ds = new GpuBenchmark.Timing[32];
                     for (int i = 0; i < 32; i++)
-                        ds[i] = GpuBenchmark.once(device, e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); }, 1);
+                        ds[i] = GpuBenchmark.once(device, decodeToken, 1);
                     double elapsed = (System.nanoTime() - t0) / 1e9;
                     BenchRaw.line(raw, "soak", device.adapter().backend(), minute + 1, cycle, "prefill512", 0, p.gpuMicros(), p.encodeMicros(), p.wallMicros(), elapsed);
                     for (int i = 0; i < 32; i++) {
@@ -573,6 +600,7 @@ abstract class TransformerBlockConformance {
                     }
                 }
                 BenchRaw.flush(raw);
+                if (sampleToken) TokenTraceProbe.sample(device, decodeToken, layers, xdb.length, "after-" + minutes + "min");
                 System.out.printf(Locale.ROOT, "block-sustained-total|%s|%s|cycles=%d|prefill tokens=%d wall=%.3fs tok/s=%.1f|decode tokens=%d wall=%.3fs tok/s=%.2f%n",
                         device.adapter().backend(), weights, cycle, preTokens, preWall / 1e6, preTokens / (preWall / 1e6), decTokens, decWall / 1e6,
                         decTokens / (decWall / 1e6));
@@ -606,7 +634,7 @@ abstract class TransformerBlockConformance {
 
     private double checkLayer(Model m, Activations a, short[] x, int t, int start) {
         worst = 0;
-        var r = new SplittableRandom(5);
+        var r = new SplittableRandom(seed ^ 5);
         short[] xn = halves(a.xn, t * D), q = halves(a.q, t * QD), k = halves(a.k, t * KD), v = halves(a.v, t * KD);
         short[] qr = halves(a.qr, t * QD), kr = halves(a.kr, t * KD), ot = halves(a.ot, t * QD), x2 = halves(a.x2, t * D);
         short[] xn2 = halves(a.xn2, t * D), up = halves(a.up, t * F), g = halves(a.g, t * F), out = halves(a.x1, t * D);

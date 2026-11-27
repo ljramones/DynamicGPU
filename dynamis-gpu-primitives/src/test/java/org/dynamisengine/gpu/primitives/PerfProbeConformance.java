@@ -108,8 +108,10 @@ abstract class PerfProbeConformance {
         if (only.contains("kernelab")) kernelAb();
         if (only.contains("sentinel")) sentinel("standalone");
         if (only.contains("grid")) grid();
+        if (only.equals("sealed") || only.equals("qboundary")) new SelectorBoundaryProbe(this).run(only.equals("qboundary"));
         if (only.contains("qskinny")) qskinny();
         if (only.contains("decode1")) decodeOne();
+        if (only.contains("down7")) DownProjectionProbe.run(this);
         if (only.contains("route")) route();
         if (only.contains("bridge")) routeBridge();
         if (only.contains("heldout")) heldout();
@@ -714,7 +716,7 @@ abstract class PerfProbeConformance {
     }
 
     /** Copies of {@code data} totalling over 256 MiB, so the system cache cannot serve repeated reads of one copy. */
-    private List<GpuBuffer> rotating(byte[] data, long bytes) {
+    List<GpuBuffer> rotating(byte[] data, long bytes) {
         int count = (int) Math.max(2, (256L << 20) / bytes + 1);
         var out = new ArrayList<GpuBuffer>(count);
         for (int i = 0; i < count; i++) out.add(buffer(bytes));
