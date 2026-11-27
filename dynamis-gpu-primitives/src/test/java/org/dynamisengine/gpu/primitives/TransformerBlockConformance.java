@@ -439,7 +439,7 @@ abstract class TransformerBlockConformance {
                     t, start + t, layers, st.n(), st.gpuMedian() / 1e3, st.gpuP10() / 1e3, st.gpuP90() / 1e3, st.wallMedian() / 1e3,
                     st.encodeMedian() / 1e3, t / (st.wallMedian() / 1e6), check);
             System.out.println("block-selected|" + weights + "|" + phase + "|" + t + "|" + routes(model, t));
-            profile(model, a, weights, phase, t, start, seq);
+            if (!Boolean.getBoolean("block.step8Host")) profile(model, a, weights, phase, t, start, seq);
         }
     }
 
@@ -563,6 +563,16 @@ abstract class TransformerBlockConformance {
                 long[] high = new long[3];
                 memory(raw, "warm-up", 0, high);
                 Consumer<GpuCommandEncoder> decodeToken = e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); };
+                if (Boolean.getBoolean("block.step8Host")) {
+                    assertTrue(weights.equals("Q4K") && model.products.mode == 2 && layers == 32 && minutes >= 10,
+                            "Step 8 uses the Q4K direct-prefill workload with 32 layers for at least ten minutes");
+                    byte[] other = bytes(gaussianHalves(D, 1, r));
+                    HostDecodeProbe.run(device, decodeToken,
+                            e -> { e.upload(ad.x0, other); model.forward(e, ad, 1, ctx - 1, seqD, layers); },
+                            e -> { e.upload(ap.x0, xpb); model.forward(e, ap, t, 0, seqP, layers); },
+                            () -> halves(ad.x0, D), xdb.length, layers, ctx, minutes);
+                    return;
+                }
                 boolean sampleToken = Boolean.getBoolean("block.profileToken");
                 if (sampleToken) TokenTraceProbe.sample(device, decodeToken, layers, xdb.length, "before");
                 long end = System.nanoTime() + minutes * 60_000_000_000L, t0 = System.nanoTime();
