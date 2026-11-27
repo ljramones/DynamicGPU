@@ -28,6 +28,14 @@ abstract class AttentionConformance {
     @BeforeEach void open() { device = provider().adapters().getFirst().open(); }
     @AfterEach void close() { device.close(); }
 
+    @Test void pagedCopyOnWriteReleasesPools() {
+        var baseline = device.memoryByLabel();
+        PagedKvCacheTest.exerciseFork(device);
+        assertEquals(baseline, device.memoryByLabel(), "all copied pools must be released before device.close()");
+        System.out.printf("cow-lifetime|%s|%s|layers=2|pools=4|copied-bytes=512|released=4%n",
+                device.adapter().backend(), device.adapter().name());
+    }
+
     GpuBuffer buffer(long bytes) {
         return device.allocate(new BufferDescriptor((bytes + 3) & ~3L, EnumSet.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_SOURCE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE));
     }

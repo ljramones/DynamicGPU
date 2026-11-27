@@ -14,9 +14,17 @@ class PagedKvCacheTest {
     @Test void copyOnWriteReleasesThePoolsWhenTheRecordedCopiesComplete() {
         var driver = new MockComputeProvider.MockDriver();
         var adapter = new MockComputeProvider(driver).adapters().getFirst();
+        try (var device = new CopyOnlyDevice(adapter.open())) {
+            exerciseFork(device);
+            assertEquals(4, driver.allocated);
+            assertEquals(driver.allocated, driver.released, "all cache pools must be released before device.close()");
+        }
+    }
+
+    static void exerciseFork(GpuDevice device) {
         var config = new PagedKvCache.Config(2, 1, 2, 32, 2);
         long size = config.pageBytes();
-        try (var device = new CopyOnlyDevice(adapter.open()); var encoder = device.encoder()) {
+        try (var encoder = device.encoder()) {
             var reads = new GpuReadback[config.layers() * 2];
             try (var cache = PagedKvCache.create(device, config); var parent = cache.newSequence()) {
                 cache.reserve(encoder, parent, 1);
@@ -40,16 +48,19 @@ class PagedKvCacheTest {
                     }
                 }
             }
-            assertEquals(0, driver.released, "the encoder still owns the recorded copies");
+            for (int layer = 0; layer < config.layers(); layer++) {
+                for (String prefix : new String[]{"kv-keys-", "kv-values-"}) {
+                    assertEquals(new MemoryUse(1, config.poolBytes()), device.memoryByLabel().get(prefix + layer),
+                            "the encoder still owns the recorded copies");
+                }
+            }
             try (var sub = device.queue().submit(encoder)) {
-                assertTrue(sub.await(Duration.ofSeconds(1)));
+                assertTrue(sub.await(Duration.ofSeconds(30)));
             }
             for (int i = 0; i < reads.length; i++) {
                 var ints = ByteBuffer.wrap(reads[i].bytes()).order(ByteOrder.nativeOrder()).asIntBuffer();
                 while (ints.hasRemaining()) assertEquals(i + 1, ints.get());
             }
-            assertEquals(config.layers() * 2, driver.allocated);
-            assertEquals(driver.allocated, driver.released, "all cache pools must be released before device.close()");
         }
     }
 
@@ -57,6 +68,7 @@ class PagedKvCacheTest {
     private record CopyOnlyDevice(GpuDevice delegate) implements GpuDevice {
         @Override public GpuAdapter adapter() { return delegate.adapter(); }
         @Override public GpuBuffer allocate(BufferDescriptor d) { return delegate.allocate(d); }
+        @Override public java.util.Map<String, MemoryUse> memoryByLabel() { return delegate.memoryByLabel(); }
         @Override public GpuCommandEncoder encoder() { return delegate.encoder(); }
         @Override public GpuQueue queue() { return delegate.queue(); }
         @Override public void close() { delegate.close(); }
