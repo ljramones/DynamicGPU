@@ -570,7 +570,9 @@ abstract class TransformerBlockConformance {
                     HostDecodeProbe.run(device, decodeToken,
                             e -> { e.upload(ad.x0, other); model.forward(e, ad, 1, ctx - 1, seqD, layers); },
                             e -> { e.upload(ap.x0, xpb); model.forward(e, ap, t, 0, seqP, layers); },
-                            () -> halves(ad.x0, D), xdb.length, layers, ctx, minutes);
+                            () -> halves(ad.x0, D),
+                            position -> run(e -> e.upload(ad.positions, java.util.Arrays.copyOf(ints(1, i -> position), (int) ad.positions.bytes()))),
+                            xdb.length, layers, ctx, minutes);
                     return;
                 }
                 boolean sampleToken = Boolean.getBoolean("block.profileToken");
