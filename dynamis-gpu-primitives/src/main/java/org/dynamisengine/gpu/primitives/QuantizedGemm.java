@@ -54,7 +54,7 @@ public final class QuantizedGemm implements AutoCloseable {
     /** Pipelines by algorithm, format, block size and (SKINNY) rows tier, compiled on first use. */
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
-    private final boolean useM4MaxQ6kProfile;
+    private final boolean m4Max;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -62,15 +62,16 @@ public final class QuantizedGemm implements AutoCloseable {
 
     private QuantizedGemm(GpuDevice device, List<Algorithm> algorithms, boolean dispatch, Input input, Precision output) {
         this.device = device; this.algorithms = algorithms; this.dispatch = dispatch; this.input = input; this.output = output;
-        this.useM4MaxQ6kProfile = "Apple M4 Max".equals(device.adapter().name())
-                && ((input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32));
+        this.m4Max = "Apple M4 Max".equals(device.adapter().name());
         this.layout = ParameterLayout.of(GemmF16.KERNELS, kernel(Algorithm.SKINNY, Input.FP16, Precision.FP32));
     }
 
     /**
      * Both algorithms, selected for the shape and packed weights by {@link #algorithm(Shape, QuantizedMatrix)}.
      * The kernels use different fixed addition orders and match their respective CPU references for exact epilogues.
-     * A change of selection can change the low bits.
+     * On M4 Max, selected short batches of two or four Q6_K products can use SKINNY where AUTO previously chose
+     * TILED. Their different fixed summation orders can change the output's low bits. Forcing either algorithm pins
+     * its order.
      * Reproducible mode selects TILED.
      */
     public static QuantizedGemm create(GpuDevice device, Input input, Precision output) {
@@ -140,16 +141,35 @@ public final class QuantizedGemm implements AutoCloseable {
 
     /** The ordinary AUTO row cutoff for this device and precision pair. */
     private int skinnyMaxM(QuantizedMatrix.Format format, Shape s) {
-        if (useM4MaxQ6kProfile && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
-            // As more activation matrices share W, TILED launches more groups and catches SKINNY at smaller N.
-            int widthLimit = switch (s.batch()) {
-                case 1 -> 3200;
-                case 2 -> 1600;
-                default -> 1024;
-            };
-            return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
+        if (m4Max && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
+            return m4MaxQ6kRows(input, output, device.adapter().backend(), s);
         }
         return skinnyMaxM(format, s.n());
+    }
+
+    /** Only the tested Apple device profile uses these crossovers. The input conversion affects TILED's throughput. */
+    static int m4MaxQ6kRows(Input input, Precision output, Backend backend, Shape s) {
+        if (s.batch() == 4 && s.n() > 1024) {
+            // Native Metal's BF16 TILED falls behind at 1025 columns. On MoltenVK the first tile above 1024
+            // is competitive. At 16-bit FP outputs in particular, the winning widths form an interval.
+            int bfLimit = backend == Backend.METAL ? 1536 : 1344;
+            if (output == Precision.FP16) bfLimit = 1152;
+            if (input == Input.BF16 && s.n() <= bfLimit && (backend == Backend.METAL || s.n() >= 1089)) return SKINNY_MAX_M;
+            int fpLimit = output == Precision.FP16 ? 1280 : 1152;
+            if (input == Input.FP16 && s.k() >= 5632 && s.n() >= 1089 && s.n() <= fpLimit) return SKINNY_MAX_M;
+        }
+        boolean pair = (input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32);
+        if (!pair) return skinnyMaxM(QuantizedMatrix.Format.Q6K, s.n());
+        // More independent activation matrices share W as batch rises, giving TILED more active groups.
+        int widthLimit = switch (s.batch()) {
+            case 1 -> 3200;
+            case 2 -> {
+                if (s.k() < 5632) yield 1600;
+                yield input == Input.BF16 && backend == Backend.METAL ? 2048 : 1856;
+            }
+            default -> 1024;
+        };
+        return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
     }
 
     /**
