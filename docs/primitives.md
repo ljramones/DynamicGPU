@@ -328,6 +328,11 @@ the GPU and dequantize them, bit for bit as `QuantizedMatrix.quantize` and `dequ
 Q4M; `unpack` takes every format. A non-finite value, or a
 scale beyond FP16, fails the submission with `KERNEL_ERROR`.
 
+For dense `GemmF16` with transposed B on an M4 Max, the selector also models two contiguous, independent
+matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
+inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
+use `algorithm(shape)` to inspect the winning implementation. A changed implementation can change low bits.
+
 ### `QuantizedGemm`
 
 `C = epilogue(alpha * A * W^T + beta * C)`, with A FP16 or BF16 activations and W a packed `QuantizedMatrix`,
@@ -344,12 +349,21 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
 - **Algorithms.** `SKINNY` supports up to 16 activation rows. `TILED` supports all row counts.
   Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
   - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
-    13 rows above that. On the Apple M4 Max, AUTO also keeps SKINNY at 14–16 rows through 3,200 output columns
-    for batch 1 and 1,600 for batch 2. Larger batches use the portable cutoff. This profile applies to FP16 input with FP16 output
-    and BF16 input with FP32 output at K from 4,096 through 8,192. The measurements used K=4,096 and 8,192,
-    shared packed weights, contiguous matrices and the identity epilogue on native Metal and MoltenVK on a
-    40-core M4 Max. The selector matches the adapter name, so other M4 Max core counts also receive this profile.
-    It applies across supported strides and epilogues. Other adapter names and precision pairs use the portable policy.
+    13 rows above that. On the Apple M4 Max, `algorithm(shape, weights)` also considers the input, output, batch,
+    K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.
+    Batch two extends to N=1,600 below K=5,632. At larger K it extends to 1,856, or 2,048 for BF16→FP32 on Metal.
+    Batch four has separate measured intervals above N=1,024:
+
+    | Batch-four precision | Metal width interval | MoltenVK width interval | K interval |
+    |---|---|---|---|
+    | BF16→FP32 | 1,025–1,536 | 1,089–1,344 | 4,096–8,192 |
+    | BF16→FP16 | 1,025–1,152 | 1,089–1,152 | 4,096–8,192 |
+    | FP16→FP16 | 1,089–1,280 | 1,089–1,280 | 5,632–8,192 |
+    | FP16→FP32 | 1,089–1,152 | 1,089–1,152 | 5,632–8,192 |
+
+    Outside these extensions use the portable cutoff. This adapter-name profile also covers other M4 Max core
+    counts. Measurements used a 40-core machine. The new selections choose existing fixed-order algorithms, so
+    a changed AUTO decision can change low bits. Forced and reproducible selections pin the accumulation order.
   - **SKINNY:** a row of W's blocks is dealt to 32 lanes, each lane adding its blocks in order, then a fixed tree.
   - **TILED:** 64 x 64 tiles, k in steps of 32, each block's term added as the block ends.
   - **Specialization:** the pipelines are compiled on first use per format, block size and (SKINNY) rows tier (1, 4
