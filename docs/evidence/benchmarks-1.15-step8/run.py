@@ -40,7 +40,8 @@ def main():
     os.fstat(int(os.environ["DYNAMISGPU_BENCHMARK_LOCK_FD"]))
     out = args.out.resolve()
     grids = HERE / "grids"
-    subprocess.run(["shasum", "-a", "256", "-c", "Q6K.sha256"], cwd=grids, check=True)
+    for inventory in ("Q6K.sha256", "Q6K-confirmation.sha256"):
+        subprocess.run(["shasum", "-a", "256", "-c", inventory], cwd=grids, check=True)
     digests = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in grids.glob("*.csv")}
     run_stage = S6["run_stage"]
     run_stage.__globals__["RUN"] = out
@@ -48,9 +49,14 @@ def main():
     thermal = common.thermal_reader(out)
     env = {k: S6["capture"](v) for k, v in {"os":["sw_vers"], "machine":["sysctl","-n","machdep.cpu.brand_string"],
             "java":["java","-version"], "maven":["mvn","-v"], "power":["pmset","-g","custom"], "supply":["pmset","-g","batt"]}.items()}
-    (out/"environment.json").write_text(json.dumps(dict(env, start=utc(), grids=digests), indent=2) + "\n")
+    details = dict(env, start=utc(), grids=digests)
+    with (out/"environment-segments.jsonl").open("a") as log:
+        print(json.dumps(details), file=log)
+    if not (out/"environment.json").exists():
+        (out/"environment.json").write_text(json.dumps(details, indent=2) + "\n")
     stages = []
-    for task, source, size in [("calibration", "baseline", 79), ("validation", "candidate", 84)]:
+    for task, source, size in [("calibration", "baseline", 79), ("validation", "candidate", 84),
+                               ("confirmation", "release", 25)]:
         for backend in ("metal", "vulkan"):
             props = {"perf.probe":"true", "perf.only":"qboundary","perf.rounds":"12",
                      "perf.gridFile":str(grids / f"q6k-{task}.csv")}
@@ -61,16 +67,20 @@ def main():
                      "block.quantPrefill":"dequant","block.prefill":"512","block.decode":"4096",
                      "block.layers":"32","block.rounds":"12","block.sustainMinutes":"10"}
             stages.append(("host", S7["new_stage"]("metal", "TransformerBlockTest", "host", props,
-                                                {"raw-s8-host-total|": 1,"raw-s8-host-setup|": 1, "raw-s8-host-check|": 8})))
-    stages.extend(("candidate", s) for s in S7["make_stages"](Path("/unused"),Path("/unused")) if s["id"].startswith("conf-"))
+                                                {"raw-s8-host-total|": 1,"raw-s8-host-setup|": 1, "raw-s8-host-check|": 8, "raw-s8-host-fault|": 2})))
+    stages.extend(("release", s) for s in S7["make_stages"](Path("/unused"),Path("/unused")) if s["id"].startswith("conf-"))
     failures = []
     for source, stage in stages:
         key = stage["id"]
         checkout, rev = frozen(out, source)
         stage["repo"] = str(checkout)
         attempts = list((out/key).glob("attempt-*"))
-        if any((p/"passed").exists() for p in attempts):
-            continue
+        manifest = out/"manifest.jsonl"
+        if manifest.exists():
+            verified = [json.loads(line) for line in manifest.read_text().splitlines()]
+            if any(row["stage"] == key and row["status"] == "PASS" and row["revision"] == rev and
+                   (out/key/f"attempt-{row['attempt']}"/"passed").is_file() for row in verified):
+                continue
         if any(hashlib.sha256((grids/name).read_bytes()).hexdigest() != digest for name,digest in digests.items()):
             raise RuntimeError("A frozen grid was modified")
         waiting = time.monotonic()

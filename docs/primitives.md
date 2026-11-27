@@ -347,8 +347,9 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     13 rows above that. On the Apple M4 Max, AUTO also keeps SKINNY at 14–16 rows through 3,200 output columns
     for batch 1 and 1,600 for batch 2. Larger batches use the portable cutoff. This profile applies to FP16 input with FP16 output
     and BF16 input with FP32 output at K from 4,096 through 8,192. The measurements used K=4,096 and 8,192,
-    shared packed weights and the identity epilogue on native Metal and MoltenVK. Other configurations use the
-    portable policy. The selected kernel applies the requested epilogue.
+    shared packed weights, contiguous matrices and the identity epilogue on native Metal and MoltenVK on a
+    40-core M4 Max. The selector matches the adapter name, so other M4 Max core counts also receive this profile.
+    It applies across supported strides and epilogues. Other adapter names and precision pairs use the portable policy.
   - **SKINNY:** a row of W's blocks is dealt to 32 lanes, each lane adding its blocks in order, then a fixed tree.
   - **TILED:** 64 x 64 tiles, k in steps of 32, each block's term added as the block ends.
   - **Specialization:** the pipelines are compiled on first use per format, block size and (SKINNY) rows tier (1, 4
