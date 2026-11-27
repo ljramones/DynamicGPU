@@ -351,13 +351,22 @@ public final class GemmF16 implements AutoCloseable {
             // at k = 4096, 1.5 to 1.8 at k = 11008), where SKINNY's m = 16 projections are faster
             return s.transposeB() && s.k() > 4096 ? t * (1 + (s.k() - 4096) / 16384.0) : t;
         }
-        static double skinny(Shape s) {
+        static double skinny(Shape s) { return skinny(s, false, false); }
+
+        static double skinny(Shape s, boolean profileBatch, boolean profileOrdinary) {
             double groups = (double) Math.ceilDiv(s.n(), s.transposeB() ? SKINNY_COLUMNS_T : SKINNY_COLUMNS_N) * s.batch();
             if (s.transposeB()) {
                 // 1.15 step 6: for one product the latency rule holds up to 256 groups, where the stream estimate
                 // reaches the full rate (16 rows, n 496 to 1024: within 0.8 to 1.2 of the latency rule, while the fill
-                // term put it at 4.5 times that); a batch keeps the 1.15.0 rule
-                if (groups < 32 || (single(s) && groups < 256)) {
+                // term put it at 4.5 times that)
+                // On M4 Max, the same latency estimate also fits packed, independent matrices in short batches.
+                // Below 1024 in k, SMALL can still win. Broadcast and strided batches use the general model.
+                boolean shortBatch = profileBatch && (s.batch() == 2 || s.batch() == 4) && !s.transposeA()
+                        && s.n() >= 384 && s.n() <= 1024 && s.k() >= 1024 && s.k() <= 4608 && (s.k() & 7) == 0
+                        && s.lda() == s.k() && s.ldb() == s.k() && s.ldc() == s.n()
+                        && s.strideB() == (long) s.n() * s.k() && s.strideA() == (long) s.m() * s.k()
+                        && s.strideC() == (long) s.m() * s.n();
+                if (groups < 32 || ((single(s) || shortBatch) && groups < 256)) {
                     // too few groups to stream: the larger of streaming B at the full rate and the groups' latency,
                     // which grows with m k (1.15.0; fitted to one- and two-group products in the Phase 0 probe: 4 to 16
                     // rows, k 2048 to 8192)
@@ -367,7 +376,11 @@ public final class GemmF16 implements AutoCloseable {
                 }
                 return s.bBytes() / (4e5 * fill(groups, 256)) * (1 + 0.17 * (s.m() - 1));   // as before 1.15.0
             }
-            return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + 0.40 * (s.m() - 1));   // 0.45 until 1.15.0
+            // The fifth ordinary-B row has a smaller measured cost just beyond 4096 columns.
+            boolean fiveRows = profileOrdinary && !s.transposeA() && s.batch() == 1 && s.m() == 5
+                    && s.n() > 4096 && s.n() <= 5120 && s.k() >= 2048 && s.k() <= 4608
+                    && s.lda() == s.k() && s.ldb() == s.n() && s.ldc() == s.n();
+            return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + (fiveRows ? 0.30 : 0.40) * (s.m() - 1));
         }
         /**
          * Whether the registry offers SKINNY for {@code s}: m up to 16, A not transposed, and k at least 256. With a
@@ -402,17 +415,24 @@ public final class GemmF16 implements AutoCloseable {
         }
     }
 
-    /** The algorithms by shape: each supported one with its estimated time ({@link Costs}); 1.7.0, costs 1.8.0. */
-    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = ShapeRegistry.<Shape, Algorithm>builder()
-            .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
-                    (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
-            .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
-                    (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
-            .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
-                    (d, s) -> Costs.skinny(s), (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
-            .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
-                    (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
-            .build();
+    /** The algorithms by shape for FP16 inputs, with estimated times ({@link Costs}); 1.7.0, costs 1.8.0. */
+    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(true, true);
+    private static final ShapeRegistry<Shape, Algorithm> SHORT_BATCH_REGISTRY = registry(true, false);
+    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(false, false);
+
+    private static ShapeRegistry<Shape, Algorithm> registry(boolean profileBatch, boolean profileOrdinary) {
+        return ShapeRegistry.<Shape, Algorithm>builder()
+                .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
+                        (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
+                .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
+                        (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
+                .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
+                        (d, s) -> "Apple M4 Max".equals(d.adapter().name()) ? Costs.skinny(s, profileBatch, profileOrdinary) : Costs.skinny(s),
+                        (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
+                .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
+                        (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
+                .build();
+    }
 
     private final GpuDevice device;
     /** The compiled algorithms: one, or with shape dispatch every algorithm the device supports. */
@@ -422,6 +442,7 @@ public final class GemmF16 implements AutoCloseable {
     /** The single algorithm, or with shape dispatch the fastest overall (as reported by {@link #algorithm()}). */
     private final Algorithm algorithm;
     private final boolean dispatch;
+    private final ShapeRegistry<Shape, Algorithm> registry;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -435,6 +456,8 @@ public final class GemmF16 implements AutoCloseable {
             Algorithm algorithm, boolean dispatch, Input input, Precision output) {
         this.device = device; this.pipelines = pipelines; this.skinnyVector = skinnyVector;
         this.algorithm = algorithm; this.dispatch = dispatch; this.input = input; this.output = output;
+        this.registry = input == Input.FP16 && output == Precision.FP32 ? REGISTRY
+                : input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32) ? SHORT_BATCH_REGISTRY : BASE_REGISTRY;
         this.layout = ParameterLayout.of(KERNELS, kernel(output));   // every algorithm shares the block
     }
 
@@ -643,7 +666,7 @@ public final class GemmF16 implements AutoCloseable {
     /** The algorithm {@link #encode} runs for {@code s}: with shape dispatch, the registry's choice. @since 1.7.0 */
     public Algorithm algorithm(Shape s) {
         if (!dispatch) return algorithm;
-        for (var e : REGISTRY.ranked(device, s)) if (pipelines.containsKey(e.variant())) return e.variant();
+        for (var e : registry.ranked(device, s)) if (pipelines.containsKey(e.variant())) return e.variant();
         return Algorithm.TILED;
     }
 
