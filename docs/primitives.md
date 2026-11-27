@@ -214,6 +214,11 @@ picks one per shape (`algorithm(shape)`) from `GemmF16.REGISTRY`, a kit `ShapeRe
 - **Checking it:** `REGISTRY.checkLimits(device, shape)` compiles every variant the device supports and checks it
   against the pipeline's and the device's limits. The tests run it on every backend.
 
+For dense `GemmF16` with transposed B on an M4 Max, the selector also models two contiguous, independent
+matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
+inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
+use `algorithm(shape)` to inspect the winning implementation. A changed implementation can change low bits.
+
 ### Decode bandwidth (1.8.0)
 
 `-Dgemm.decode=true` measures the decode products and reports them as GB/s of B and as a share of the device's
@@ -327,11 +332,6 @@ byte[] packed = w.quantize(weights);                       // or Quantize.pack o
 the GPU and dequantize them, bit for bit as `QuantizedMatrix.quantize` and `dequantize`. `pack` takes Q8, Q4 and
 Q4M; `unpack` takes every format. A non-finite value, or a
 scale beyond FP16, fails the submission with `KERNEL_ERROR`.
-
-For dense `GemmF16` with transposed B on an M4 Max, the selector also models two contiguous, independent
-matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
-inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
-use `algorithm(shape)` to inspect the winning implementation. A changed implementation can change low bits.
 
 ### `QuantizedGemm`
 
