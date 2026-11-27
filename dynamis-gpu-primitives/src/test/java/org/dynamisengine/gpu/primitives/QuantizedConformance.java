@@ -352,12 +352,17 @@ abstract class QuantizedConformance {
                         assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 4096, 4096, 1f, 0f), wide));
                         var shortK = new QuantizedMatrix(Format.Q6K, 256, 1025, 512);
                         assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 1025, 512, 1f, 0f), shortK));
-                        for (int[] boundary : new int[][] {{1, 3200}, {2, 1600}}) {
-                            for (int n = boundary[1]; n <= boundary[1] + 1; n++) {
-                                var batched = GemmF16.Shape.ofTransposedB(16, n, 8192, 1f, 0f)
-                                        .withBatch(boundary[0], 16L * 8192, 0, 16L * n);
-                                var weights = new QuantizedMatrix(Format.Q6K, 256, n, 8192);
-                                assertEquals(n == boundary[1] ? expected : tiled, gemm.algorithm(batched, weights));
+                        int longKWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
+                                ? 2048 : 1856;
+                        int[][] boundaries = {{1, 8192, 3200}, {2, 4096, 1600}, {2, 5632, longKWidth}, {2, 8192, longKWidth}};
+                        for (int[] boundary : boundaries) {
+                            int batch = boundary[0], k = boundary[1], lastSkinnyWidth = boundary[2];
+                            for (int n = lastSkinnyWidth; n <= lastSkinnyWidth + 1; n++) {
+                                var batched = GemmF16.Shape.ofTransposedB(16, n, k, 1f, 0f)
+                                        .withBatch(batch, 16L * k, 0, 16L * n);
+                                var weights = new QuantizedMatrix(Format.Q6K, 256, n, k);
+                                assertEquals(n == lastSkinnyWidth ? expected : tiled, gemm.algorithm(batched, weights),
+                                        input + " to " + output + " batch=" + batch + " k=" + k + " n=" + n);
                             }
                         }
                         for (int batch : new int[] {3, 4}) {
