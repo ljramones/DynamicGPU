@@ -1,0 +1,11 @@
+comparison,left_arm,left_inner,right_arm,right_inner,cycles,cycles_left_slower,first_half_mean_ms,second_half_mean_ms,min_cycle_mean_ms,max_cycle_mean_ms,left_first_mean_ms,right_first_mean_ms
+checked_reuse_saving,checked-fresh,0,checked-reuse,0,366,198,0.059154291,-0.020358406,-1.130708,1.161625,0.388535757,-0.349739872
+mapped_replay_saving,mapped-fresh,0,mapped-replay,0,366,355,0.822451712,0.829216948,-0.8090625,1.984041,1.155494544,0.496174116
+status_handling_saving,checked-fresh,0,mapped-fresh,0,366,189,0.034345044,-0.017071537,-1.5453125,1.6428435,0.458170329,-0.440896822
+checked_reuse_saving,checked-fresh,1,checked-reuse,1,366,186,0.016979393,-0.002889672,-1.1492815,1.4074895,0.394531693,-0.380441971
+mapped_replay_saving,mapped-fresh,1,mapped-replay,1,366,362,0.846200867,0.859018485,-0.46958275,1.728615,1.206516735,0.498702617
+status_handling_saving,checked-fresh,1,mapped-fresh,1,366,185,0.020522973,0.03892198,-1.89521875,1.5875205,0.606618161,-0.547173209
+instrumentation_cost,checked-fresh,1,checked-fresh,0,366,197,0.034615904,0.06725526,-1.029146,1.23796875,0.284952533,-0.183081369
+instrumentation_cost,checked-reuse,1,checked-reuse,0,366,200,0.076790802,0.049786526,-1.0049065,1.1048335,0.31746537,-0.190888042
+instrumentation_cost,mapped-fresh,1,mapped-fresh,0,366,193,0.048437975,0.011261743,-1.005427,1.958146,0.25180243,-0.192102712
+instrumentation_cost,mapped-replay,1,mapped-replay,0,366,184,0.02468882,-0.018539794,-0.95651025,1.123906,0.205586052,-0.199437026

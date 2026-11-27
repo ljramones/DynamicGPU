@@ -1,0 +1,7 @@
+phase,mean_fresh_minus_replay_ms,pairs,cycles,cycles_with_wall_saving
+create_and_record,0.496861809,3032,379,379
+submit,0.017022961,3032,379,379
+wait_to_completion,0.316716386,3032,379,379
+mapped_check,-0.001474731,3032,379,379
+wall,0.829126426,3032,379,379
+gpu_overlapping,0.062107060,3032,379,379

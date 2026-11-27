@@ -1,0 +1,2 @@
+run,backend,record_ns,dispatches,context,layers,upload_bytes,reports,cycles,tokens,elapsed_ns,output_hash
+metal-fixed,METAL,4350750,448,4096,32,8192,64,366,11712,601197074708,13f871e04e7a39602b326f544485fc473f28fc0008ba96f0ded8aff4a7aa958c

@@ -19,3 +19,5 @@ mvn -o -B -pl dynamis-gpu-primitives -am -Dtest=PagedKvCacheTest -Dsurefire.fail
 ## Native qualification
 
 The same fork/copy/readback fixture runs in `MetalAttentionTest#pagedCopyOnWriteReleasesPools` and `VulkanAttentionTest#pagedCopyOnWriteReleasesPools`. It checks all four live pool labels after cache close and before submit, verifies 512 copied bytes after execution, and checks that the open device's labelled allocation map returns to its starting value. The Vulkan method is executed independently on MoltenVK and lavapipe. The Step 9 runner adds the three serial stages when a clean detached checkout and its pinned SHA are supplied as `lifetime` and `lifetime.ready` in the run directory. The manifest records their source revisions and driver-specific commands.
+
+The three device runs each executed the focused test once with zero skips and returned success. The native Metal and MoltenVK runs identified the Apple M4 Max. The lavapipe run identified llvmpipe with LLVM 20.1.2. [Checked commands, logs and device identifiers](hardware.csv)

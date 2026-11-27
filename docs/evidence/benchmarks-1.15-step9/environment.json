@@ -1,0 +1,14 @@
+{
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "java": "openjdk version \"25.0.4\" 2026-07-21 LTS\nOpenJDK Runtime Environment Temurin-25.0.4+7 (build 25.0.4+7-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.4+7 (build 25.0.4+7-LTS, mixed mode, sharing)",
+  "maven": "Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)\nMaven home: /opt/homebrew/Cellar/maven/3.10.2/libexec\nJava version: 25.0.4, vendor: Eclipse Adoptium, runtime: /Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home\nDefault locale: en_CA, platform encoding: UTF-8, time zone: America/Toronto\nOS name: \"mac os x\", version: \"27.0.1\", arch: \"aarch64\", family: \"mac\"",
+  "power": "Battery Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             0\n hibernatefile        /var/vm/sleepimage\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n disksleep            10",
+  "supply": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=35979363)\t80%; AC attached; not charging present: true",
+  "gpu": {
+    "sppci_model": "Apple M4 Max",
+    "sppci_cores": "40",
+    "spdisplays_metal": null
+  },
+  "start": "2026-11-27T16:17:30.262326+00:00",
+  "grid_sha256": "eab9c9de21bda4ca4efffb5045d5947ce214dd0b708a2125215f0bf349050cba"
+}

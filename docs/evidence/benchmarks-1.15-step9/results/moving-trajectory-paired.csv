@@ -1,0 +1,5 @@
+base,candidate,metric,trajectories,steps,replay_wins,saving_mean_ms,saving_p50_ms,saving_per_token_mean_ms
+CHECKED_FRESH,MAPPED_REPLAY,token_wall_ms,12,8,10,6.006635,6.311249,0.75082938
+CHECKED_FRESH,MAPPED_REPLAY,wall_plus_setup_and_recording_teardown_ms,12,8,10,6.02981558,5.988061,0.75372695
+MAPPED_FRESH,MAPPED_REPLAY,token_wall_ms,12,8,11,5.03873992,6.353791,0.62984249
+MAPPED_FRESH,MAPPED_REPLAY,wall_plus_setup_and_recording_teardown_ms,12,8,11,5.04868433,6.4976245,0.63108554

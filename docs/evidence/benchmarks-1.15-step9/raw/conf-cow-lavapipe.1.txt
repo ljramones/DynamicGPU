@@ -1,0 +1,4 @@
+	deviceName         = llvmpipe (LLVM 20.1.2, 128 bits)
+	driverName         = llvmpipe
+cow-lifetime|VULKAN|llvmpipe (LLVM 20.1.2, 128 bits)|layers=2|pools=4|copied-bytes=512|released=4
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.281 s -- in org.dynamisengine.gpu.primitives.VulkanAttentionTest
