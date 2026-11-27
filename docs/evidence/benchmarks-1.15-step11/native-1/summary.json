@@ -1,0 +1,81 @@
+{
+  "stock_step10_bit_differences": 0,
+  "observer_stock_max_abs": 0.0,
+  "observer_stock_rows_bit_identical": 256,
+  "observer_stock_top1_identical": 256,
+  "host_modes": {
+    "stock": {
+      "tokens": 128,
+      "mean_ms": 12.3964173359375,
+      "paired_stock_ms": 12.3964173359375,
+      "ratio_to_stock": 1.0,
+      "tok_per_sec": 80.66846838892532
+    },
+    "observer-off": {
+      "tokens": 240,
+      "mean_ms": 12.8472206625,
+      "paired_stock_ms": 12.398367708333334,
+      "ratio_to_stock": 1.0362025844631932,
+      "tok_per_sec": 77.83784728777324
+    },
+    "joint": {
+      "tokens": 8,
+      "mean_ms": 21.556286625,
+      "paired_stock_ms": 12.36716175,
+      "ratio_to_stock": 1.743026173729797,
+      "tok_per_sec": 46.390179226891775
+    },
+    "split": {
+      "tokens": 8,
+      "mean_ms": 30.207598875000002,
+      "paired_stock_ms": 12.36716175,
+      "ratio_to_stock": 2.4425651969013833,
+      "tok_per_sec": 33.10425314299331
+    }
+  },
+  "role_diagnostics": {
+    "joint": {
+      "positions": 8,
+      "positions_with_32_gpu_scopes": 8,
+      "gpu_scope_coverage": 256,
+      "mean_32_layers_ms": 4.508270998485386,
+      "median_scope_us": 141.50002971291542,
+      "min_32_layers_ms": 4.382752347737551,
+      "max_32_layers_ms": 4.620875231921673,
+      "mean_host_32_layers_ms": 8.49837475
+    },
+    "up_mul_mat": {
+      "positions": 8,
+      "positions_with_32_gpu_scopes": 8,
+      "gpu_scope_coverage": 256,
+      "mean_32_layers_ms": 2.318885875865817,
+      "median_scope_us": 72.64618761837482,
+      "min_32_layers_ms": 2.2568749263882637,
+      "max_32_layers_ms": 2.3874579928815365,
+      "mean_host_32_layers_ms": 6.375120125
+    },
+    "gate_mul_mat": {
+      "positions": 8,
+      "positions_with_32_gpu_scopes": 8,
+      "gpu_scope_coverage": 256,
+      "mean_32_layers_ms": 2.30024493066594,
+      "median_scope_us": 72.31254130601883,
+      "min_32_layers_ms": 2.2442908957600594,
+      "max_32_layers_ms": 2.371914219111204,
+      "mean_host_32_layers_ms": 6.34389675
+    },
+    "swiglu": {
+      "positions": 8,
+      "positions_with_32_gpu_scopes": 8,
+      "gpu_scope_coverage": 256,
+      "mean_32_layers_ms": 0.16053183935582638,
+      "median_scope_us": 3.4170225262641907,
+      "min_32_layers_ms": 0.10600080713629723,
+      "max_32_layers_ms": 0.2795848995447159,
+      "mean_host_32_layers_ms": 4.343912625
+    }
+  },
+  "observed_command_buffers": 2048,
+  "invalid_command_buffers": 0,
+  "zero_duration_command_buffers": 599
+}
