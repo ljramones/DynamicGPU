@@ -46,6 +46,8 @@ public final class QuantizedGemm implements AutoCloseable {
     /** The largest m {@link Algorithm#SKINNY} computes. */
     public static final int SKINNY_MAX_M = 16;
     static final int LANES = 32, SKINNY_COLUMNS = 16, TILE = 64;
+    static final String SHARED_FFN_KERNEL = "gemm_q_skinny_q4k_shared_h";
+    private static final Epilogue SWIGLU = Epilogue.swiGlu();
     private static final List<Access> ACCESSES = List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ, Access.READ, Access.READ);
 
     private final GpuDevice device;
@@ -55,6 +57,7 @@ public final class QuantizedGemm implements AutoCloseable {
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
     private final boolean useM4MaxQ6kProfile;
+    private final boolean useSharedFfnSums;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -64,6 +67,9 @@ public final class QuantizedGemm implements AutoCloseable {
         this.device = device; this.algorithms = algorithms; this.dispatch = dispatch; this.input = input; this.output = output;
         this.useM4MaxQ6kProfile = "Apple M4 Max".equals(device.adapter().name())
                 && ((input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32));
+        this.useSharedFfnSums = Boolean.getBoolean("dynamisgpu.experimental.q4kFfnSharedSums")
+                && input == Input.FP16 && output == Precision.FP16 && device.adapter().backend() == Backend.METAL
+                && "Apple M4 Max".equals(device.adapter().name());
         this.layout = ParameterLayout.of(GemmF16.KERNELS, kernel(Algorithm.SKINNY, Input.FP16, Precision.FP32));
     }
 
@@ -103,14 +109,15 @@ public final class QuantizedGemm implements AutoCloseable {
     static int rowsTier(int m) { return m <= 1 ? 1 : m <= 4 ? 4 : SKINNY_MAX_M; }
 
     /** The pipeline of {@code algorithm} for {@code w}'s format and block (and SKINNY's rows tier for m), compiled once. */
-    private GpuComputePipeline pipeline(Algorithm algorithm, QuantizedMatrix w, int m) {
+    private GpuComputePipeline pipeline(Algorithm algorithm, QuantizedMatrix w, int m, boolean sharedFfnSums) {
         int rows = algorithm == Algorithm.SKINNY ? rowsTier(m) : 0;
-        String key = algorithm + "/" + w.format() + "/" + w.block() + "/" + rows;
+        String key = (sharedFfnSums ? SHARED_FFN_KERNEL : algorithm.name()) + "/" + w.format() + "/" + w.block() + "/" + rows;
         var p = pipelines.get(key);
         if (p == null) {
             Map<String, Object> constants = new java.util.HashMap<>(Map.of("QFORMAT", w.format().ordinal(), "QBLOCK", w.block()));
             if (algorithm == Algorithm.SKINNY) constants.put("QROWS", rows);
-            p = device.pipeline(GemmF16.KERNELS.pipeline(kernel(algorithm, input, output), ACCESSES, types(input, output), Set.of(), constants));
+            String name = sharedFfnSums ? SHARED_FFN_KERNEL : kernel(algorithm, input, output);
+            p = device.pipeline(GemmF16.KERNELS.pipeline(name, ACCESSES, types(input, output), Set.of(), constants));
             pipelines.put(key, p);
         }
         return p;
@@ -201,8 +208,17 @@ public final class QuantizedGemm implements AutoCloseable {
                 .u32("qparams", w.parameterOffset() / 4).u32("qhigh", w.highOffset() / 4).bytes();
         var groups = run == Algorithm.SKINNY ? new Dimensions(Math.ceilDiv(s.n(), SKINNY_COLUMNS), 1, s.batch())
                 : new Dimensions(Math.ceilDiv(s.n(), TILE), Math.ceilDiv(s.m(), TILE), s.batch());
-        return encoder.dispatch(pipeline(run, w, s.m()), Map.of(0, a, 1, packed, 2, c, 3, bias, 4, gate, 5, residual), params, groups,
-                run == Algorithm.SKINNY ? "qgemm.skinny" : "qgemm.tiled");
+        boolean sharedFfnSums = useSharedFfnSums && run == Algorithm.SKINNY && supportsSharedFfnSums(s, w, epilogue);
+        String label = run == Algorithm.SKINNY ? "qgemm.skinny" : "qgemm.tiled";
+        if (sharedFfnSums) label = "qgemm.skinny.q4k.shared-sums";
+        return encoder.dispatch(pipeline(run, w, s.m(), sharedFfnSums),
+                Map.of(0, a, 1, packed, 2, c, 3, bias, 4, gate, 5, residual), params, groups, label);
+    }
+
+    // The experimental shader precomputes one row of 128 Q4K minimum-correction sums in SKINNY order.
+    static boolean supportsSharedFfnSums(Shape s, QuantizedMatrix w, Epilogue epilogue) {
+        return s.batch() == 1 && s.m() == 1 && s.k() == 4096 && s.n() == 14336 && s.alpha() == 1f && s.beta() == 0f
+                && w.format() == QuantizedMatrix.Format.Q4K && (Epilogue.NONE.equals(epilogue) || SWIGLU.equals(epilogue));
     }
 
     private GpuBuffer operand(GpuBuffer buffer, boolean used, long elements, String name) {

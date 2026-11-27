@@ -153,6 +153,28 @@ class QuantizedMatrixTest {
         assertEquals(1, QuantizedGemm.rowsTier(1)); assertEquals(4, QuantizedGemm.rowsTier(3)); assertEquals(16, QuantizedGemm.rowsTier(5));
     }
 
+    @Test void experimentalSharedSumsRequireSingleRowQ4kFfn() {
+        var weights = new QuantizedMatrix(Format.Q4K, 256, 14336, 4096);
+        var shape = GemmF16.Shape.ofTransposedB(1, 14336, 4096, 1, 0);
+        var plain = GemmF16.Epilogue.NONE;
+        assertTrue(QuantizedGemm.supportsSharedFfnSums(shape, weights, plain));
+        assertTrue(QuantizedGemm.supportsSharedFfnSums(shape, weights, GemmF16.Epilogue.swiGlu()));
+        assertFalse(QuantizedGemm.supportsSharedFfnSums(shape, weights, plain.withResidual()));
+        assertFalse(QuantizedGemm.supportsSharedFfnSums(shape, new QuantizedMatrix(Format.Q6K, 256, 14336, 4096), plain));
+        assertFalse(QuantizedGemm.supportsSharedFfnSums(shape.withBatch(2, 4096, 0, 14336), weights, plain));
+        for (var other : java.util.List.of(GemmF16.Shape.ofTransposedB(2, 14336, 4096, 1, 0),
+                GemmF16.Shape.ofTransposedB(1, 4096, 4096, 1, 0), GemmF16.Shape.ofTransposedB(1, 14336, 8192, 1, 0))) {
+            assertFalse(QuantizedGemm.supportsSharedFfnSums(other, new QuantizedMatrix(Format.Q4K, 256, other.n(), other.k()), plain));
+        }
+        var library = GemmF16.KERNELS;
+        String stock = "gemm_q_skinny_h", candidate = QuantizedGemm.SHARED_FFN_KERNEL;
+        assertEquals(library.buffers(stock), library.buffers(candidate));
+        assertEquals(library.localSize(stock), library.localSize(candidate));
+        assertEquals(library.parameterOffsets(stock), library.parameterOffsets(candidate));
+        assertEquals(library.constants(stock), library.constants(candidate));
+        assertEquals(library.groupSharedBytes(stock) + 128 * Float.BYTES, library.groupSharedBytes(candidate));
+    }
+
     @Test void refusesNonFiniteValuesAndOverflowingScales() {
         var m = new QuantizedMatrix(Format.Q8, 32, 1, 32);
         float[] x = new float[32];

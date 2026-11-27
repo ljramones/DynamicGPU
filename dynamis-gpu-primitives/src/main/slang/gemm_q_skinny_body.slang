@@ -18,6 +18,11 @@ static const uint CPT = 2;
 static const uint LANES = 32;
 
 groupshared float red[CPT][THREADS];
+#ifdef Q4K_SHARED_SUMS
+// A Q4K unit has 32 activations. Each of the eight lane sets needs the same FP32 sum.
+static const uint FFN_UNITS = 4096 / 32;
+groupshared float sharedUnitSums[FFN_UNITS];
+#endif
 
 [shader("compute")]
 [numthreads(256, 1, 1)]
@@ -25,6 +30,20 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
     uint lid = local.x;
     GemmProblem pr = gemmBatchProblem(group.z);
+#ifdef Q4K_SHARED_SUMS
+    if (lid < FFN_UNITS)
+    {
+        float sum = 0.0f;
+        for (uint c8 = 0; c8 < 32; c8 += 8)
+        {
+            float av[8];
+            load8A(pr.baseA + lid * 32 + c8, av);
+            [ForceUnroll] for (uint t = 0; t < 8; t++) sum = sum + av[t];
+        }
+        sharedUnitSums[lid] = sum;
+    }
+    GroupMemoryBarrierWithGroupSync();
+#endif
     uint m = min(p.m, QROWS), lane = lid % LANES;
     uint col0 = group.x * (THREADS / LANES * CPT) + lid / LANES * CPT;
     float acc[MAXM][CPT];
@@ -65,7 +84,9 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
                     [ForceUnroll]
                     for (uint t = 0; t < 8; t++)
                     {
+#ifndef Q4K_SHARED_SUMS
                         if (QMIN) sumA[i] = sumA[i] + av[t];
+#endif
                         [ForceUnroll]
                         for (uint cc = 0; cc < CPT; cc++)
                         {
@@ -79,6 +100,9 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             for (uint i = 0; i < MAXM; i++)
             {
                 if (i >= m) break;
+#ifdef Q4K_SHARED_SUMS
+                sumA[i] = sharedUnitSums[bl];
+#endif
                 [ForceUnroll]
                 for (uint cc = 0; cc < CPT; cc++) acc[i][cc] = addTerms(acc[i][cc], s[i][cc], s2[i][cc], sumA[i], sc[cc]);
             }
