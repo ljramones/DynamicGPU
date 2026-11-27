@@ -60,6 +60,19 @@ class GemmF16Test {
         assertEquals((short) 0x8000, GemmF16.floatToBf16(-0f));
     }
 
+    @Test void m4MaxCostsStayWithinTheMeasuredLayouts() {
+        var batched = GemmF16.Shape.ofTransposedB(11, 544, 2048, 1, 0).batched(2);
+        assertTrue(GemmF16.Costs.skinny(batched, true) < GemmF16.Costs.small(batched));
+        assertTrue(GemmF16.Costs.skinny(batched) > GemmF16.Costs.small(batched));
+        var broadcast = batched.withBatch(2, batched.strideA(), 0, batched.strideC());
+        var shortK = GemmF16.Shape.ofTransposedB(10, 576, 512, 1, 0).batched(2);
+        for (var s : java.util.List.of(broadcast, shortK)) {
+            assertEquals(GemmF16.Costs.skinny(s), GemmF16.Costs.skinny(s, true));
+        }
+        var four = GemmF16.Shape.ofTransposedB(14, 584, 3200, 1, 0).batched(4);
+        assertEquals(GemmF16.Costs.skinny(four), GemmF16.Costs.skinny(four, true));
+    }
+
     @Test void transposedAShapes() {
         var t = GemmF16.Shape.ofTransposedA(3, 5, 7, 1, 0); // A is 7 x 3
         assertEquals(3, t.lda()); assertEquals(2L * (6 * 3 + 3), t.aBytes()); assertEquals(4 * 3 + 2, t.aIndex(0, 2, 4));
