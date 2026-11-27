@@ -108,6 +108,8 @@ abstract class PerfProbeConformance {
         if (only.contains("kernelab")) kernelAb();
         if (only.contains("sentinel")) sentinel("standalone");
         if (only.contains("grid")) grid();
+        if (only.contains("qskinny")) qskinny();
+        if (only.contains("decode1")) decodeOne();
         if (only.contains("route")) route();
         if (only.contains("bridge")) routeBridge();
         if (only.contains("heldout")) heldout();
@@ -256,6 +258,351 @@ abstract class PerfProbeConformance {
         }
         sentinel("grid-end");
         System.out.println("perf-grid-done|" + done);
+    }
+
+    /** One timed way to compute a logical product: its name, the kernel chain it runs, its dispatches and its body. */
+    record Arm(String name, String chain, int dispatches, String family, WeightBody body) { }
+
+    /**
+     * Short-prompt exact-weight alternatives (1.15 step 6, section 4): logical products of m rows assembled from the
+     * existing quantized SKINNY kernel (one batched dispatch with the packed weights shared, packed-B stride 0, or a
+     * batch plus a tail dispatch on aligned buffer slices, in one encoder and submission), against public quantized
+     * AUTO, forced TILED, forced SKINNY (m <= 16) and direct (unpackF16 into a scratch, then dense AUTO), FP16
+     * activations and FP16 C with the role's epilogues. Weights either reused (one copy) or rotated over more than
+     * 256 MiB of copies, the same rotation for every arm. Before timing, every arm's whole C (all logical rows, tail
+     * boundaries) is compared bit for bit with the CPU reference of its kernel (QuantizedGemm.referenceF16 for SKINNY and
+     * TILED; for direct, the scratch must equal Float.floatToFloat16 of every reconstructed weight, and C the dense
+     * reference over those rounded weights where the dense kernel has one, else the sampled bound against them); guards
+     * before and after C must stay NaN. The gated SiLU epilogue uses the device's exp, so it is held to the sampled bound.
+     * Properties: perf.qsCases (FORMAT/block:role,...), perf.qsM, perf.qsWeights (reuse,rotate), perf.qsSeed,
+     * perf.qsSection. Lines: qs-arm|... per arm, perf|qskinny|..., then raw-product rows (section qskinny:role:weights).
+     */
+    private void qskinny() {
+        long seed = Long.getLong("perf.qsSeed", 1616);
+        var cases = List.of(System.getProperty("perf.qsCases", "Q4K/256:kv,Q4/32:qo,Q8/32:qo,Q6K/256:kv,Q6K/256:qo").split(","));
+        int[] ms = intList("perf.qsM", "14,15,16,17,24,31,32,33");
+        var modes = List.of(System.getProperty("perf.qsWeights", "reuse,rotate").split(","));
+        String section = System.getProperty("perf.qsSection", "qskinny");
+        try (var auto = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16);
+             var skinny = QuantizedGemm.create(device, QuantizedGemm.Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP16);
+             var tiled = QuantizedGemm.create(device, QuantizedGemm.Algorithm.TILED, GemmF16.Input.FP16, Precision.FP16);
+             var gemm = GemmF16.create(device, GemmF16.Input.FP16, Precision.FP16); var unpack = Quantize.create(device)) {
+            for (String c : cases) {
+                String fb = c.split(":")[0], role = c.split(":")[1];
+                Object[] spec = role(role);
+                int n = (int) spec[0], k = (int) spec[1];
+                String[] epis = System.getProperty("perf.qsEpilogues") != null ? System.getProperty("perf.qsEpilogues").split(",") : (String[]) spec[2];
+                String[] fp = fb.split("/");
+                var w = new QuantizedMatrix(Format.valueOf(fp[0]), Integer.parseInt(fp[1]), n, k);
+                var r = new SplittableRandom(seed ^ role.hashCode() ^ (long) fb.hashCode() << 16);
+                float[] values = new float[n * k];
+                for (int i = 0; i < values.length; i++) values[i] = (float) (r.nextGaussian() * 0.02);
+                byte[] packed = w.quantize(values);
+                byte[] up = packed.length % 4 == 0 ? packed : java.util.Arrays.copyOf(packed, (packed.length + 3) & ~3);
+                short[] w16ref = new short[n * k];
+                java.util.stream.IntStream.range(0, n).parallel().forEach(j -> {
+                    for (int l = 0; l < k; l++) w16ref[j * k + l] = Float.floatToFloat16(w.value(packed, j, l));
+                });
+                var refs = new java.util.HashMap<String, short[]>();
+                try (var w16 = buffer(2L * n * k)) {
+                    for (String mode : modes) {
+                        var copies = "rotate".equals(mode) ? rotating(up, w.bytes()) : List.of(buffer(up.length));
+                        if (!"rotate".equals(mode)) run(e -> e.upload(copies.get(0), up));
+                        try {
+                            boolean scratchChecked = false;
+                            for (int m : ms) {
+                                scratchChecked |= qsCase(section + ":" + role + ":" + mode, seed, fb, role, epis, w, packed, w16ref, copies, w16, m, n, k,
+                                        auto, skinny, tiled, gemm, unpack, refs, scratchChecked);
+                            }
+                        } finally {
+                            copies.forEach(GpuBuffer::close);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The SKINNY dispatches that make a logical product of m > 16 rows: q groups of 16 batched, plus an r-row tail. */
+    static List<int[]> splitPlan(int m) {
+        int q = m / 16, t = m % 16;
+        var plan = new ArrayList<int[]>();
+        if (q > 0) plan.add(new int[] {0, 16, q});      // {first row, rows per matrix, matrices}
+        if (t > 0) plan.add(new int[] {16 * q, t, 1});
+        return plan;
+    }
+
+    /** c equal matrices of m / c rows in one batched dispatch, c = ceil(m / 16), when m divides evenly. */
+    static List<int[]> evenPlan(int m) {
+        int c = Math.ceilDiv(m, 16);
+        if (c < 2 || m % c != 0) return List.of();
+        return List.of(new int[] {0, m / c, c});
+    }
+
+    static String planName(List<int[]> plan) {
+        var b = new StringBuilder();
+        for (int[] p : plan) b.append(b.isEmpty() ? "" : "+").append(p[2] > 1 ? p[2] + "x" + p[1] : String.valueOf(p[1]));
+        return b.toString();
+    }
+
+    /** Records the dispatches of a plan: each part on slices of A, C and the epilogue operands starting at its first row. */
+    void encodePlan(GpuCommandEncoder e, QuantizedGemm skinny, List<int[]> plan, GpuBuffer ga, QuantizedMatrix w, GpuBuffer wb, GpuBuffer cAll,
+            long cBase, GpuBuffer gate, GpuBuffer res, Epilogue epi, int n, int k) {
+        for (int[] p : plan) {
+            int first = p[0], rows = p[1], count = p[2];
+            var part = Shape.ofTransposedB(rows, n, k, 1, 0);
+            if (count > 1) part = part.withBatch(count, (long) rows * k, 0, (long) rows * n);
+            long aOff = 2L * first * k, cOff = 2L * first * n, aLen = 2L * rows * count * k, cLen = 2L * rows * count * n;
+            // every slice is taken from a whole buffer (C from its guarded allocation), at offsets that are multiples of 32 bytes
+            GpuBuffer a = first == 0 ? ga : ga.slice(aOff, aLen), c = cAll.slice(cBase + cOff, cLen);
+            GpuBuffer g = gate == null ? null : first == 0 ? gate : gate.slice(cOff, cLen);
+            GpuBuffer rr = res == null ? null : first == 0 ? res : res.slice(cOff, cLen);
+            skinny.encode(e, a, w, wb, c, part, epi, null, g, rr);
+        }
+    }
+
+    private boolean qsCase(String section, long seed, String fb, String role, String[] epis, QuantizedMatrix w, byte[] packed, short[] w16ref,
+            List<GpuBuffer> copies, GpuBuffer w16, int m, int n, int k, QuantizedGemm auto, QuantizedGemm skinny, QuantizedGemm tiled, GemmF16 gemm,
+            Quantize unpack, java.util.Map<String, short[]> refs, boolean scratchChecked) {
+        var s = Shape.ofTransposedB(m, n, k, 1, 0);
+        var r = new SplittableRandom(seed ^ m * 1000003L ^ role.hashCode());   // the same A, gate and residual in both weight modes
+        short[] ah = GemmF16Conformance.halves(m * k + (m * k & 1), r);
+        short[] gh = GemmF16Conformance.halves(m * n + (m * n & 1), r), rh = GemmF16Conformance.halves(m * n + (m * n & 1), r);
+        var aEl = GemmF16.Elements.fp16(ah);
+        long logical = (long) m * n;
+        long allHalves = 2L * GUARD + logical;
+        boolean checkedScratch = false;
+        try (var ga = buffer(2L * ah.length); var gg = buffer(2L * gh.length); var gres = buffer(2L * rh.length);
+             var gcAll = buffer((2 * allHalves + 3) & ~3L)) {
+            var gc = gcAll.slice(2L * GUARD, 2L * logical);
+            run(e -> e.upload(ga, GemmF16Conformance.bytes(ah)).upload(gg, GemmF16Conformance.bytes(gh)).upload(gres, GemmF16Conformance.bytes(rh)));
+            for (String epiName : epis) {
+                var epi = epilogue(epiName);
+                GpuBuffer gate = epi.gated() ? gg : null, res = epi.residual() ? gres : null;
+                var arms = new ArrayList<Arm>();
+                var autoAlg = auto.algorithm(s, w);
+                arms.add(new Arm("AUTO", autoAlg.name(), 1, autoAlg.name(), (e, wb) -> auto.encode(e, ga, w, wb, gc, s, epi, null, gate, res)));
+                arms.add(new Arm("TILED", "TILED", 1, "TILED", (e, wb) -> tiled.encode(e, ga, w, wb, gc, s, epi, null, gate, res)));
+                if (m <= QuantizedGemm.SKINNY_MAX_M) {
+                    arms.add(new Arm("SKINNY", "SKINNY", 1, "SKINNY", (e, wb) -> skinny.encode(e, ga, w, wb, gc, s, epi, null, gate, res)));
+                } else {
+                    var split = splitPlan(m);
+                    arms.add(new Arm("SKINNY " + planName(split), "SKINNY[" + planName(split) + "]", split.size(), "SKINNY",
+                            (e, wb) -> encodePlan(e, skinny, split, ga, w, wb, gcAll, 2L * GUARD, gate, res, epi, n, k)));
+                    var even = evenPlan(m);
+                    if (!even.isEmpty() && !planName(even).equals(planName(split)))
+                        arms.add(new Arm("SKINNY " + planName(even), "SKINNY[" + planName(even) + "]", 1, "SKINNY",
+                                (e, wb) -> encodePlan(e, skinny, even, ga, w, wb, gcAll, 2L * GUARD, gate, res, epi, n, k)));
+                }
+                var denseAlg = gemm.algorithm(s);
+                arms.add(new Arm("direct", "UNPACK16+" + denseAlg.name(), 2, "direct", (e, wb) -> {
+                    unpack.unpackF16(e, w, wb, w16);
+                    gemm.encode(e, ga, w16, gc, s, epi, null, gate, res);
+                }));
+                // checks: whole C against the kernel's reference, guards before and after C
+                for (var arm : arms) {
+                    run(e -> e.fill(gcAll, 0x7E007E00));
+                    run(e -> arm.body().accept(e, copies.get(0)));
+                    short[] all = halves16(gcAll);
+                    String what = section + " " + fb + " " + role + ":" + epiName + " " + arm.name() + " m=" + m;
+                    for (int g = 0; g < GUARD; g++) {
+                        assertEquals(NAN16, all[g], what + ": guard before C written at " + g);
+                        assertEquals(NAN16, all[(int) (GUARD + logical) + g], what + ": guard after C written at " + g);
+                    }
+                    short[] c = java.util.Arrays.copyOfRange(all, GUARD, (int) (GUARD + logical));
+                    String how;
+                    if (arm.family().equals("direct")) {
+                        if (!scratchChecked && !checkedScratch) {
+                            short[] got = halves16(w16);
+                            for (int x = 0; x < w16ref.length; x++)
+                                if (got[x] != w16ref[x]) throw new AssertionError(what + ": scratch half " + x + " is " + got[x] + ", Float.floatToFloat16 gives " + w16ref[x]);
+                            checkedScratch = true;
+                        }
+                        boolean exactDense = epi.exact() && (denseAlg == Algorithm.TILED || denseAlg == Algorithm.SMALL || denseAlg == Algorithm.SKINNY);
+                        if (exactDense) {
+                            short[] ref = refs.computeIfAbsent("dense/" + denseAlg + "/" + m + "/" + epiName, x -> denseRef(denseAlg, ah, w16ref, rh, gh, s, epi));
+                            how = "dense " + denseAlg + " reference over the rounded weights, bit for bit: " + diff(c, ref, what);
+                        } else {
+                            double err = checkHalfRounded(c, aEl, w16ref, s, epi, gh, rh, new SplittableRandom(seed + m));
+                            assertTrue(err <= 1, what + ": sampled error " + err + " of the bound over the rounded weights");
+                            how = "sampled bound over the rounded weights " + String.format(Locale.ROOT, "%.3g", err);
+                        }
+                    } else {
+                        var alg = arm.family().equals("TILED") ? QuantizedGemm.Algorithm.TILED : QuantizedGemm.Algorithm.SKINNY;
+                        if (epi.exact()) {
+                            short[] ref = refs.computeIfAbsent(alg + "/" + m + "/" + epiName, x -> quantRef(alg, ah, w, packed, rh, gh, s, epi));
+                            how = alg + " reference, bit for bit: " + diff(c, ref, what);
+                        } else {
+                            double err = checkHalf(c, aEl, w, packed, s, epi, gh, rh, new SplittableRandom(seed + m));
+                            assertTrue(err <= 1, what + ": sampled error " + err + " of the bound");
+                            how = "sampled bound " + String.format(Locale.ROOT, "%.3g", err);
+                        }
+                    }
+                    System.out.printf(Locale.ROOT, "qs-arm|%s|%s|%s|%s|%d|%s|%s|%d|%s%n", section, fb, role, epiName, m, arm.name(), arm.chain(),
+                            arm.dispatches(), how);
+                }
+                var counters = new int[arms.size()];
+                var bodies = new ArrayList<Consumer<GpuCommandEncoder>>();
+                for (int i = 0; i < arms.size(); i++) {
+                    int idx = i;
+                    bodies.add(e -> arms.get(idx).body().accept(e, copies.get(counters[idx]++ % copies.size())));
+                }
+                var t = GpuBenchmark.counterbalanced(device, bodies, ROUNDS, true);
+                String variant = fb + " " + role + ":" + epiName + " ";
+                for (int i = 0; i < arms.size(); i++)
+                    print(section, variant + arms.get(i).name(), s, "FP16>FP16", arms.get(i).chain(), GpuBenchmark.Stats.of(t.get(i)), 0);
+                var raw = new StringBuilder();
+                String[] fp = fb.split("/");
+                for (int round = 0; round < ROUNDS; round++) {
+                    int[] order = GpuBenchmark.lastOrders[round];
+                    for (int pos = 0; pos < order.length; pos++) {
+                        int i = order[pos];
+                        rawProduct(raw, section, seed, round, pos, arms.get(i).name(), GpuBenchmark.lastReps, arms.get(i).chain(), fp[0],
+                                Integer.parseInt(fp[1]), s, "FP16", "FP16", epiName, t.get(i).get(round));
+                    }
+                }
+                BenchRaw.flush(raw);
+            }
+        }
+        return checkedScratch;
+    }
+
+    /** "0 of N differ", or an AssertionError naming the first differing element. */
+    static String diff(short[] got, short[] want, String what) {
+        for (int x = 0; x < want.length; x++)
+            if (got[x] != want[x]) throw new AssertionError(what + ": C half " + x + " is " + got[x] + ", the reference gives " + want[x]);
+        return "0 of " + want.length + " differ";
+    }
+
+    /** QuantizedGemm.referenceF16, row by row in parallel (each row depends only on its row of A and of the operands). */
+    static short[] quantRef(QuantizedGemm.Algorithm alg, short[] ah, QuantizedMatrix w, byte[] packed, short[] rh, short[] gh, Shape s, Epilogue epi) {
+        int m = s.m(), n = s.n(), k = s.k();
+        short[] out = new short[m * n];
+        java.util.stream.IntStream.range(0, m).parallel().forEach(i -> {
+            var row = Shape.ofTransposedB(1, n, k, 1, 0);
+            short[] c = new short[n];
+            short[] a = java.util.Arrays.copyOfRange(ah, i * k, i * k + k);
+            QuantizedGemm.referenceF16(alg, GemmF16.Elements.fp16(a), w, packed, c, row, epi, null,
+                    epi.gated() ? java.util.Arrays.copyOfRange(gh, i * n, i * n + n) : null, epi.residual() ? java.util.Arrays.copyOfRange(rh, i * n, i * n + n) : null);
+            System.arraycopy(c, 0, out, i * n, n);
+        });
+        return out;
+    }
+
+    /** GemmF16.referenceF16 over the rounded weights, row by row in parallel. */
+    static short[] denseRef(Algorithm alg, short[] ah, short[] w16, short[] rh, short[] gh, Shape s, Epilogue epi) {
+        int m = s.m(), n = s.n(), k = s.k();
+        short[] out = new short[m * n];
+        var b = GemmF16.Elements.fp16(w16);
+        java.util.stream.IntStream.range(0, m).parallel().forEach(i -> {
+            var row = Shape.ofTransposedB(1, n, k, 1, 0);
+            short[] c = new short[n];
+            short[] a = java.util.Arrays.copyOfRange(ah, i * k, i * k + k);
+            GemmF16.referenceF16(alg, GemmF16.Elements.fp16(a), b, c, row, epi, null,
+                    epi.gated() ? java.util.Arrays.copyOfRange(gh, i * n, i * n + n) : null, epi.residual() ? java.util.Arrays.copyOfRange(rh, i * n, i * n + n) : null);
+            System.arraycopy(c, 0, out, i * n, n);
+        });
+        return out;
+    }
+
+    /** As {@link #checkHalf}, against the FP16-rounded reconstructed weights (the direct path's contract). */
+    static double checkHalfRounded(short[] c, GemmF16.Elements a, short[] w16, Shape s, Epilogue epi, short[] gate, short[] residual, SplittableRandom r) {
+        int m = s.m(), n = s.n(), k = s.k();
+        double worst = 0;
+        for (int t = 0; t < 64; t++) {
+            int i, j;
+            if (t < 4) { i = (t & 1) == 0 ? 0 : m - 1; j = (t & 2) == 0 ? 0 : n - 1; }
+            else if (t < 16) { i = t % 2 == 0 ? 0 : m - 1; j = r.nextInt(n); }
+            else if (t < 28) { i = r.nextInt(m); j = t % 2 == 0 ? 0 : n - 1; }
+            else { i = r.nextInt(m); j = r.nextInt(n); }
+            double acc = 0, mag = 0;
+            for (int l = 0; l < k; l++) {
+                double x = a.at((long) i * k + l), y = Float.float16ToFloat(w16[j * k + l]);
+                acc += x * y; mag += Math.abs(x * y);
+            }
+            double v = acc, b = 4.0 * k * 0x1p-24 * mag;
+            if (epi.activation() == Epilogue.Activation.SILU) { v = v / (1 + Math.exp(-v)); b = 1.1 * b + 1e-6 * Math.abs(v); }
+            if (epi.gated()) { double g = Float.float16ToFloat(gate[i * n + j]); v *= g; b *= Math.abs(g); }
+            if (epi.residual()) v += Float.float16ToFloat(residual[i * n + j]);
+            b += Math.abs(v) * 0x1p-11 + 0x1p-25 + 1e-30;
+            double err = Math.abs(Float.float16ToFloat(c[i * n + j]) - v) / b;
+            worst = Double.isNaN(err) ? Double.POSITIVE_INFINITY : Math.max(worst, err);
+        }
+        return worst;
+    }
+
+    /**
+     * The single-token projection probe (1.15 step 6, section 5): Q4K/256 at m = 1 on the stack's four projection
+     * shapes (Q/O 4096 x 4096, K/V 1024 x 4096, up/gate 14336 x 4096, down 4096 x 14336) with packed weights rotated
+     * over more than 256 MiB, FP16 C with the role's epilogue, against three controls over the same rotation: a copy of
+     * the packed bytes (pure streaming, read and write), the dense FP16 SKINNY GEMV over a weight matrix of the same
+     * byte count (streaming plus FP16 arithmetic, no unpack), and unpackF16 of the packed bytes alone (unpack
+     * arithmetic plus the FP16 write). Counterbalanced, 12 rounds. Lines: perf|decode1|..., raw-product rows, and
+     * decode1|role|arm|bytes_read|bytes_written|gpu_us|GB/s.
+     */
+    private void decodeOne() {
+        var r = new SplittableRandom(4095);
+        String[] roles = {"qo", "kv", "upgate", "down"};
+        try (var auto = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16);
+             var dense = GemmF16.create(device, Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP16); var unpack = Quantize.create(device)) {
+            for (String role : roles) {
+                Object[] spec = role(role);
+                int n = (int) spec[0], k = (int) spec[1];
+                String epiName = ((String[]) spec[2])[((String[]) spec[2]).length - 1];
+                var epi = epilogue(epiName);
+                var w = new QuantizedMatrix(Format.Q4K, 256, n, k);
+                float[] values = new float[n * k];
+                for (int i = 0; i < values.length; i++) values[i] = (float) (r.nextGaussian() * 0.02);
+                byte[] packed = w.quantize(values);
+                byte[] up = packed.length % 4 == 0 ? packed : java.util.Arrays.copyOf(packed, (packed.length + 3) & ~3);
+                var s = Shape.ofTransposedB(1, n, k, 1, 0);
+                int nEq = (int) Math.max(16, (w.bytes() / (2L * k)) / 16 * 16);   // dense rows with the packed matrix's bytes
+                var sd = Shape.ofTransposedB(1, nEq, k, 1, 0);
+                short[] wd = GemmF16Conformance.halves(nEq * k, r);
+                var qc = rotating(up, w.bytes());
+                var dc = rotating(GemmF16Conformance.bytes(wd), 2L * nEq * k);
+                short[] xh = GemmF16Conformance.halves(k, r), gh = GemmF16Conformance.halves(n, r), rh = GemmF16Conformance.halves(n, r);
+                try (var gx = buffer(2L * k); var gg = buffer(2L * n); var gres = buffer(2L * n); var gc = buffer(2L * n + 4); var gd = buffer(2L * nEq + 4);
+                     var sink = buffer(w.bytes()); var w16 = buffer(2L * n * k)) {
+                    run(e -> e.upload(gx, GemmF16Conformance.bytes(xh)).upload(gg, GemmF16Conformance.bytes(gh)).upload(gres, GemmF16Conformance.bytes(rh)));
+                    GpuBuffer gate = epi.gated() ? gg : null, res = epi.residual() ? gres : null;
+                    int[] ctr = new int[4];
+                    List<Consumer<GpuCommandEncoder>> arms = List.of(
+                            e -> auto.encode(e, gx, w, qc.get(ctr[0]++ % qc.size()), gc, s, epi, null, gate, res),
+                            e -> e.copy(qc.get(ctr[1]++ % qc.size()), sink),
+                            e -> dense.encode(e, gx, dc.get(ctr[2]++ % dc.size()), gd, sd),
+                            e -> unpack.unpackF16(e, w, qc.get(ctr[3]++ % qc.size()), w16));
+                    String[] names = {"Q4K AUTO m=1", "copy packed", "FP16 SKINNY same bytes", "unpackF16 only"};
+                    String[] chain = {auto.algorithm(s, w).name(), "COPY", "SKINNY(FP16 " + nEq + "x" + k + ")", "UNPACK16"};
+                    long[] read = {w.bytes(), w.bytes(), 2L * nEq * k, w.bytes()};
+                    long[] written = {2L * n, w.bytes(), 2L * nEq, 2L * n * k};
+                    // check the projection once outside timing
+                    run(e -> e.fill(gc, 0x7E007E00));
+                    run(e -> auto.encode(e, gx, w, qc.get(0), gc, s, epi, null, gate, res));
+                    double err = checkHalf(java.util.Arrays.copyOf(halves16(gc), n), GemmF16.Elements.fp16(xh), w, packed, s, epi, gh, rh, new SplittableRandom(5));
+                    assertTrue(err <= 1, "decode1 " + role + ": sampled error " + err);
+                    var t = GpuBenchmark.counterbalanced(device, arms, 12, true);
+                    var raw = new StringBuilder();
+                    for (int i = 0; i < 4; i++) {
+                        var st = GpuBenchmark.Stats.of(t.get(i));
+                        print("decode1", role + ":" + epiName + " " + names[i], i == 2 ? sd : s, "FP16>FP16", chain[i], st, i == 0 ? err : 0);
+                        System.out.printf(Locale.ROOT, "decode1|%s|%s|%s|%d|%d|%.3f|%.3f|%.1f%n", role, names[i], chain[i], read[i], written[i], st.gpuMedian(),
+                                st.wallMedian(), (read[i] + written[i]) / (st.gpuMedian() * 1e3));
+                    }
+                    for (int round = 0; round < 12; round++) {
+                        int[] order = GpuBenchmark.lastOrders[round];
+                        for (int pos = 0; pos < 4; pos++) {
+                            int i = order[pos];
+                            rawProduct(raw, "decode1:" + role, 4095, round, pos, names[i], GpuBenchmark.lastReps, chain[i], "Q4K", 256, i == 2 ? sd : s, "FP16",
+                                    "FP16", i == 2 ? "NONE" : epiName, t.get(i).get(round));
+                        }
+                    }
+                    BenchRaw.flush(raw);
+                } finally {
+                    qc.forEach(GpuBuffer::close); dc.forEach(GpuBuffer::close);
+                }
+            }
+        }
     }
 
     private void squareGemm() {

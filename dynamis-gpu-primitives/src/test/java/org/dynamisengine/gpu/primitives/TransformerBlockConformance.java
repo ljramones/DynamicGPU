@@ -170,23 +170,48 @@ abstract class TransformerBlockConformance {
          * {@code -Dblock.route=q=17,k=64,...}; a role not listed, or a smaller m, keeps QuantizedGemm AUTO.
          */
         final java.util.Map<String, Integer> route = parseRoute(System.getProperty("block.route", ""));
+        /**
+         * Mode 5, routed with composite SKINNY (1.15 step 6, a test-harness candidate): as mode 4, and for a role listed in
+         * {@code -Dblock.routeSkinny=k=48,...} with 16 < m <= its value, the existing quantized SKINNY kernel computes the
+         * product as batched 16-row matrices sharing the packed weights plus a tail dispatch, on row slices of A, C and the
+         * epilogue operands, in the same encoder.
+         */
+        final java.util.Map<String, Integer> routeSkinny = parseRoute(System.getProperty("block.routeSkinny", ""));
+        QuantizedGemm skinny;
+
+        boolean composite(Weight w, int m) {
+            return mode == 5 && w.q != null && m > QuantizedGemm.SKINNY_MAX_M && routeSkinny.containsKey(w.role) && m <= routeSkinny.get(w.role);
+        }
+
+        void encodeComposite(GpuCommandEncoder e, GpuBuffer a, Weight w, GpuBuffer c, int m, Epilogue epi, GpuBuffer gate, GpuBuffer residual) {
+            if (skinny == null) skinny = QuantizedGemm.create(device, QuantizedGemm.Algorithm.SKINNY, GemmF16.Input.FP16, Precision.FP16);
+            for (int[] p : PerfProbeConformance.splitPlan(m)) {
+                int first = p[0], rows = p[1], count = p[2];
+                var part = GemmF16.Shape.ofTransposedB(rows, w.n, w.k, 1f, 0f);
+                if (count > 1) part = part.withBatch(count, (long) rows * w.k, 0, (long) rows * w.n);
+                long aOff = 2L * first * w.k, cOff = 2L * first * w.n, aLen = 2L * rows * count * w.k, cLen = 2L * rows * count * w.n;
+                skinny.encode(e, first == 0 ? a : a.slice(aOff, aLen), w.q, w.buffer, first == 0 ? c : c.slice(cOff, cLen), part, epi, null,
+                        gate == null ? null : first == 0 ? gate : gate.slice(cOff, cLen), residual == null ? null : first == 0 ? residual : residual.slice(cOff, cLen));
+            }
+        }
         final Quantize unpack = Quantize.create(device);
         final Cast cast = Cast.create(device);
         GpuBuffer w16, w32;
 
         boolean unpacks(Weight w, int m) {
             if (w.q == null || mode == 0) return false;
-            if (mode == 4) return route.containsKey(w.role) && m >= route.get(w.role);
+            if (mode == 4 || mode == 5) return !composite(w, m) && route.containsKey(w.role) && m >= route.get(w.role);
             return m > QuantizedGemm.skinnyMaxM(w.q.format());
         }
 
         void encode(GpuCommandEncoder e, GpuBuffer a, Weight w, GpuBuffer c, int m, Epilogue epi, GpuBuffer gate, GpuBuffer residual) {
             var s = GemmF16.Shape.ofTransposedB(m, w.n, w.k, 1f, 0f);
             if (w.q == null) gemm.encode(e, a, w.buffer, c, s, epi, null, gate, residual);
+            else if (composite(w, m)) encodeComposite(e, a, w, c, m, epi, gate, residual);
             else if (unpacks(w, m)) {
                 if (mode == 3) { gemm.encode(e, a, w.resident(unpack), c, s, epi, null, gate, residual); return; }
                 if (w16 == null) w16 = buffer(2L * F * D);
-                if (mode == 2 || mode == 4) unpack.unpackF16(e, w.q, w.buffer, w16);   // 1.15.0: straight to FP16
+                if (mode == 2 || mode == 4 || mode == 5) unpack.unpackF16(e, w.q, w.buffer, w16);   // 1.15.0: straight to FP16
                 else {
                     if (w32 == null) w32 = buffer(4L * F * D);
                     var view = StridedView.contiguous((long) w.n * w.k);
@@ -199,12 +224,14 @@ abstract class TransformerBlockConformance {
 
         String selected(Weight w, int m) {
             var s = GemmF16.Shape.ofTransposedB(m, w.n, w.k, 1f, 0f);
-            if (unpacks(w, m)) return (mode == 3 ? "RESIDENT16+" : mode == 2 || mode == 4 ? "UNPACK16+" : "UNPACK+CAST+") + gemm.algorithm(s).name();
+            if (composite(w, m)) return "SKINNY[" + PerfProbeConformance.planName(PerfProbeConformance.splitPlan(m)) + "]";
+            if (unpacks(w, m)) return (mode == 3 ? "RESIDENT16+" : mode >= 4 || mode == 2 ? "UNPACK16+" : "UNPACK+CAST+") + gemm.algorithm(s).name();
             return w.q == null ? gemm.algorithm(s).name() : qgemm.algorithm(s, w.q).name();
         }
 
         @Override public void close() {
             gemm.close(); qgemm.close(); unpack.close(); cast.close();
+            if (skinny != null) skinny.close();
             if (w16 != null) w16.close();
             if (w32 != null) w32.close();
         }
@@ -404,7 +431,7 @@ abstract class TransformerBlockConformance {
         }
     }
 
-    static final String[] MODE_NAMES = {"TILED", "two-pass", "direct", "resident", "routed"};
+    static final String[] MODE_NAMES = {"TILED", "two-pass", "direct", "resident", "routed", "routed-skinny"};
 
     /**
      * The quantized-prefill paths, each checked, then timed counterbalanced in the same rounds (1.15 step 5: with four
