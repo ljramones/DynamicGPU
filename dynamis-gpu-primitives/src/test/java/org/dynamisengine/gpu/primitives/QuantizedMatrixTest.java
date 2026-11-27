@@ -2,6 +2,8 @@ package org.dynamisengine.gpu.primitives;
 
 import org.dynamisengine.vectrix.nn.BlockQuant;
 
+import org.dynamisengine.gpu.api.compute.Backend;
+import org.dynamisengine.gpu.primitives.GemmF16.Input;
 import org.dynamisengine.gpu.primitives.QuantizedMatrix.Format;
 import org.junit.jupiter.api.Test;
 import java.util.SplittableRandom;
@@ -13,6 +15,34 @@ class QuantizedMatrixTest {
         float[] f = new float[count];
         for (int i = 0; i < count; i++) f[i] = (float) ((r.nextDouble() * 2 - 1) * range);
         return f;
+    }
+
+    @Test void fusedQ4kUpGateLayoutMatchesTheEncoder() {
+        var weights = QuantizedGemm.FUSED_FFN_WEIGHTS;
+        assertEquals(QuantizedMatrix.Format.Q4K, weights.format());
+        assertEquals(14336, weights.rows());
+        assertEquals(4096, weights.cols());
+        assertEquals(256, weights.block());
+        assertEquals(16L * weights.rows() * weights.cols() / 32, weights.parameterOffset());
+        assertEquals(0, weights.rows() % 8);
+
+        String kernel = QuantizedGemm.FUSED_FFN_KERNEL;
+        assertEquals(java.util.List.of("activations", "upWeights", "gateWeights", "result"), GemmF16.KERNELS.buffers(kernel));
+        assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(256, 1, 1), GemmF16.KERNELS.localSize(kernel));
+        assertEquals(0, GemmF16.KERNELS.parameterBytes(kernel));
+        assertEquals(256 * 8L, GemmF16.KERNELS.groupSharedBytes(kernel));
+    }
+
+    @Test void m4MaxQ6kBatchFourDependsOnInputAndBackend() {
+        var near = GemmF16.Shape.ofTransposedB(16, 1025, 4096, 1, 0).withBatch(4, 65536, 0, 16400);
+        assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.METAL, near));
+        assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.VULKAN, near));
+        assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, Backend.METAL, near));
+        var larger = GemmF16.Shape.ofTransposedB(16, 1151, 8192, 1, 0).withBatch(4, 131072, 0, 18416);
+        for (var backend : Backend.values()) {
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, backend, larger));
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, backend, larger));
+        }
     }
 
     @Test void layout() {
