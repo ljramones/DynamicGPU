@@ -361,7 +361,9 @@ abstract class QuantizedConformance {
                             }
                         }
                         for (int batch : new int[] {3, 4}) {
-                            assertEquals(tiled, gemm.algorithm(shape.withBatch(batch, 16L * 4096, 0, 16L * 1025), w));
+                            boolean nativeBf16 = calibrated && batch == 4 && input == GemmF16.Input.BF16
+                                    && device.adapter().backend() == Backend.METAL;
+                            assertEquals(nativeBf16 ? skinny : tiled, gemm.algorithm(shape.withBatch(batch, 16L * 4096, 0, 16L * 1025), w));
                             var kv = GemmF16.Shape.ofTransposedB(16, 1024, 4096, 1f, 0f).withBatch(batch, 16L * 4096, 0, 16L * 1024);
                             assertEquals(skinny, gemm.algorithm(kv, new QuantizedMatrix(Format.Q6K, 256, 1024, 4096)));
                         }
