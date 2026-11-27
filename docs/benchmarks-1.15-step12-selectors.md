@@ -40,3 +40,33 @@ Each table entry gives the **number above 1.15 / cases tested (worst regret)**. 
 | Independent, MoltenVK Q6_K | — | 0/28 (1.126) | 2/28 (1.389) |
 
 The experimental candidate passed all 98 independent GPU-gate cases. Three dense exceptions appeared when the discovery shapes were repeated. Metal reached 1.181 at 14 × 336 × 1536 transposed B in batch two and 1.165 at 5 × 3712 × 3840 ordinary B. MoltenVK reached 1.180 at 5 × 4096 × 4096 ordinary B. All three kept SMALL with SKINNY faster. The composite independent set above contains 44 qualified changes measured as AUTO, 32 unchanged choices measured as AUTO, and 22 previous choices measured as forced. Per-case forced-only regret and the source of every composite timing are in [final-projection.csv](evidence/benchmarks-1.15-step12-selectors/results/final-projection.csv).
+
+## Measured public selector after the rollbacks
+
+The final verification checkout was `a3a1e28`. Its production primitives have identical content to `faac171`. The two backends reran all 98 independent shapes through the public AUTO entry points, using the same immutable inventories. All 98 actual selections agreed with the family decision table. This is a repeat on the frozen confirmation shapes after applying the predeclared rollbacks.
+
+| Backend and operation | Actual over 1.15 | Actual max regret | Model max regret |
+|---|---:|---:|---:|
+| Metal dense | 1/21 | 1.195 | 1.211 |
+| Metal Q6_K | 3/28 | 1.986 | 1.991 |
+| MoltenVK dense | 2/21 | 1.170 | 1.162 |
+| MoltenVK Q6_K | 2/28 | 1.398 | 1.389 |
+
+For each retained family, the following compares the final AUTO wall time with the previous production choice forced in the same round. Cases at which the policy already chose the same algorithm are excluded from this change-only table.
+
+| Qualified family | Changed observations | Cleared the paired wall gate | Median new / old wall | Largest new / old wall | Fewest rounds won |
+|---|---:|---:|---:|---:|---:|
+| Dense, transposed B, batch two | 12 | 12 | 0.543 | 0.720 | 12/12 |
+| Q6_K, batch two, common widths | 12 | 12 | 0.824 | 0.903 | 12/12 |
+| Q6_K, batch four, BF16 native Metal | 7 | 7 | 0.407 | 0.803 | 12/12 |
+| Q6_K, batch four, BF16 MoltenVK | 4 | 4 | 0.802 | 0.839 | 12/12 |
+| Q6_K, batch four, FP16 | 8 | 8 | 0.859 | 0.924 | 12/12 |
+| Q6_K, batch two, additional Metal BF16 width | 1 | 1 | 0.655 | 0.655 | 12/12 |
+
+Metal recorded 4 GPU-gate misses. Its largest was 1.986× at M=14, N=3239, K=6144, batch 1, BF16 → FP32. Actual AUTO picked TILED and the fastest eligible forced kernel was SKINNY.
+
+MoltenVK recorded 4 GPU-gate misses. Its largest was 1.398× at M=14, N=3239, K=6144, batch 1, BF16 → FP32. Actual AUTO picked TILED and the fastest eligible forced kernel was SKINNY.
+
+All eight final GPU-gate misses occurred in families that the wall-time rule rolled back. The earlier composite used the previous forced choice for those cases. The direct repeat measured actual AUTO on each and left the full-grid release gate open.
+
+The archive contains each case, 12 paired raw rounds for every arm, numerical checks, environment receipts and JUnit XML. The standalone scorer matches every final choice against its frozen prediction. [Final AUTO observations and their frozen predictions](evidence/benchmarks-1.15-step12-selectors/results/product-vs-projection.csv) · [Decision protocol](evidence/benchmarks-1.15-step12-selectors/README.md) · [Evidence hashes](evidence/benchmarks-1.15-step12-selectors/results/SHA256SUMS)
