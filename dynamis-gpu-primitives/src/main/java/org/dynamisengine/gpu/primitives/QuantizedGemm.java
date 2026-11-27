@@ -54,7 +54,7 @@ public final class QuantizedGemm implements AutoCloseable {
     /** Pipelines by algorithm, format, block size and (SKINNY) rows tier, compiled on first use. */
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
-    private final boolean useM4MaxQ6kProfile;
+    private final boolean m4Max;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -62,8 +62,7 @@ public final class QuantizedGemm implements AutoCloseable {
 
     private QuantizedGemm(GpuDevice device, List<Algorithm> algorithms, boolean dispatch, Input input, Precision output) {
         this.device = device; this.algorithms = algorithms; this.dispatch = dispatch; this.input = input; this.output = output;
-        this.useM4MaxQ6kProfile = "Apple M4 Max".equals(device.adapter().name())
-                && ((input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32));
+        this.m4Max = "Apple M4 Max".equals(device.adapter().name());
         this.layout = ParameterLayout.of(GemmF16.KERNELS, kernel(Algorithm.SKINNY, Input.FP16, Precision.FP32));
     }
 
@@ -140,16 +139,31 @@ public final class QuantizedGemm implements AutoCloseable {
 
     /** The ordinary AUTO row cutoff for this device and precision pair. */
     private int skinnyMaxM(QuantizedMatrix.Format format, Shape s) {
-        if (useM4MaxQ6kProfile && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
-            // As more activation matrices share W, TILED launches more groups and catches SKINNY at smaller N.
-            int widthLimit = switch (s.batch()) {
-                case 1 -> 3200;
-                case 2 -> 1600;
-                default -> 1024;
-            };
-            return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
+        if (m4Max && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
+            return m4MaxQ6kRows(input, output, device.adapter().backend(), s);
         }
         return skinnyMaxM(format, s.n());
+    }
+
+    /** Only the tested Apple device profile uses these crossovers. The input conversion affects TILED's throughput. */
+    static int m4MaxQ6kRows(Input input, Precision output, Backend backend, Shape s) {
+        if (s.batch() == 4 && s.n() > 1024) {
+            // Native Metal's BF16 TILED falls behind at 1025 columns. On MoltenVK the first tile above 1024
+            // is competitive. At 16-bit FP outputs in particular, the winning widths form an interval.
+            int bfLimit = output == Precision.FP16 ? 1152 : backend == Backend.METAL ? 1536 : 1344;
+            if (input == Input.BF16 && s.n() <= bfLimit && (backend == Backend.METAL || s.n() >= 1089)) return 16;
+            int fpLimit = output == Precision.FP16 ? 1280 : 1152;
+            if (input == Input.FP16 && s.k() >= 5632 && s.n() >= 1089 && s.n() <= fpLimit) return 16;
+        }
+        boolean pair = (input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32);
+        if (!pair) return skinnyMaxM(QuantizedMatrix.Format.Q6K, s.n());
+        // More independent activation matrices share W as batch rises, giving TILED more active groups.
+        int widthLimit = switch (s.batch()) {
+            case 1 -> s.k() >= 5632 ? 3584 : 3200;
+            case 2 -> s.k() >= 5632 ? (input == Input.BF16 && backend == Backend.METAL ? 2048 : 1856) : 1600;
+            default -> 1024;
+        };
+        return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
     }
 
     /**
