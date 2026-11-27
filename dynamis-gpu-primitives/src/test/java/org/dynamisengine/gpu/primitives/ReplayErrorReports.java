@@ -36,13 +36,18 @@ final class ReplayErrorReports implements AutoCloseable {
     }
 
     void verify(boolean injectedFault) {
+        verifySelected(injectedFault ? -2 : -1);
+    }
+
+    /** Expected fault ordinal, -1 for successful reports or -2 for an error in every slot. */
+    void verifySelected(int faultOrdinal) {
         var bytes = new byte[KernelErrors.BYTES];
         try (var mapping = storage.map(Access.READ)) {
             var data = mapping.bytes();
             for (int i = 0; i < slots.length; i++) {
                 data.get(bytes);
                 var report = KernelErrors.parse(bytes);
-                if (injectedFault) {
+                if (i == faultOrdinal || faultOrdinal == -2) {
                     // RoPE reports DG_ERROR_INDEX exactly once for each invalid token, irrespective of head count.
                     if (report.codes() != 1 || report.firstIndex() != 0 || report.count() != 1)
                         throw new AssertionError("Missing injected position fault in slot " + i + ": " + report);

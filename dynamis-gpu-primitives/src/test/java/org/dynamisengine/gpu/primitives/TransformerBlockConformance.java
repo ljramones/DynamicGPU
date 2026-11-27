@@ -380,6 +380,10 @@ abstract class TransformerBlockConformance {
         for (String wname : System.getProperty("block.weights", "FP16,Q4K").split(",")) {
             Format format = wname.equals("FP16") ? null : Format.valueOf(wname);
             try (var model = new Model(format, maxTokens, maxContext)) {
+                if (Boolean.getBoolean("block.step9Moving")) {
+                    Step9MovingProbe.run(this, model);
+                    continue;
+                }
                 for (int t : prefill) try (var a = new Activations(t)) { phase(model, a, wname, "prefill", t, 0); }
                 for (int ctx : decode) try (var a = new Activations(1)) { phase(model, a, wname, "decode", 1, ctx - 1); }
                 if (sustain > 0) sustained(model, wname, sustain);
