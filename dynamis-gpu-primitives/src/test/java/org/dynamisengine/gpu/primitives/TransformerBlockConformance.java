@@ -326,12 +326,17 @@ abstract class TransformerBlockConformance {
          * The sequence must hold {@code start + t} reserved tokens.
          */
         void layer(GpuCommandEncoder e, int layer, Activations a, GpuBuffer in, GpuBuffer out, int t, int start, PagedKvCache.Sequence seq) {
+            layer(e, layer, a, in, out, t, start, seq, rope);
+        }
+
+        void layer(GpuCommandEncoder e, int layer, Activations a, GpuBuffer in, GpuBuffer out, int t, int start, PagedKvCache.Sequence seq,
+                Rope rotations) {
             norms.encode(e, Norms.Kind.RMS, in, null, null, norm1, null, a.xn, Norms.Shape.of(t, D, EPS));
             products.encode(e, a.xn, wq, a.q, t, Epilogue.NONE, null, null);
             products.encode(e, a.xn, wk, a.k, t, Epilogue.NONE, null, null);
             products.encode(e, a.xn, wv, a.v, t, Epilogue.NONE, null, null);
-            rope.encode(e, a.q, a.positions, table, ropeTable, a.qr, Rope.Shape.of(t, H, HD, Rope.Layout.HALVES));
-            rope.encode(e, a.k, a.positions, table, ropeTable, a.kr, Rope.Shape.of(t, KVH, HD, Rope.Layout.HALVES));
+            rotations.encode(e, a.q, a.positions, table, ropeTable, a.qr, Rope.Shape.of(t, H, HD, Rope.Layout.HALVES));
+            rotations.encode(e, a.k, a.positions, table, ropeTable, a.kr, Rope.Shape.of(t, KVH, HD, Rope.Layout.HALVES));
             cache.write(e, layer, seq, start, a.kr, a.v, t, HD, KD);
             var s = new AttentionF16.Shape(H, t, start + t, HD, (float) (1 / Math.sqrt(HD)), true, KVH, start + t);
             if (t == 1) {
@@ -382,7 +387,7 @@ abstract class TransformerBlockConformance {
         }
     }
 
-    private PagedKvCache.Sequence sequence(Model model, Activations a, int t, int start, SplittableRandom r) {
+    PagedKvCache.Sequence sequence(Model model, Activations a, int t, int start, SplittableRandom r) {
         var seq = model.cache.newSequence();
         run(e -> model.cache.reserve(e, seq, start + t));
         if (start > 0) {
@@ -439,7 +444,7 @@ abstract class TransformerBlockConformance {
                     t, start + t, layers, st.n(), st.gpuMedian() / 1e3, st.gpuP10() / 1e3, st.gpuP90() / 1e3, st.wallMedian() / 1e3,
                     st.encodeMedian() / 1e3, t / (st.wallMedian() / 1e6), check);
             System.out.println("block-selected|" + weights + "|" + phase + "|" + t + "|" + routes(model, t));
-            if (!Boolean.getBoolean("block.step8Host")) profile(model, a, weights, phase, t, start, seq);
+            if (!Boolean.getBoolean("block.step8Host") && !Boolean.getBoolean("block.step9Fixed")) profile(model, a, weights, phase, t, start, seq);
         }
     }
 
@@ -563,6 +568,26 @@ abstract class TransformerBlockConformance {
                 long[] high = new long[3];
                 memory(raw, "warm-up", 0, high);
                 Consumer<GpuCommandEncoder> decodeToken = e -> { e.upload(ad.x0, xdb); model.forward(e, ad, 1, ctx - 1, seqD, layers); };
+                if (Boolean.getBoolean("block.step9Fixed")) {
+                    assertTrue(weights.equals("Q4K") && model.products.mode == 2 && layers == 32 && minutes >= 10);
+                    byte[] other = bytes(gaussianHalves(D, 1, r));
+                    try (var resources = new Step9RopeResources(device, 2 * layers);
+                         var reuseRope = Rope.create(resources, Precision.FP16, Precision.FP16)) {
+                        Consumer<GpuCommandEncoder> reuse = e -> {
+                            e.upload(ad.x0, xdb);
+                            for (int l = 0; l < layers; l++)
+                                model.layer(e, l, ad, l % 2 == 0 ? ad.x0 : ad.x1, l % 2 == 0 ? ad.x1 : ad.x0, 1, ctx - 1, seqD, reuseRope);
+                            resources.finishRecording();
+                        };
+                        Step9FixedDecode.run(device, decodeToken, reuse,
+                                e -> { e.upload(ad.x0, other); model.forward(e, ad, 1, ctx - 1, seqD, layers); },
+                                e -> { e.upload(ap.x0, xpb); model.forward(e, ap, t, 0, seqP, layers); },
+                                () -> halves(ad.x0, D),
+                                position -> run(e -> e.upload(ad.positions, java.util.Arrays.copyOf(ints(1, i -> position), (int) ad.positions.bytes()))),
+                                minutes);
+                    }
+                    return;
+                }
                 if (Boolean.getBoolean("block.step8Host")) {
                     assertTrue(weights.equals("Q4K") && model.products.mode == 2 && layers == 32 && minutes >= 10,
                             "Step 8 uses the Q4K direct-prefill workload with 32 layers for at least ten minutes");

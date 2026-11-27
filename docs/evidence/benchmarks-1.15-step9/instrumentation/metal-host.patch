@@ -1,0 +1,330 @@
+diff --git a/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/ComputeDevice.java b/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/ComputeDevice.java
+index 8b6face..8b10895 100644
+--- a/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/ComputeDevice.java
++++ b/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/ComputeDevice.java
+@@ -58,10 +58,18 @@ public final class ComputeDevice implements GpuDevice {
+     }
+     @Override public GpuBuffer allocate(BufferDescriptor descriptor) {
+         check(); require(descriptor.bytes() <= limits().maxBufferBytes(), "Buffer exceeds device allocation limit");
++        var trace = Step9Trace.current();
++        boolean traceRope = trace != null && "rope-errors".equals(descriptor.label());
++        long allocationAt = traceRope ? System.nanoTime() : 0;
+         var resource = new Resource(driver.allocate(descriptor), false);
+         resource.memoryClass = descriptor.label(); resource.bytes = descriptor.bytes();
+         var use = memoryClasses.computeIfAbsent(descriptor.label(), k -> new long[2]); use[0]++; use[1] += descriptor.bytes();
+-        return new Buffer(resource, descriptor, 0, descriptor.bytes());
++        var result = new Buffer(resource, descriptor, 0, descriptor.bytes());
++        if (traceRope) {
++            trace.ropeAlloc += System.nanoTime() - allocationAt;
++            trace.ropeAllocations++;
++        }
++        return result;
+     }
+     @Override public GpuComputePipeline pipeline(PipelineDescriptor descriptor) {
+         check(); var caps = descriptor.requiredFeatures().isEmpty() ? limits() : capabilities(); var layout = descriptor.layout();
+@@ -224,12 +232,19 @@ public final class ComputeDevice implements GpuDevice {
+         void retain() { references++; }
+         void release() {
+             if (--references == 0) {
++                var trace = Step9Trace.current();
++                boolean traceRope = trace != null && "rope-errors".equals(memoryClass);
++                long freeAt = traceRope ? System.nanoTime() : 0;
+                 if (pipeline) driver.releasePipeline(nativeObject); else driver.releaseBuffer(nativeObject);
+                 resources.remove(this);
+                 if (memoryClass != null) {
+                     var use = memoryClasses.get(memoryClass); use[0]--; use[1] -= bytes;
+                     if (use[0] == 0) memoryClasses.remove(memoryClass);
+                 }
++                if (traceRope) {
++                    trace.ropeFinalRelease += System.nanoTime() - freeAt;
++                    trace.ropeFinalReleases++;
++                }
+             }
+         }
+     }
+@@ -432,7 +447,11 @@ public final class ComputeDevice implements GpuDevice {
+         }
+         e.consumed = true; handles.remove(e);
+         fences.forEach(Fence::retain);
+-        Submission submission = new Submission(e.errorChecks, e.commands, () -> { e.release(); e.commands.clear(); fences.forEach(Fence::release); }, job);
++        Submission submission = new Submission(e.errorChecks, e.commands, () -> {
++            var trace = Step9Trace.current();
++            if (trace != null) trace.retiredResources += e.used.size();
++            e.release(); e.commands.clear(); fences.forEach(Fence::release);
++        }, job);
+         submission.name = e.name; submission.labels = List.copyOf(e.dispatchLabels); submission.transferBytes = transferBytes(e.commands);
+         submission.queue = q; q.submitted++; queuesPending.get(q.index).add(submission); return submission;
+     }
+@@ -453,9 +472,16 @@ public final class ComputeDevice implements GpuDevice {
+             this.errorChecks = errorChecks; this.commands = commands; this.done = done; this.job = job;
+         }
+         void poll() {
++            var trace = Step9Trace.current();
++            long pollAt = trace == null ? 0 : System.nanoTime();
++            if (trace != null) trace.polls++;
+             try {
+                 var result = job.poll();
+-                if (result == Status.PENDING) return;
++                if (trace != null) trace.backendPoll += System.nanoTime() - pollAt;
++                if (result == Status.PENDING) {
++                    if (trace != null) trace.poll += System.nanoTime() - pollAt;
++                    return;
++                }
+                 if (result == Status.FAILED) throw new ComputeException(NATIVE_ERROR, "Backend reported failed submission without diagnostics");
+                 if (queueFailure != null) throw queueFailure;
+                 state = Status.COMPLETE;
+@@ -464,20 +490,33 @@ public final class ComputeDevice implements GpuDevice {
+                 if (times != null) dispatchTimes = Arrays.stream(times).mapToObj(Duration::ofNanos).toList();
+                 // Data-dependent kernel errors fail this submission only: the queue stays usable and the other
+                 // readbacks keep their results for inspection.
++                long parseAt = trace == null || errorChecks.isEmpty() ? 0 : System.nanoTime();
+                 for (var check : errorChecks) {
+                     var report = KernelErrors.parse(check.bytes());
++                    if (trace != null) trace.parsedReports++;
+                     if (report.any()) {
+                         state = Status.FAILED;
+                         error = new ComputeException(KERNEL_ERROR, "Kernel reported errors: " + report);
+                         break;
+                     }
+                 }
++                if (trace != null && !errorChecks.isEmpty()) trace.errorParse += System.nanoTime() - parseAt;
+             } catch (ComputeException ex) {
+                 state = Status.FAILED; error = ex; queueFailure = ex;
+                 for (var c : commands) if (c instanceof Download d) d.result().fail(ex);
+             }
+             if (queue != null) { if (state == Status.COMPLETE) queue.completed++; else queue.failed++; }
+-            try { job.close(); } finally { done.run(); }
++            long closeAt = trace == null ? 0 : System.nanoTime();
++            try { job.close(); } finally {
++                long cleanupAt = trace == null ? 0 : System.nanoTime();
++                done.run();
++                if (trace != null) {
++                    long end = System.nanoTime();
++                    trace.jobClose += cleanupAt - closeAt;
++                    trace.resourceCleanup += end - cleanupAt;
++                    trace.poll += end - pollAt;
++                }
++            }
+         }
+         @Override public Status status() { thread(); if (state == Status.PENDING) progress(); return state; }
+         @Override public Optional<ComputeException> failure() { status(); return Optional.ofNullable(error); }
+@@ -500,7 +539,13 @@ public final class ComputeDevice implements GpuDevice {
+                 if (left <= 0) return false;
+                 // block on the driver's completion signal (a fence, a command-buffer handler), in slices so that
+                 // interrupts and earlier submissions are noticed; drivers without one sleep briefly
++                var trace = Step9Trace.current();
++                long waitAt = trace == null ? 0 : System.nanoTime();
+                 job.await(Math.min(left, 10_000_000L));
++                if (trace != null) {
++                    trace.nativeWait += System.nanoTime() - waitAt;
++                    trace.nativeWaitCalls++;
++                }
+                 if (Thread.currentThread().isInterrupted()) throw new ComputeException(TIMEOUT, "Interrupted while waiting; submission remains owned by device");
+             }
+             if (error != null) throw error; return true;
+@@ -612,7 +657,12 @@ public final class ComputeDevice implements GpuDevice {
+             throw ex;
+         }
+         fences.forEach(Fence::retain);
+-        Submission submission = new Submission(List.of(), List.of(), () -> { for (var res : inUse) res.recorded--; fences.forEach(Fence::release); }, job);
++        Submission submission = new Submission(List.of(), List.of(), () -> {
++            var trace = Step9Trace.current();
++            if (trace != null) trace.retiredResources += inUse.size();
++            for (var res : inUse) res.recorded--;
++            fences.forEach(Fence::release);
++        }, job);
+         submission.name = r.name; submission.labels = r.labels; submission.transferBytes = transferBytes(r.commands);
+         var q = (Queue) queue(QueueKind.COMPUTE);
+         submission.queue = q; q.submitted++; r.running = submission; queuesPending.get(0).add(submission); return submission;
+diff --git a/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/Step9Trace.java b/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/Step9Trace.java
+new file mode 100644
+index 0000000..d622799
+--- /dev/null
++++ b/dynamis-gpu-api/src/main/java/org/dynamisengine/gpu/api/compute/spi/Step9Trace.java
+@@ -0,0 +1,43 @@
++package org.dynamisengine.gpu.api.compute.spi;
++
++/** Diagnostic overlay for the single owner thread used by the Step 9 token harness. */
++public final class Step9Trace {
++    private static final ThreadLocal<Step9Trace> ACTIVE = new ThreadLocal<>();
++    private static final String[] FIELDS = {
++        "batch_create_ns", "command_walk_ns", "upload_encode_ns", "upload_staging_ns", "dispatch_encode_ns",
++        "other_transfer_encode_ns", "commit_ns", "poll_ns", "backend_poll_ns", "readback_copy_ns",
++        "error_parse_ns", "job_close_ns", "stage_release_ns", "resource_cleanup_ns", "rope_alloc_ns",
++        "rope_final_release_ns", "native_wait_ns", "commands", "uploads", "dispatches", "copies", "fills",
++        "downloads", "staging_allocations", "staging_bytes", "completed_readbacks", "parsed_reports",
++        "rope_allocations", "rope_final_releases", "retired_resources", "polls", "native_wait_calls",
++        "bridge_calls", "submit_bridge_calls", "binding_calls"
++    };
++    public long batchCreate, commandWalk, uploadEncode, uploadStaging, dispatchEncode, otherTransferEncode,
++            commit, poll, backendPoll, readbackCopy, errorParse, jobClose, stageRelease, resourceCleanup,
++            ropeAlloc, ropeFinalRelease, nativeWait, commands, uploads, dispatches, copies, fills, downloads,
++            stagingAllocations, stagingBytes, completedReadbacks, parsedReports, ropeAllocations,
++            ropeFinalReleases, retiredResources, polls, nativeWaitCalls, bridgeCalls, submitBridgeCalls, bindingCalls;
++
++    private Step9Trace() {}
++
++    public static String[] fields() { return FIELDS.clone(); }
++    public static Step9Trace current() { return ACTIVE.get(); }
++    public static void begin(boolean enabled) {
++        if (ACTIVE.get() != null) throw new IllegalStateException("Diagnostic token already active");
++        if (enabled) ACTIVE.set(new Step9Trace());
++    }
++    public static long[] end() {
++        var v = ACTIVE.get();
++        ACTIVE.remove();
++        if (v == null) return new long[FIELDS.length];
++        return new long[] {
++            v.batchCreate, v.commandWalk, v.uploadEncode, v.uploadStaging, v.dispatchEncode,
++            v.otherTransferEncode, v.commit, v.poll, v.backendPoll, v.readbackCopy,
++            v.errorParse, v.jobClose, v.stageRelease, v.resourceCleanup, v.ropeAlloc,
++            v.ropeFinalRelease, v.nativeWait, v.commands, v.uploads, v.dispatches, v.copies, v.fills,
++            v.downloads, v.stagingAllocations, v.stagingBytes, v.completedReadbacks, v.parsedReports,
++            v.ropeAllocations, v.ropeFinalReleases, v.retiredResources, v.polls, v.nativeWaitCalls,
++            v.bridgeCalls, v.submitBridgeCalls, v.bindingCalls
++        };
++    }
++}
+diff --git a/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalDriver.java b/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalDriver.java
+index 9420b87..9a59172 100644
+--- a/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalDriver.java
++++ b/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalDriver.java
+@@ -3,6 +3,7 @@ package org.dynamisengine.gpu.metal;
+ import org.dynamisengine.gpu.api.compute.*;
+ import org.dynamisengine.gpu.api.compute.spi.ComputeDriver;
+ import org.dynamisengine.gpu.api.compute.spi.MemoryPool;
++import org.dynamisengine.gpu.api.compute.spi.Step9Trace;
+ import java.lang.foreign.*;
+ import java.nio.ByteBuffer;
+ import java.util.*;
+@@ -136,21 +137,38 @@ final class MetalDriver implements ComputeDriver {
+     }
+     @Override public void releaseFence(Object fence) { n.release("dg_event_release", (MemorySegment) fence); }
+     private Job submitBatch(int q, List<Command> commands, int profiled, List<FenceOp> waits, List<FenceOp> signals) {
++        var trace = Step9Trace.current();
++        long submitCalls = trace == null ? 0 : trace.bridgeCalls;
++        long createAt = trace == null ? 0 : System.nanoTime();
+         var batch = n.pointer("dg_batch_create_on", device, q);
++        if (trace != null) trace.batchCreate += System.nanoTime() - createAt;
+         for (var w : waits) n.check("dg_batch_wait_event", batch, (MemorySegment) w.fence(), w.value());
+         // a device without stage-boundary counters runs unprofiled
+         final int timed = profiled > 0 && n.integer("dg_batch_profile", batch, profiled) == 0 ? profiled : 0;
+         List<MetalBuffer> stages = new ArrayList<>(); Map<GpuReadback, MetalBuffer> reads = new LinkedHashMap<>();
+         try (var arena = Arena.ofConfined()) {
++            long walkAt = trace == null ? 0 : System.nanoTime();
+             for (var command : commands) {
++                long commandAt = trace == null ? 0 : System.nanoTime();
+                 switch (command) {
+                     case Upload u -> {
+                         var stage = stage(stages, u.data());
++                        if (trace != null) {
++                            trace.uploadStaging += System.nanoTime() - commandAt;
++                            trace.uploads++;
++                            trace.stagingAllocations++;
++                            trace.stagingBytes += u.data().length;
++                        }
+                         n.check("dg_copy", batch, stage.handle(), stage.base(), buffer(u.destination()), offset(u.destination()), (long) u.data().length);
+                     }
+                     case Copy c -> n.check("dg_copy", batch, buffer(c.source()), offset(c.source()), buffer(c.destination()), offset(c.destination()), c.source().bytes());
+                     case Fill f -> {
+                         int words = Math.toIntExact(f.destination().bytes() / 4);
++                        if (trace != null) {
++                            trace.fills++;
++                            trace.stagingAllocations++;
++                            trace.stagingBytes += f.destination().bytes();
++                        }
+                         var stage = (MetalBuffer) allocate(new BufferDescriptor(4L * words, Set.of(BufferUsage.TRANSFER_SOURCE), Placement.SHARED)); stages.add(stage);
+                         var view = contents(stage, 0, 4L * words);
+                         for (int i = 0; i < words; i++) view.setAtIndex(JAVA_INT_UNALIGNED, i, f.pattern());
+@@ -159,9 +177,18 @@ final class MetalDriver implements ComputeDriver {
+                     case Download d -> {
+                         var stage = (MetalBuffer) allocate(new BufferDescriptor(d.source().bytes(), Set.of(BufferUsage.TRANSFER_DESTINATION), Placement.SHARED));
+                         stages.add(stage); reads.put(d.result(), stage);
++                        if (trace != null) {
++                            trace.downloads++;
++                            trace.stagingAllocations++;
++                            trace.stagingBytes += d.source().bytes();
++                        }
+                         n.check("dg_copy", batch, buffer(d.source()), offset(d.source()), stage.handle(), stage.base(), d.source().bytes());
+                     }
+                     case Dispatch d -> {
++                        if (trace != null) {
++                            trace.dispatches++;
++                            trace.bindingCalls += d.bindings().size();
++                        }
+                         n.check("dg_compute_begin", batch, ((MetalPipeline) d.pipeline()).handle());
+                         if (!d.label().isEmpty()) n.check("dg_compute_label", batch, arena.allocateFrom(d.label()));
+                         for (var binding : d.bindings()) n.check("dg_compute_buffer", batch, buffer(binding.region()), offset(binding.region()), binding.slot());
+@@ -171,9 +198,27 @@ final class MetalDriver implements ComputeDriver {
+                         else n.check("dg_compute_dispatch", batch, g.x(), g.y(), g.z(), l.x(), l.y(), l.z());
+                     }
+                 }
++                if (trace != null) {
++                    long dt = System.nanoTime() - commandAt;
++                    if (command instanceof Dispatch) trace.dispatchEncode += dt;
++                    else if (command instanceof Upload) trace.uploadEncode += dt;
++                    else {
++                        trace.otherTransferEncode += dt;
++                        if (command instanceof Copy) trace.copies++;
++                    }
++                }
++            }
++            if (trace != null) {
++                trace.commands += commands.size();
++                trace.commandWalk += System.nanoTime() - walkAt;
+             }
+             for (var g : signals) n.check("dg_batch_signal_event", batch, (MemorySegment) g.fence(), g.value());
++            long commitAt = trace == null ? 0 : System.nanoTime();
+             n.check("dg_commit", batch);
++            if (trace != null) {
++                trace.commit += System.nanoTime() - commitAt;
++                trace.submitBridgeCalls += trace.bridgeCalls - submitCalls;
++            }
+         } catch (RuntimeException ex) {
+             n.release("dg_batch_release", batch); stages.forEach(this::releaseBuffer); throw ex;
+         }
+@@ -196,12 +241,22 @@ final class MetalDriver implements ComputeDriver {
+                         if (n.integer("dg_dispatch_times", batch, out, timed) == 0) dispatchNanos = out.toArray(JAVA_LONG);
+                     }
+                 }
++                long readAt = trace == null || reads.isEmpty() ? 0 : System.nanoTime();
+                 reads.forEach((read, stage) -> {
+                     byte[] bytes = new byte[Math.toIntExact(stage.bytes())]; map(stage, 0, stage.bytes(), Access.READ).get(bytes); read.complete(bytes);
+                 });
++                if (trace != null && !reads.isEmpty()) {
++                    trace.readbackCopy += System.nanoTime() - readAt;
++                    trace.completedReadbacks += reads.size();
++                }
+                 return GpuSubmission.Status.COMPLETE;
+             }
+-            @Override public void close() { n.release("dg_batch_release", batch); stages.forEach(MetalDriver.this::releaseBuffer); }
++            @Override public void close() {
++                n.release("dg_batch_release", batch);
++                long releaseAt = trace == null ? 0 : System.nanoTime();
++                stages.forEach(MetalDriver.this::releaseBuffer);
++                if (trace != null) trace.stageRelease += System.nanoTime() - releaseAt;
++            }
+         };
+     }
+     @Override public void close() { pools.values().forEach(MemoryPool::destroyAll); n.release("dg_device_release", device); }
+diff --git a/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalNative.java b/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalNative.java
+index bdff500..f9aa1e3 100644
+--- a/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalNative.java
++++ b/dynamis-gpu-metal/src/main/java/org/dynamisengine/gpu/metal/MetalNative.java
+@@ -1,6 +1,7 @@
+ package org.dynamisengine.gpu.metal;
+ 
+ import org.dynamisengine.gpu.api.compute.*;
++import org.dynamisengine.gpu.api.compute.spi.Step9Trace;
+ import java.lang.foreign.*;
+ import java.lang.invoke.MethodHandle;
+ import java.nio.file.*;
+@@ -50,6 +51,8 @@ final class MetalNative {
+                 var descriptor = result == null ? FunctionDescriptor.ofVoid(layouts) : FunctionDescriptor.of(result, layouts);
+                 handle = Linker.nativeLinker().downcallHandle(symbols.find(name).orElseThrow(), descriptor); functions.put(name, handle);
+             }
++            var trace = Step9Trace.current();
++            if (trace != null) trace.bridgeCalls++;
+             return handle.invokeWithArguments(args);
+         } catch (Throwable e) { throw new ComputeException(ComputeException.Code.NATIVE_ERROR, "Metal ABI call " + name + " failed: " + e, e); }
+     }
