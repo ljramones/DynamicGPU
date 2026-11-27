@@ -54,6 +54,7 @@ public final class QuantizedGemm implements AutoCloseable {
     /** Pipelines by algorithm, format, block size and (SKINNY) rows tier, compiled on first use. */
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
+    private final boolean useM4MaxQ6kProfile;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -61,12 +62,16 @@ public final class QuantizedGemm implements AutoCloseable {
 
     private QuantizedGemm(GpuDevice device, List<Algorithm> algorithms, boolean dispatch, Input input, Precision output) {
         this.device = device; this.algorithms = algorithms; this.dispatch = dispatch; this.input = input; this.output = output;
+        this.useM4MaxQ6kProfile = "Apple M4 Max".equals(device.adapter().name())
+                && ((input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32));
         this.layout = ParameterLayout.of(GemmF16.KERNELS, kernel(Algorithm.SKINNY, Input.FP16, Precision.FP32));
     }
 
     /**
-     * Both algorithms, chosen per shape and format: SKINNY up to {@link #skinnyMaxM(QuantizedMatrix.Format, int)} rows
-     * of A (16, or 13 for Q6K with more than 1024 rows of W), TILED beyond.
+     * Both algorithms, selected for the shape and packed weights by {@link #algorithm(Shape, QuantizedMatrix)}.
+     * The kernels use different fixed addition orders and match their respective CPU references for exact epilogues.
+     * A change of selection can change the low bits.
+     * Reproducible mode selects TILED.
      */
     public static QuantizedGemm create(GpuDevice device, Input input, Precision output) {
         return compile(device, List.of(Algorithm.SKINNY, Algorithm.TILED), true, input, output);
@@ -129,27 +134,37 @@ public final class QuantizedGemm implements AutoCloseable {
     public Algorithm algorithm(Shape s, QuantizedMatrix w) {
         Checks.notNull(w, "weights");
         if (!dispatch) return algorithms.getFirst();
-        return s.m() <= skinnyMaxM(w.format(), s.n()) && !KitOptions.current().reproducible() ? Algorithm.SKINNY : Algorithm.TILED;
+        return !KitOptions.current().reproducible() && s.m() <= skinnyMaxM(w.format(), s)
+                ? Algorithm.SKINNY : Algorithm.TILED;
+    }
+
+    /** The ordinary AUTO row cutoff for this device and precision pair. */
+    private int skinnyMaxM(QuantizedMatrix.Format format, Shape s) {
+        if (useM4MaxQ6kProfile && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
+            // As more activation matrices share W, TILED launches more groups and catches SKINNY at smaller N.
+            int widthLimit = switch (s.batch()) {
+                case 1 -> 3200;
+                case 2 -> 1600;
+                case 4 -> 1152;
+                default -> 1024;
+            };
+            return s.n() <= widthLimit ? SKINNY_MAX_M : 13;
+        }
+        return skinnyMaxM(format, s.n());
     }
 
     /**
-     * The most rows of A for which shape dispatch picks SKINNY with weights of {@code format} (1.15.0). It is 16, except
-     * for Q6K, which picks TILED from m = 14. On an M4 Max with representative weights, both kernels tie at m = 14
-     * (SKINNY at 1.01 to 1.02 times TILED's time on Metal and MoltenVK), and TILED is 13 to 15% faster at m = 16. SKINNY
-     * is 18 to 20% faster at m = 12. Every other format keeps SKINNY through m = 16, where it is 20 to 35% faster.
+     * The portable SKINNY row cutoff when the width of W is unknown (1.15.0). This is 13 for Q6K and 16 otherwise.
+     * For the selection on an actual device and shape, use {@link #algorithm(Shape, QuantizedMatrix)}.
      */
     public static int skinnyMaxM(QuantizedMatrix.Format format) {
         return Checks.notNull(format, "format") == QuantizedMatrix.Format.Q6K ? 13 : SKINNY_MAX_M;
     }
 
     /**
-     * The most rows of A for which shape dispatch picks SKINNY with weights of {@code format} and {@code n} rows (the
-     * output columns), which {@link #algorithm(Shape, QuantizedMatrix)} and {@link #encode} use (1.15.0, step 6). As
-     * {@link #skinnyMaxM(QuantizedMatrix.Format)}, except that Q6K with at most 1024 rows of W keeps SKINNY through
-     * m = 16: there TILED has at most 16 column tiles, too few to fill the GPU. On an M4 Max, Q6K/256 K/V projections
-     * (1024 x 4096) at m = 14 to 16 ran 2.5 to 3.1 times faster with SKINNY than with TILED, on native Metal and
-     * MoltenVK (the 1.15 step 5 routing data, confirmed on a fresh seed in step 6). The 4096 x 4096, 14336 x 4096 and
-     * 4096 x 14336 projections keep 13.
+     * The portable SKINNY row cutoff at {@code n} output columns (1.15.0). For Q6K it is 16 up to 1024 columns
+     * and 13 beyond. Other formats keep 16. The measured M4 Max profile can override this baseline;
+     * {@link #algorithm(Shape, QuantizedMatrix)} reports the selected algorithm including that profile.
      */
     public static int skinnyMaxM(QuantizedMatrix.Format format, int n) {
         if (n <= 0) throw new IllegalArgumentException("n must be positive: " + n);

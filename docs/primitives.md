@@ -341,7 +341,14 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
 
 - **Shapes:** a `GemmF16.Shape` with B transposed, whose `n` and `k` are W's. A batch of A and C shares W. The
   epilogues are `GemmF16`'s.
-- **Algorithms:** `SKINNY` for `m <= 16` (decode) and `TILED` beyond (prefill).
+- **Algorithms.** `SKINNY` supports up to 16 activation rows. `TILED` supports all row counts.
+  Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
+  - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
+    13 rows above that. On the Apple M4 Max, AUTO also keeps SKINNY at 14–16 rows through 3,200 output columns
+    for batch 1, 1,600 for batch 2, and 1,152 for batch 4. This profile applies to FP16 input with FP16 output
+    and BF16 input with FP32 output at K from 4,096 through 8,192. The measurements used K=4,096 and 8,192,
+    shared packed weights and the identity epilogue on native Metal and MoltenVK. Other configurations use the
+    portable policy. The selected kernel applies the requested epilogue.
   - **SKINNY:** a row of W's blocks is dealt to 32 lanes, each lane adding its blocks in order, then a fixed tree.
   - **TILED:** 64 x 64 tiles, k in steps of 32, each block's term added as the block ends.
   - **Specialization:** the pipelines are compiled on first use per format, block size and (SKINNY) rows tier (1, 4
@@ -350,12 +357,15 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     unit of Q6K adds its two sub-blocks' `fl(D s)` in turn.
   - **Group memory:** the tiled kernel stages each unit's scales with the tiles (reading them after the step's
     barrier made Q4K prefill take 64 ms instead of 4.0). It packs two rows of A per word, to stay within 16 KiB.
-- **Accuracy: the same bits on every device,** native Metal, MoltenVK and lavapipe:
+- **Accuracy for a fixed algorithm** on native Metal, MoltenVK and lavapipe:
   - **Exact products:** an activation (11 or 8 significant bits) times a code (at most 8) is exact in FP32. So each
     block's `s = sum a q` depends only on its order, which both algorithms fix.
   - **Unfused terms:** the block adds `fl(d s)`, and Q4M also `fl(m sum a)`, with the adds unfused.
-  - **The reference:** `QuantizedGemm.reference` computes the same bits. Against A times the dequantized W, the error
-    is within `(k + 2) 2^-24 sum |a w|`.
+  - **The reference.** For exact epilogues, each algorithm matches its own `QuantizedGemm.reference` or `referenceF16`
+    bit for bit. GELU and SiLU use the device exponential and retain their documented bounds.
+    A change of AUTO route can change the low bits because SKINNY and TILED sum blocks in different orders.
+    Use the forced-algorithm factory to pin either order, or enable `dynamisgpu.reproducible` to select TILED
+    for every AUTO call. The error bound against A times the dequantized W is `(k + 2) 2^-24 sum |a w|`.
 - **Decode, measured** (`-Dquant.decode=true`): M4 Max, m = 1, GPU time per product (1.9.1).
   - **Method:** the quantized weights rotate through copies over 256 MiB, so the system cache cannot serve them.
     Each figure is the best of rounds of about 20 ms, after a warm-up round.

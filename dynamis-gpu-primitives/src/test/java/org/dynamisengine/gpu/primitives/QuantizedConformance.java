@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.primitives;
 
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.primitives.QuantizedMatrix.Format;
 import org.junit.jupiter.api.*;
 import java.nio.ByteBuffer;
@@ -250,8 +251,7 @@ abstract class QuantizedConformance {
                 checkQuantized(g, new QuantizedMatrix(format, format.kQuant() ? 256 : 32, 96, 4096), GemmF16.Shape.ofTransposedB(4, 96, 4096, 1f, 0f), none, seed++);
             assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f)));
             assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(17, 96, 4096, 1f, 0f)));
-            // Q6K with more than 1024 rows of W switches to TILED from m = 14 (1.15.0); with at most 1024 (K/V projections)
-            // it keeps SKINNY through 16 (1.15.0, step 6), as the other formats do
+            // FP16 to FP32 uses the portable Q6K policy, including its 1024-column exception.
             var q6k = new QuantizedMatrix(Format.Q6K, 256, 1088, 4096);
             assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(13, 1088, 4096, 1f, 0f), q6k));
             assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), q6k));
@@ -267,6 +267,48 @@ abstract class QuantizedConformance {
             // the dispatched products, TILED and SKINNY, at 14 rows
             checkQuantized(g, q6k, GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), none, seed++);
             checkQuantized(g, q6kKv, GemmF16.Shape.ofTransposedB(14, 1024, 4096, 1f, 0f), none, seed++);
+        }
+    }
+
+    /** The short-prompt Q6K policy depends on device, types, inner dimension and batch occupancy. */
+    @Test void q6kShortPromptSelection() {
+        boolean calibrated = "Apple M4 Max".equals(device.adapter().name());
+        var skinny = QuantizedGemm.Algorithm.SKINNY;
+        var tiled = QuantizedGemm.Algorithm.TILED;
+        var shape = GemmF16.Shape.ofTransposedB(16, 1025, 4096, 1f, 0f);
+        var w = new QuantizedMatrix(Format.Q6K, 256, 1025, 4096);
+        var ordinary = new KitOptions(false, false);
+        var reproducible = new KitOptions(true, false);
+        for (var input : new GemmF16.Input[] {GemmF16.Input.FP16, GemmF16.Input.BF16}) {
+            for (var output : Precision.values()) {
+                try (var gemm = QuantizedGemm.create(device, input, output)) {
+                    boolean pair = input == GemmF16.Input.FP16 ? output == Precision.FP16 : output == Precision.FP32;
+                    var expected = calibrated && pair ? skinny : tiled;
+                    ordinary.run(() -> {
+                        assertEquals(expected, gemm.algorithm(shape, w));
+                        assertEquals(expected, gemm.algorithm(shape.withBatch(2, 16L * 4096, 0, 16L * 1025), w));
+                        var wide = new QuantizedMatrix(Format.Q6K, 256, 4096, 4096);
+                        assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 4096, 4096, 1f, 0f), wide));
+                        var shortK = new QuantizedMatrix(Format.Q6K, 256, 1025, 512);
+                        assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 1025, 512, 1f, 0f), shortK));
+                        for (int[] boundary : new int[][] {{1, 3200}, {2, 1600}, {4, 1152}}) {
+                            for (int n = boundary[1]; n <= boundary[1] + 1; n++) {
+                                var batched = GemmF16.Shape.ofTransposedB(16, n, 8192, 1f, 0f)
+                                        .withBatch(boundary[0], 16L * 8192, 0, 16L * n);
+                                var weights = new QuantizedMatrix(Format.Q6K, 256, n, 8192);
+                                assertEquals(n == boundary[1] ? expected : tiled, gemm.algorithm(batched, weights));
+                            }
+                        }
+                        assertEquals(tiled, gemm.algorithm(shape.withBatch(3, 16L * 4096, 0, 16L * 1025), w));
+                    });
+                    reproducible.run(() -> assertEquals(tiled, gemm.algorithm(shape, w)));
+                }
+            }
+        }
+        for (var algorithm : QuantizedGemm.Algorithm.values()) {
+            try (var forced = QuantizedGemm.create(device, algorithm, GemmF16.Input.FP16, Precision.FP16)) {
+                reproducible.run(() -> assertEquals(algorithm, forced.algorithm(shape, w)));
+            }
         }
     }
 
