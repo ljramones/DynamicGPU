@@ -7277,7 +7277,80 @@ void decodePartition_1(uint3 group_1, uint3 local_1, KernelContext_0 thread* ker
     (&kernelContext_2)->ss_0 = &ss_1;
     threadgroup array<float, int(8)> rowA_1;
     (&kernelContext_2)->rowA_0 = &rowA_1;
-    if((group_2.z) < (p_1->keys_0 / 256U))
+    bool complete_0;
+    if((p_1->batch_0) == 0U)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->queries_0) == 1U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->heads_0) == 32U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->kvHeads_0) == 8U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->headDim_0) == 128U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->pageSize_0) == 64U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->lengthGroup_1) == 0U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->causal_0) != 0U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = ((&kernelContext_2)->p_0->splitKeys_0) == 256U;
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
+    {
+        complete_0 = (group_2.z) < ((&kernelContext_2)->p_0->keys_0 / 256U);
+    }
+    else
+    {
+        complete_0 = false;
+    }
+    if(complete_0)
     {
         decodePartition_0(group_2, local_2, &kernelContext_2);
     }

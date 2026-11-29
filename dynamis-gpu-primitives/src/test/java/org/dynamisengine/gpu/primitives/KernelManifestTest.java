@@ -22,6 +22,17 @@ class KernelManifestTest {
         }
     }
 
+    @Test void fullDecodeUsesOrdinaryParameterAndMemoryLayouts() {
+        var kernels = GemmF16.KERNELS;
+        String base = "attn_decode_wave_128", full = base + "_full256";
+        assertEquals(kernels.buffers(base), kernels.buffers(full));
+        assertEquals(kernels.parameterOffsets(base), kernels.parameterOffsets(full));
+        assertEquals(kernels.parameterTypes(base), kernels.parameterTypes(full));
+        assertEquals(kernels.constants(base), kernels.constants(full));
+        assertEquals(kernels.localSize(base), kernels.localSize(full));
+        assertEquals(kernels.groupSharedBytes(base), kernels.groupSharedBytes(full));
+    }
+
     @Test void wideFlashUsesTheSameBindingsAndGroupMemory() {
         var kernels = GemmF16.KERNELS;
         for (String suffix : new String[] {"", "_f32"}) {

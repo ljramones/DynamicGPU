@@ -284,9 +284,12 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 [numthreads(128, 1, 1)]
 void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
-    // The pipeline is restricted to one causal query, no lengths, four rows per KV
-    // head, and 256 keys per partition. Every key in a full range is visible.
-    if (group.z < p.keys / 256u)
+    // A recording can replace the parameters after the pipeline was selected.
+    // Use fixed bounds only while the actual dispatch still has the qualified geometry.
+    bool complete = p.batch == 0u && p.queries == 1u && p.heads == 32u && p.kvHeads == 8u
+        && p.headDim == 128u && p.pageSize == 64u && p.lengthGroup == 0u && p.causal != 0u
+        && p.splitKeys == 256u && group.z < p.keys / 256u;
+    if (complete)
         decodePartition<true>(group, local);
     else
         decodePartition<false>(group, local);
