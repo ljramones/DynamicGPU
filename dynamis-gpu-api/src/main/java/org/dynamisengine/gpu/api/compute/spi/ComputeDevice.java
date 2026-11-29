@@ -87,7 +87,7 @@ public final class ComputeDevice implements GpuDevice {
                 check();
                 require(encoder instanceof ComputeDevice.Encoder && handles.contains(encoder), "Foreign or consumed encoder");
                 Encoder e = (Encoder) encoder; e.valid();
-                require(e.errorChecks.isEmpty() && e.commands.stream().noneMatch(c -> c instanceof Download), "External recordings hold no readbacks");
+                require(e.batchStorage == null && e.errorChecks.isEmpty() && e.commands.stream().noneMatch(c -> c instanceof Download), "External recordings hold no readbacks");
                 require(e.waits.isEmpty() && e.signals.isEmpty(), "External recordings take no fence operations: the caller's submission orders them");
                 var prepared = driver.recordInto(commandBuffer, List.copyOf(e.commands));
                 e.consumed = true; handles.remove(e);
@@ -297,12 +297,16 @@ public final class ComputeDevice implements GpuDevice {
         }
         @Override public void close() { thread(); if (!released) { released = true; handles.remove(this); resource.release(); } }
     }
+    private record ErrorCheck(GpuReadback readback, int offset) { }
     private final class Encoder implements GpuCommandEncoder {
         final List<Command> commands = new ArrayList<>();
         /** The resources each command uses, parallel to {@code commands} (for recordings, which rebind). */
         final List<List<Resource>> commandResources = new ArrayList<>();
         final Set<Resource> used = Collections.newSetFromMap(new IdentityHashMap<>());
-        final List<GpuReadback> errorChecks = new ArrayList<>();
+        final List<ErrorCheck> errorChecks = new ArrayList<>();
+        private Buffer batchStorage;
+        private GpuReadback batchReadback;
+        private int nextSlot, batchStride, batchCapacity;
         boolean consumed, profile;
         String label = "", name = "";
         final List<FenceUse> waits = new ArrayList<>(), signals = new ArrayList<>();
@@ -313,7 +317,40 @@ public final class ComputeDevice implements GpuDevice {
             require(errors != null && errors.bytes() >= KernelErrors.BYTES, "A kernel error buffer needs at least " + KernelErrors.BYTES + " bytes");
         }
         @Override public GpuCommandEncoder resetErrors(GpuBuffer errors) { errorBuffer(errors); return fill(errors, 0); }
-        @Override public GpuCommandEncoder checkErrors(GpuBuffer errors) { errorBuffer(errors); errorChecks.add(download(errors)); return this; }
+        @Override public GpuCommandEncoder checkErrors(GpuBuffer errors) { errorBuffer(errors); errorChecks.add(new ErrorCheck(download(errors), 0)); return this; }
+        @Override public ErrorBatch batchErrors(int slots) {
+            valid();
+            require(batchStorage == null && slots > 0, "An encoder accepts one error batch with positive capacity");
+            int alignment = limits().storageOffsetAlignment();
+            // The storage offsets must also satisfy four-byte transfer alignment.
+            long stride = ((KernelErrors.BYTES + (long) alignment - 1) / alignment) * alignment;
+            while ((stride & 3) != 0) stride += alignment;
+            require(stride <= Integer.MAX_VALUE / slots, "Error batch exceeds host readback size");
+            long bytes = stride * slots;
+            var desc = KernelErrors.descriptor();
+            Buffer storage = (Buffer) allocate(new BufferDescriptor(bytes, desc.usages(), desc.placement(), "kernel-error-batch"));
+            try {
+                resetErrors(storage);
+            } catch (RuntimeException ex) {
+                storage.close();
+                throw ex;
+            }
+            batchStorage = storage;
+            batchStride = (int) stride;
+            batchCapacity = slots;
+            batchReadback = new GpuReadback();
+            return this::nextErrorSlot;
+        }
+        private GpuBuffer nextErrorSlot(GpuCommandEncoder encoder) {
+            valid();
+            require(encoder == this, "The error batch belongs to a different encoder");
+            require(nextSlot < batchCapacity, "Kernel error batch capacity exceeded");
+            int offset = nextSlot * batchStride;
+            var slice = batchStorage.slice(offset, KernelErrors.BYTES);
+            errorChecks.add(new ErrorCheck(batchReadback, offset));
+            nextSlot++;
+            return slice;
+        }
         void valid() { check(); if (consumed) throw new ComputeException(CLOSED, "Encoder already submitted/closed"); }
         void retain(Resource r) { if (used.add(r)) { r.retain(); r.recorded++; } }
         void aligned(Buffer b) { require((b.offset & 3) == 0 && (b.bytes & 3) == 0, "Transfers require four-byte aligned ranges"); }
@@ -323,9 +360,12 @@ public final class ComputeDevice implements GpuDevice {
             Region region = b.region(); byte[] snapshot = data.clone(); retain(b.resource); add(new Upload(region, snapshot), b.resource); return this;
         }
         @Override public GpuReadback download(GpuBuffer source) {
+            return download(source, new GpuReadback());
+        }
+        GpuReadback download(GpuBuffer source, GpuReadback readback) {
             valid(); Buffer b = buffer(source); b.usage(BufferUsage.TRANSFER_SOURCE); aligned(b);
             require(b.bytes <= Integer.MAX_VALUE, "Host readback exceeds Java array size");
-            Region region = b.region(); retain(b.resource); var readback = new GpuReadback(); add(new Download(region, readback), b.resource); return readback;
+            Region region = b.region(); retain(b.resource); add(new Download(region, readback), b.resource); return readback;
         }
         @Override public GpuCommandEncoder copy(GpuBuffer source, GpuBuffer destination) {
             valid(); Buffer a = buffer(source), b = buffer(destination);
@@ -391,10 +431,14 @@ public final class ComputeDevice implements GpuDevice {
         @Override public GpuCommandEncoder name(String name) { valid(); this.name = name == null ? "" : name; return this; }
         @Override public GpuCommandEncoder waitFor(GpuFence f, long value) { valid(); waits.add(new FenceUse(fence(f), value)); return this; }
         @Override public GpuCommandEncoder signal(GpuFence f, long value) { valid(); signals.add(new FenceUse(fence(f), value)); return this; }
-        void release() { for (var r : used) { r.recorded--; r.release(); } used.clear(); }
+        void release() {
+            if (batchStorage != null) batchStorage.close();
+            for (var r : used) { r.recorded--; r.release(); }
+            used.clear();
+        }
         @Override public GpuRecording record() {
             valid();
-            require(errorChecks.isEmpty(), "A recording cannot check kernel errors (readbacks are single-use)");
+            require(batchStorage == null && errorChecks.isEmpty(), "A recording cannot check kernel errors (readbacks are single-use)");
             require(commands.stream().noneMatch(c -> c instanceof Download), "A recording cannot contain downloads (readbacks are single-use)");
             consumed = true; handles.remove(this);
             for (var r : used) r.recorded--; // held, not in use, until a run is submitted
@@ -420,7 +464,10 @@ public final class ComputeDevice implements GpuDevice {
         }
         Job job;
         var fences = new ArrayList<Fence>(); e.waits.forEach(u -> fences.add(u.fence())); e.signals.forEach(u -> fences.add(u.fence()));
-        try { job = driver.submit(q.hardware, List.copyOf(e.commands), e.profile, ops(e.waits), ops(e.signals)); }
+        try {
+            if (e.batchStorage != null) e.download(e.batchStorage, e.batchReadback);
+            job = driver.submit(q.hardware, List.copyOf(e.commands), e.profile, ops(e.waits), ops(e.signals));
+        }
         catch (RuntimeException ex) {
             var reads = e.commands.stream().filter(c -> c instanceof Download).map(c -> ((Download) c).result()).toList();
             e.close();
@@ -437,7 +484,7 @@ public final class ComputeDevice implements GpuDevice {
         submission.queue = q; q.submitted++; queuesPending.get(q.index).add(submission); return submission;
     }
     private final class Submission implements GpuSubmission {
-        final List<GpuReadback> errorChecks;
+        final List<ErrorCheck> errorChecks;
         final List<Command> commands;
         final Runnable done;
         final Job job;
@@ -449,7 +496,7 @@ public final class ComputeDevice implements GpuDevice {
         ComputeException error;
         java.util.OptionalLong gpuNanos = java.util.OptionalLong.empty();
         List<Duration> dispatchTimes = List.of();
-        Submission(List<GpuReadback> errorChecks, List<Command> commands, Runnable done, Job job) {
+        Submission(List<ErrorCheck> errorChecks, List<Command> commands, Runnable done, Job job) {
             this.errorChecks = errorChecks; this.commands = commands; this.done = done; this.job = job;
         }
         void poll() {
@@ -464,8 +511,14 @@ public final class ComputeDevice implements GpuDevice {
                 if (times != null) dispatchTimes = Arrays.stream(times).mapToObj(Duration::ofNanos).toList();
                 // Data-dependent kernel errors fail this submission only: the queue stays usable and the other
                 // readbacks keep their results for inspection.
+                GpuReadback previous = null;
+                byte[] bytes = null;
                 for (var check : errorChecks) {
-                    var report = KernelErrors.parse(check.bytes());
+                    if (check.readback() != previous) {
+                        previous = check.readback();
+                        bytes = previous.bytes();
+                    }
+                    var report = KernelErrors.parse(bytes, check.offset());
                     if (report.any()) {
                         state = Status.FAILED;
                         error = new ComputeException(KERNEL_ERROR, "Kernel reported errors: " + report);

@@ -810,6 +810,24 @@ public abstract class ComputeConformance {
         }
     }
     /** A reported kernel error fails only its submission: the readbacks stay readable and the queue keeps working. */
+    @Test void partiallyUsedErrorBatchCompletesAndAbandonedBatchReleasesStorage() {
+        try (var e = device.encoder()) {
+            var batch = e.batchErrors(64);
+            try (var first = batch.next(e)) {
+                e.fill(first, 0);
+            }
+            try (var s = device.queue().submit(e)) {
+                await(s);
+            }
+            assertThrows(ComputeException.class, () -> batch.next(e));
+        }
+        try (var e = device.encoder()) {
+            e.batchErrors(64);
+            assertThrows(ComputeException.class, e::record);
+        }
+        assertFalse(device.memoryByLabel().containsKey("kernel-error-batch"));
+    }
+
     @Test void kernelErrorsFailOnlyTheirSubmission() {
         try (var errors = device.allocate(KernelErrors.descriptor()); var data = buffer(64, Placement.PRIVATE)) {
             try (var e = device.encoder()) {
