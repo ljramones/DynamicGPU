@@ -1,0 +1,29 @@
+{
+  "source": "c5e5754070c0450c1b6f79dc109b5a552b36c72a",
+  "stage": "vulkan-dense",
+  "phase": "reextra",
+  "start": "2026-11-29T17:12:34.739434+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-vulkan,dynamis-gpu-primitives",
+    "-am",
+    "-Pvulkan-hardware",
+    "test",
+    "-Dtest=VulkanPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-reextra-vulkan-dense",
+    "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=sealed",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-second/docs/evidence/benchmarks-1.15-step13-selectors/extra-dense.csv"
+  ],
+  "inventory_sha256": "0c2265e5b118dd2ced1addcd54654e23e2a80869efa713421095f71a561309be",
+  "end": "2026-11-29T17:13:14.859677+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "b98c789a02cbeaae524ee63c0c5b6b028104a3f5b3b559e5f0e7c9e5153d6c2e"
+}

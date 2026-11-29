@@ -1,0 +1,8 @@
+{
+  "assemble": true,
+  "rejected_families": [
+    "vulkan-q6k-BF16-16"
+  ],
+  "benchmark_sha": "1dfdd8a7a5325b2142308d95c4002bf49d5ac8b1",
+  "product_sha": "d0b7e03964f1ec63c2770acff44012311dd2ae40"
+}

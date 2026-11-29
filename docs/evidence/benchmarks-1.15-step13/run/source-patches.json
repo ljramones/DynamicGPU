@@ -50,13 +50,23 @@
     "status": ""
   },
   {
+    "name": "selector-assembled",
+    "base": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "commit": "1dfdd8a7a5325b2142308d95c4002bf49d5ac8b1",
+    "branch": "perf/step13-measured-family-selection",
+    "patch": "selector-assembled.patch",
+    "bytes": 66462,
+    "sha256": "6331ac53714772a71378f43c3ee7e1271a4b3d8da1c7c861254023998cb29fe7",
+    "status": ""
+  },
+  {
     "name": "selector-product",
     "base": "7904b919c3674452fb44dd19b807563d5c9bcacd",
-    "commit": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "commit": "d0b7e03964f1ec63c2770acff44012311dd2ae40",
     "branch": "perf/step13-selector-qualified",
     "patch": "selector-product.patch",
-    "bytes": 0,
-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 19618,
+    "sha256": "2867388bb9d82053e3945df9eb69187ea9b1bc59f6884119ac8b67f583b900f3",
     "status": ""
   }
 ]

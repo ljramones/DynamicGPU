@@ -1,0 +1,2 @@
+phase,backend,kind,section,m,n,k,layout,batch,input,output,epilogue,old,picked,fastest,regret,gate,old_forced_gpu_us,auto_gpu_us,old_forced_wall_us,auto_wall_us,wall_ratio,wins,changed,qualified,would_skinny_vs_old,would_skinny_wins,prev_step12_changed,legacy,legacy_ratio,legacy_wins
+reserve,vulkan,q6k,s13-reserve-q1,16,3661,7680,B^T,1,BF16,FP32,NONE,TILED,SKINNY,SKINNY,1.001451745382457,PASS,1230.9765,1195.4685,1246.757,1212.484,0.9721457558842904,12,True,False,0.9703983119642547,12,False,,,

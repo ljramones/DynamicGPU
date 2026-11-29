@@ -1,0 +1,5 @@
+run,backend,device,label,seq,utc,kernel,shape,dtype,bytes,reps,gpu_median_us,gpu_p10_us,gpu_p90_us,wall_median_us
+s13-reextra-metal-dense,METAL,Apple M4 Max,s7-start,0,2026-11-29T17:10:26.262360Z,TILED,1024x1024x1024 B^T,FP16>FP32,8388608,285,474.392,473.976,474.787,482.766
+s13-reextra-metal-dense,METAL,Apple M4 Max,s7-start,0,2026-11-29T17:10:26.264957Z,SKINNY,1x4096x4096 B^T,FP16>FP32,33579008,285,84.637,84.320,85.114,93.792
+s13-reextra-metal-dense,METAL,Apple M4 Max,s7-end,1,2026-11-29T17:11:19.858213Z,TILED,1024x1024x1024 B^T,FP16>FP32,8388608,286,474.165,473.838,474.919,476.892
+s13-reextra-metal-dense,METAL,Apple M4 Max,s7-end,1,2026-11-29T17:11:19.858268Z,SKINNY,1x4096x4096 B^T,FP16>FP32,33579008,286,83.233,83.089,83.638,86.098

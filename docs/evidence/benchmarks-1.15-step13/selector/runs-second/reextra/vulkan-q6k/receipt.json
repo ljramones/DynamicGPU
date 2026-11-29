@@ -1,0 +1,29 @@
+{
+  "source": "c5e5754070c0450c1b6f79dc109b5a552b36c72a",
+  "stage": "vulkan-q6k",
+  "phase": "reextra",
+  "start": "2026-11-29T17:13:14.869633+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-vulkan,dynamis-gpu-primitives",
+    "-am",
+    "-Pvulkan-hardware",
+    "test",
+    "-Dtest=VulkanPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-reextra-vulkan-q6k",
+    "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=qboundary",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-second/docs/evidence/benchmarks-1.15-step13-selectors/extra-q6k.csv"
+  ],
+  "inventory_sha256": "77c1cd16c04c1968a19c41259eb6345395888c6eb6c9a7a4192d448a6a015a3d",
+  "end": "2026-11-29T17:14:27.135887+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "713714276d7608db77046abe3183438e808fca6fb9e1eca1f3e060e61b847f57"
+}

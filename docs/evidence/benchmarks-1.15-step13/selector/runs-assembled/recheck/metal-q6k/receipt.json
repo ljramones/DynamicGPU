@@ -1,0 +1,28 @@
+{
+  "source": "1dfdd8a7a5325b2142308d95c4002bf49d5ac8b1",
+  "stage": "metal-q6k",
+  "phase": "recheck",
+  "start": "2026-11-29T17:31:14.948130+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-metal,dynamis-gpu-primitives",
+    "-am",
+    "-Pmetal-native,metal-hardware",
+    "test",
+    "-Dtest=MetalPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-recheck-metal-q6k",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=qboundary",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-assembled/docs/evidence/benchmarks-1.15-step13-selectors/discovery-q6k.csv"
+  ],
+  "inventory_sha256": "684264c988cb373288ca44dbf440d0c262f70fd4b9799f17a83de47e03f31d50",
+  "end": "2026-11-29T17:33:13.313199+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "75cc445276a99646e02e97bd6f0befb3864e3d742087d4dcfd85db4ab0a72008"
+}

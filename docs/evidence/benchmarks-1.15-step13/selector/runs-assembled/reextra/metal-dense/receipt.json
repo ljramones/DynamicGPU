@@ -1,0 +1,28 @@
+{
+  "source": "1dfdd8a7a5325b2142308d95c4002bf49d5ac8b1",
+  "stage": "metal-dense",
+  "phase": "reextra",
+  "start": "2026-11-29T17:36:24.985569+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-metal,dynamis-gpu-primitives",
+    "-am",
+    "-Pmetal-native,metal-hardware",
+    "test",
+    "-Dtest=MetalPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-reextra-metal-dense",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=sealed",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-assembled/docs/evidence/benchmarks-1.15-step13-selectors/extra-dense.csv"
+  ],
+  "inventory_sha256": "0c2265e5b118dd2ced1addcd54654e23e2a80869efa713421095f71a561309be",
+  "end": "2026-11-29T17:37:22.700360+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "c5e8073fd8e240e25114741bdfe48184fbf5f5d6cc301d5fe5edbd156eb30d62"
+}

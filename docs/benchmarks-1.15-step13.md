@@ -24,11 +24,11 @@ Three interventions inform the engineering decision.
 
 ## Selector qualification
 
+On the final product, 678/718 product/backend observations across the five grids met the 1.15× GPU-time gate. Of the eight original misses, 8/8 passed on remeasurement. Of the 44 previously qualified cases, 44/44 retained their selected kernel and 44/44 repeated their paired caller-time gain. The final ledger records 0 changed observations below the predeclared speed threshold. The independently frozen reserve contains 134 observations. The qualified product source is d0b7e03964f1ec63c2770acff44012311dd2ae40. All five integrated conformance profiles passed. [Selector measurements and exact exceptions](evidence/benchmarks-1.15-step13/selector/selector-report.md) · [Profile counts](evidence/benchmarks-1.15-step13/run/product-conformance.csv)
+
 The stock selector exceeded the 1.15× GPU-time budget on 100 of 206 targeted discovery cases. On the separately frozen 166-case holdout it exceeded that budget in 91 cases. The first candidate reduced that to six. All 84 changed Q6_K decisions on that holdout passed the caller-time requirement of at least 5% savings and ten wins in twelve rounds. Four MoltenVK dense batch-four cases won every round, but saved 4.0–4.5%, below the change threshold. A separate MoltenVK dense ordinary-B discovery recheck saved only 1.9%.
 
-On the original 98 observations, the first candidate passed all 98 GPU-time gates, retained all 44 previously qualified improvements, and changed all eight historical misses to SKINNY. Each of the eight beat the former choice in all twelve paired rounds and saved at least 10.1% of caller wall time. These are observed public calls. The separate reserve-grid and final conformance measurements are pending.
-
-The second candidate was frozen at c5e5754 before the reserve grid. Its independent portable clean verification executed 298 tests across the reactor, with zero failures or errors and 289 profile skips. The full reserve and integrated five-profile qualification could not start in the ordinary sandbox, which exposed zero Metal adapters. One scoped hardware-access request for the remaining batch is pending. The frozen measurement, scoring and publishing controllers are in place. The tested candidate branches are preserved in the local DynamisGPU repository. [Portable qualification receipt](evidence/benchmarks-1.15-step13/run/second-candidate-portable.json)
+On the original 98 observations, the first candidate passed all 98 GPU-time gates, retained all 44 previously qualified improvements, and changed all eight historical misses to SKINNY. Each of the eight beat the former choice in all twelve paired rounds and saved at least 10.1% of caller wall time. These are observed public calls.
 
 ## Decode with occupied 4K and 32K contexts
 

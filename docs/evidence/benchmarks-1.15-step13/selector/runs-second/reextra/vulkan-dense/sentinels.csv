@@ -1,0 +1,5 @@
+run,backend,device,label,seq,utc,kernel,shape,dtype,bytes,reps,gpu_median_us,gpu_p10_us,gpu_p90_us,wall_median_us
+s13-reextra-vulkan-dense,VULKAN,Apple M4 Max,s7-start,0,2026-11-29T17:12:38.096813Z,TILED,1024x1024x1024 B^T,FP16>FP32,8388608,277,484.184,483.987,484.809,497.263
+s13-reextra-vulkan-dense,VULKAN,Apple M4 Max,s7-start,0,2026-11-29T17:12:38.099197Z,SKINNY,1x4096x4096 B^T,FP16>FP32,33579008,277,88.328,88.130,90.518,102.664
+s13-reextra-vulkan-dense,VULKAN,Apple M4 Max,s7-end,1,2026-11-29T17:13:14.815256Z,TILED,1024x1024x1024 B^T,FP16>FP32,8388608,271,484.203,483.680,484.639,488.500
+s13-reextra-vulkan-dense,VULKAN,Apple M4 Max,s7-end,1,2026-11-29T17:13:14.815326Z,SKINNY,1x4096x4096 B^T,FP16>FP32,33579008,271,89.771,89.587,90.536,94.410
