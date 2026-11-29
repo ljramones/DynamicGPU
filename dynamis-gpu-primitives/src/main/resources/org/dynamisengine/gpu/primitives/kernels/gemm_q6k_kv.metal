@@ -48,9 +48,31 @@ float contribute_0(uint row_0, uint unit_0, uint4 a0_0, uint4 a1_0, uint4 a2_0, 
     (&kernelContext_1)->packedVectors_0 = packedVectors_1;
     (&kernelContext_1)->weights_0 = weights_1;
     (&kernelContext_1)->output_0 = output_1;
-    uint _S6 = thread_0.x;
-    uint lane_0 = _S6 & 31U;
-    uint row_1 = group_0.x * 2U + _S6 / 32U;
+    uint _S6 = group_0.x;
+    bool _S7;
+    if(_S6 >= 512U)
+    {
+        _S7 = true;
+    }
+    else
+    {
+        _S7 = (group_0.y) != 0U;
+    }
+    if(_S7)
+    {
+        _S7 = true;
+    }
+    else
+    {
+        _S7 = (group_0.z) != 0U;
+    }
+    if(_S7)
+    {
+        return;
+    }
+    uint _S8 = thread_0.x;
+    uint lane_0 = _S8 & 31U;
+    uint row_1 = _S6 * 2U + _S8 / 32U;
     float acc_1 = 0.0;
     uint unit_1 = lane_0;
     for(;;)
@@ -62,22 +84,22 @@ float contribute_0(uint row_0, uint unit_0, uint4 a0_0, uint4 a1_0, uint4 a2_0, 
         {
             break;
         }
-        uint _S7 = 4U * unit_1;
-        float _S8 = contribute_0(row_1, unit_1, (&kernelContext_1)->activations_0[_S7], (&kernelContext_1)->activations_0[_S7 + 1U], (&kernelContext_1)->activations_0[_S7 + 2U], (&kernelContext_1)->activations_0[_S7 + 3U], 0.0, acc_1, &kernelContext_1);
+        uint _S9 = 4U * unit_1;
+        float _S10 = contribute_0(row_1, unit_1, (&kernelContext_1)->activations_0[_S9], (&kernelContext_1)->activations_0[_S9 + 1U], (&kernelContext_1)->activations_0[_S9 + 2U], (&kernelContext_1)->activations_0[_S9 + 3U], 0.0, acc_1, &kernelContext_1);
         uint unit_2 = unit_1 + 32U;
-        acc_1 = _S8;
+        acc_1 = _S10;
         unit_1 = unit_2;
     }
-    float _S9 = (simd_shuffle((acc_1), ushort((int((lane_0 + 16U) & 31U)))));
-    float acc_2 = acc_1 + _S9;
-    float _S10 = (simd_shuffle((acc_2), ushort((int((lane_0 + 8U) & 31U)))));
-    float acc_3 = acc_2 + _S10;
-    float _S11 = (simd_shuffle((acc_3), ushort((int((lane_0 + 4U) & 31U)))));
-    float acc_4 = acc_3 + _S11;
-    float _S12 = (simd_shuffle((acc_4), ushort((int((lane_0 + 2U) & 31U)))));
-    float acc_5 = acc_4 + _S12;
-    float _S13 = (simd_shuffle((acc_5), ushort((int((lane_0 + 1U) & 31U)))));
-    float acc_6 = acc_5 + _S13;
+    float _S11 = (simd_shuffle((acc_1), ushort((int((lane_0 + 16U) & 31U)))));
+    float acc_2 = acc_1 + _S11;
+    float _S12 = (simd_shuffle((acc_2), ushort((int((lane_0 + 8U) & 31U)))));
+    float acc_3 = acc_2 + _S12;
+    float _S13 = (simd_shuffle((acc_3), ushort((int((lane_0 + 4U) & 31U)))));
+    float acc_4 = acc_3 + _S13;
+    float _S14 = (simd_shuffle((acc_4), ushort((int((lane_0 + 2U) & 31U)))));
+    float acc_5 = acc_4 + _S14;
+    float _S15 = (simd_shuffle((acc_5), ushort((int((lane_0 + 1U) & 31U)))));
+    float acc_6 = acc_5 + _S15;
     if(lane_0 == 0U)
     {
         *((&kernelContext_1)->output_0+row_1) = half(acc_6);

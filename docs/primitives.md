@@ -348,13 +348,18 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
   epilogues are `GemmF16`'s.
 - **Algorithms.** `SKINNY` supports up to 16 activation rows. `TILED` supports all row counts.
   Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
-  - **Single-token FFN down on the 40-core Apple M4 Max.** Native Metal AUTO specializes SKINNY for a dense
-    (M, N, K) of (1, 4096, 14336), Q4_K or Q6_K weights, FP16 input and output, alpha 1, beta 0 and a residual-only
-    epilogue. Each SIMD group computes one output in the ordinary SKINNY order, adds the FP16 residual in FP32,
-    then rounds once to FP16. The input and packed weights need 16-byte alignment, and output and residual need
-    2-byte alignment. The dispatch uses the original packed buffers. The adapter's GPU core count comes from
-    its Metal registry entry during discovery. Unknown counts and other configurations follow the ordinary selector.
-    Forced algorithms retain their original pipelines, and reproducible AUTO selects TILED.
+  - **Fixed decode dispatches on the 40-core Apple M4 Max.** A caller that sets all bindings, parameters and workgroups
+    during encoding can use `QuantizedGemm.createForFixedDispatches(device, input, output)`. NNJava uses this
+    factory for its checked, single-sequence decode graph. The ordinary `create` factories retain the existing
+    six-slot dispatch layout for recordings whose callers update bindings, parameters or groups during replay.
+    - For a dense (M, N, K) of (1, 4096, 14336) with Q4_K or Q6_K weights and a residual-only epilogue,
+      each SIMD group computes one FFN down output in SKINNY order, adds the residual in FP32 and rounds once to FP16.
+    - For (1, 1024, 4096) and an empty epilogue, the fixed path uses 64-thread groups with scalar packed loads for
+      Q4_K and vector packed loads for Q6_K. Both kernels use the original K/V weight buffer.
+    - These kernels require native Metal, FP16 input/output, dense transposed weights, alpha 1 and beta 0.
+      The vector inputs require 16-byte alignment. Output and the down residual require FP16 alignment. The Metal
+      adapter reads its core count from its device-specific registry entry during discovery. Unknown counts and
+      other configurations follow the ordinary selector. Reproducible AUTO selects TILED.
   - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
     13 rows above that. On the Apple M4 Max, `algorithm(shape, weights)` also considers the input, output, batch,
     K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.

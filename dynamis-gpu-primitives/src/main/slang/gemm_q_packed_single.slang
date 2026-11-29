@@ -112,6 +112,8 @@ float contribute(uint row, uint unit, uint4 a0, uint4 a1, uint4 a2, uint4 a3, fl
 [shader("compute")]
 [numthreads(64,1,1)]
 void ENTRY(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID) {
+    // A replay can request more groups than this fixed matrix occupies.
+    if (group.x >= N / (GROUP_THREADS / SIMD_WIDTH) || group.y != 0 || group.z != 0) return;
     uint lane = thread.x & 31;
     uint row = group.x * (GROUP_THREADS / SIMD_WIDTH) + thread.x / SIMD_WIDTH;
     float acc = 0.0f;
