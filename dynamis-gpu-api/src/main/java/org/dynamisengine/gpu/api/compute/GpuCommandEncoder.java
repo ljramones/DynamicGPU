@@ -59,6 +59,24 @@ public interface GpuCommandEncoder extends AutoCloseable {
         throw new ComputeException(ComputeException.Code.UNSUPPORTED, "kernel error buffers are not supported here");
     }
     /**
+     * Allocates up to {@code slots} independent kernel error reports on this single-use encoder.
+     * Their storage is cleared once and read once when the encoder is submitted. The first failing
+     * report in encoding order fails the submission, including when ordinary checks are interleaved.
+     * An encoder may own one such batch. Encoders with an error batch cannot become replayable recordings.
+     */
+    default ErrorBatch batchErrors(int slots) {
+        throw new ComputeException(ComputeException.Code.UNSUPPORTED, "batched kernel error reports are not supported here");
+    }
+    /** A batch of checked, submission-owned error slots. */
+    interface ErrorBatch {
+        /**
+         * Reserves the next report in check order. Call immediately before encoding the dispatch that writes it.
+         * Bind the returned slice as its KernelErrors buffer and close the slice after encoding.
+         * The owning encoder retains the allocation through submission completion.
+         */
+        GpuBuffer next(GpuCommandEncoder encoder);
+    }
+    /**
      * Asks for per-dispatch GPU times ({@link GpuSubmission#dispatchTimes()}) for this encoder's submission, or every
      * run of its recording. It costs a little GPU time per dispatch: Vulkan writes a timestamp pair around each
      * dispatch; Metal gives each dispatch its own encoder. @since 1.5.0
