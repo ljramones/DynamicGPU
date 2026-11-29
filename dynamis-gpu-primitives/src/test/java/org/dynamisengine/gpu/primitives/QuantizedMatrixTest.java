@@ -25,6 +25,7 @@ class QuantizedMatrixTest {
             String name = format == Format.Q4K ? "gemm_q4k_down" : "gemm_q6k_down";
             assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(64, 1, 1), library.localSize(name));
             assertEquals(0, library.parameterBytes(name));
+            assertEquals(0L, library.groupSharedBytes(name));
             var w = new QuantizedMatrix(format, 256, 4096, 14336);
             assertEquals((long) w.rows() * w.cols() / 2, w.highOffset());
             assertEquals(w.highOffset() + (format == Format.Q6K ? (long) w.rows() * w.cols() / 4 : 0), w.parameterOffset());
@@ -38,6 +39,7 @@ class QuantizedMatrixTest {
         for (String name : java.util.List.of("gemm_q4k_kv", "gemm_q6k_kv")) {
             assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(64, 1, 1), library.localSize(name));
             assertEquals(0, library.parameterBytes(name));
+            assertEquals(0L, library.groupSharedBytes(name));
         }
     }
 
