@@ -217,7 +217,12 @@ picks one per shape (`algorithm(shape)`) from `GemmF16.REGISTRY`, a kit `ShapeRe
 For dense `GemmF16` with transposed B on an M4 Max, the selector also models two contiguous, independent
 matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
 inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
-use `algorithm(shape)` to inspect the winning implementation. A changed implementation can change low bits.
+use `algorithm(shape)` to inspect the winning implementation. For FP16 inputs and FP32 output the model also covers
+four contiguous independent transposed-B products at M=13–16, N=432–448 and K=2,368–4,608 in multiples of eight.
+Native Metal also covers N=449–576 at K=3,072–4,608. MoltenVK covers N=449–544 at K=3,840–4,608. Both APIs have an ordinary-B profile for five rows in a
+single packed product, N≥4,208 and K=3,072–4,608, both divisible by eight. The upper width is 4,480 on native
+Metal and 4,736 on MoltenVK. A changed implementation can change low bits within the documented
+error bound. Forcing the kernel fixes its reduction order. Measurements used the 40-core M4 Max.
 
 ### Decode bandwidth (1.8.0)
 

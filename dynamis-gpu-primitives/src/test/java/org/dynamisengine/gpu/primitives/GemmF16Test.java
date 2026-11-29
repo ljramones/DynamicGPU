@@ -1,5 +1,6 @@
 package org.dynamisengine.gpu.primitives;
 
+import org.dynamisengine.gpu.api.compute.Backend;
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.test.compute.MockComputeProvider;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,26 @@ class GemmF16Test {
         }
         var four = GemmF16.Shape.ofTransposedB(14, 584, 3200, 1, 0).batched(4);
         assertEquals(GemmF16.Costs.skinny(four), GemmF16.Costs.skinny(four, true));
+    }
+
+    @Test void m4MaxFourProductsAndFiveRowsUseTheMeasuredCosts() {
+        var narrow = GemmF16.Shape.ofTransposedB(15, 448, 2368, 1, 0).batched(4);
+        var wider = GemmF16.Shape.ofTransposedB(15, 488, 3328, 1, 0).batched(4);
+        var longFour = GemmF16.Shape.ofTransposedB(15, 528, 3904, 1, 0).batched(4);
+        var broadcast = narrow.withBatch(4, narrow.strideA(), 0, narrow.strideC());
+        var shortK = GemmF16.Shape.ofTransposedB(15, 488, 2624, 1, 0).batched(4);
+        var ordinary = GemmF16.Shape.of(5, 4216, 3968, 1, 0);
+        var ordinaryNarrow = GemmF16.Shape.of(5, 4120, 3968, 1, 0);
+        for (var api : Backend.values()) {
+            assertTrue(GemmF16.Costs.skinny(narrow, true, api) < GemmF16.Costs.small(narrow));
+            assertTrue(GemmF16.Costs.skinny(longFour, true, api) < GemmF16.Costs.small(longFour));
+            assertEquals(api == Backend.METAL, GemmF16.Costs.skinny(wider, true, api) < GemmF16.Costs.small(wider));
+            assertTrue(GemmF16.Costs.skinny(ordinary, true, api) < GemmF16.Costs.small(ordinary));
+            for (var control : java.util.List.of(broadcast, shortK, ordinaryNarrow)) {
+                assertEquals(GemmF16.Costs.skinny(control), GemmF16.Costs.skinny(control, true, api));
+            }
+        }
+        assertEquals(GemmF16.Costs.skinny(narrow), GemmF16.Costs.skinny(narrow, true));
     }
 
     @Test void transposedAShapes() {
