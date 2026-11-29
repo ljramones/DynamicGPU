@@ -215,24 +215,31 @@ final class SelectorBoundaryProbe {
         byte[] packed = quantize(w, new SplittableRandom(0x6b0L + s.n() + s.k()));
         var a = GemmF16Conformance.data(c.input(), (int) s.aElements(), new SplittableRandom(c.seed()));
         var weights = probe.rotating(packed, w.bytes());
+        int count = Math.toIntExact(GemmF16Conformance.pad4(s.cBytes(c.output())) / c.output().bytes());
+        var residual = c.epilogue().residual() ? GemmF16Conformance.data(Input.valueOf(c.output().name()), count,
+                new SplittableRandom(c.seed() ^ 0x51a9L)) : null;
         try (var ga = probe.buffer(a.bytes().length); var gc = probe.buffer(GemmF16Conformance.pad4(s.cBytes(c.output())));
+             var gr = residual == null ? null : probe.buffer(residual.bytes().length);
              var auto = QuantizedGemm.create(probe.device, c.input(), c.output());
              var skinny = QuantizedGemm.create(probe.device, QuantizedGemm.Algorithm.SKINNY, c.input(), c.output());
              var tiled = QuantizedGemm.create(probe.device, QuantizedGemm.Algorithm.TILED, c.input(), c.output())) {
-            probe.run(e -> e.upload(ga, a.bytes()));
+            probe.run(e -> {
+                e.upload(ga, a.bytes());
+                if (residual != null) e.upload(gr, residual.bytes());
+            });
             var arms = new ArrayList<Arm>();
             byte[] autoResult = null;
             for (var kernel : List.of(auto, skinny, tiled)) {
                 var algo = kernel.algorithm(s, w);
                 String name = kernel == auto ? "AUTO" : algo.name();
-                byte[] got = checkedOutput(gc, c, e -> kernel.encode(e, ga, w, weights.getFirst(), gc, s));
+                byte[] got = checkedOutput(gc, c, e -> kernel.encode(e, ga, w, weights.getFirst(), gc, s, c.epilogue(), null, null, gr));
                 if (kernel == auto) autoResult = got;
                 else {
                     if (algo == auto.algorithm(s, w)) assertArrayEquals(autoResult, got, "AUTO / forced selection mismatch " + c);
-                    quantizedAccuracy(c, a, got, w, packed, algo);
+                    quantizedAccuracy(c, a, got, w, packed, algo, residual);
                 }
                 int[] seq = {0};
-                arms.add(new Arm(name, algo.name(), e -> kernel.encode(e, ga, w, weights.get(seq[0]++ % weights.size()), gc, s)));
+                arms.add(new Arm(name, algo.name(), e -> kernel.encode(e, ga, w, weights.get(seq[0]++ % weights.size()), gc, s, c.epilogue(), null, null, gr)));
             }
             timed(c, arms, "Q6K", 256, s.m() <= 13 ? "SKINNY" : "TILED", new double[arms.size()]);
         } finally { weights.forEach(GpuBuffer::close); }
@@ -246,7 +253,7 @@ final class SelectorBoundaryProbe {
 
     /** Full width for first, middle and last activation row of each batch, using actual packed bytes. */
     private static void quantizedAccuracy(Case c, GemmF16Conformance.Data a, byte[] got, QuantizedMatrix w, byte[] packed,
-            QuantizedGemm.Algorithm algo) {
+            QuantizedGemm.Algorithm algo, GemmF16Conformance.Data residual) {
         var s = c.shape();
         var row = Shape.ofTransposedB(1, s.n(), s.k(), 1, 0);
         var bb = ByteBuffer.wrap(got).order(ByteOrder.nativeOrder());
@@ -257,12 +264,16 @@ final class SelectorBoundaryProbe {
                 int start = (int) s.cIndex(z, i, 0);
                 if (c.output() == Precision.FP16) {
                     short[] ref = new short[s.n()];
-                    QuantizedGemm.referenceF16(algo, av, w, packed, ref, row, Epilogue.NONE, null, null, null);
+                    short[] add = residual == null ? null : new short[s.n()];
+                    if (add != null) for (int j = 0; j < add.length; j++) add[j] = Float.floatToFloat16(residual.at(start + j));
+                    QuantizedGemm.referenceF16(algo, av, w, packed, ref, row, c.epilogue(), null, null, add);
                     for (int j = 0; j < ref.length; j++)
                         if (ref[j] != bb.getShort(2 * (start + j))) throw new AssertionError(c + " " + algo + " at C[" + (start + j) + "]");
                 } else {
                     float[] ref = new float[s.n()];
-                    QuantizedGemm.reference(algo, av, w, packed, ref, row, Epilogue.NONE, null, null, null);
+                    float[] add = residual == null ? null : new float[s.n()];
+                    if (add != null) for (int j = 0; j < add.length; j++) add[j] = residual.at(start + j);
+                    QuantizedGemm.reference(algo, av, w, packed, ref, row, c.epilogue(), null, null, add);
                     for (int j = 0; j < ref.length; j++)
                         if (Float.floatToRawIntBits(ref[j]) != bb.getInt(4 * (start + j))) throw new AssertionError(c + " " + algo + " at C[" + (start + j) + "]");
                 }

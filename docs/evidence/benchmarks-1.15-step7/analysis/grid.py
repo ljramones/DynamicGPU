@@ -55,12 +55,13 @@ def inventory(mode):
     return keys
 
 
-def score(xml, mode, out, backend=None):
+def score(xml, mode, out, backend=None, frozen_keys=None):
     root = ET.parse(xml).getroot()
     require(root.tag == "testsuite" and int(root.get("tests", "0")) > 0, "missing target JUnit suite")
     require(all(int(root.get(k, "0")) == 0 for k in ("skipped", "errors", "failures")), "failed or skipped target test")
     lines = [s.strip() for node in root.iter("system-out") for s in (node.text or "").splitlines()]
-    keys = inventory(mode)
+    keys = inventory(mode) if frozen_keys is None else frozen_keys
+    sections = {key[0] for key in keys}
     expected = set(keys)
     by_case = {key: {} for key in keys}
     picks = {}
@@ -72,7 +73,7 @@ def score(xml, mode, out, backend=None):
             require(len(f) == 12 and key in expected and key not in picks and f[-2].startswith("old=")
                     and f[-1].startswith("candidate="), "unexpected selection row " + line)
             picks[key] = f[-2][4:], f[-1][10:]
-        elif f[0] == "perf" and f[1].startswith("s7-"):
+        elif f[0] == "perf" and f[1] in sections:
             check = float(f[-1])
             require(math.isfinite(check) and 0 <= check <= 1, "failed output bound: " + line)
             perf_checks.append(check)
