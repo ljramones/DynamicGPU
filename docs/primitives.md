@@ -358,8 +358,9 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.
     At N=3,201–3,664, FP16→FP16 keeps SKINNY through 16 rows on full 1,024-element K intervals from 5,120 and through 15 at K=4,096.
     With a partial final interval it keeps 15 rows at K≥5,632 and 14 rows below that.
-    BF16→FP32 keeps 16 through N=3,840 on native Metal, extending to N=4,096 when K≥6,144. On MoltenVK it keeps 16 through N=3,664 and 14 through N=3,776, extending the 14-row rule to N=4,096 at K≥7,168.
-    Above 3,200 columns, the qualified BF16-input path on MoltenVK is capped at 15 SKINNY rows.
+    BF16→FP32 keeps 16 through N=3,840 on native Metal, extending to N=4,096 when K≥6,144.
+    On MoltenVK, BF16→FP32 keeps 16 rows through N=3,200, 15 through N=3,664, and 14 through N=3,776.
+    At K≥7,168 the 14-row rule extends to N=4,096.
     These changes use the existing fixed SKINNY reduction, which can round differently from TILED within the same bound.
     Batch two extends to N=1,600 below K=5,632. At larger K it extends to 1,856, or 2,048 for BF16→FP32 on Metal.
     Batch four has separate measured intervals above N=1,024:
