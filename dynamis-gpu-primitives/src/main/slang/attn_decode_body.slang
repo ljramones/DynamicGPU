@@ -52,9 +52,21 @@ groupshared float rowM[RMAX];    // running max and sum of each row over the ran
 groupshared float rowL[RMAX];
 groupshared float rowA[RMAX];    // this chunk's rescale of the row: exp(old max - new max)
 
+#ifdef SPECIALIZE_FULL_256
+// Both instantiations share the FP32 arithmetic. Only a complete, unmasked workgroup
+// can use fixed bounds; the tail keeps the same guards as conventional decode.
+#define CHUNK_KEYS(n) (fullPartition ? 256u : (n))
+#define KEY_VALID(x) (fullPartition || (x))
+#define KEY_OUTSIDE(x) (!fullPartition && (x))
+void decodePartition<let fullPartition : bool>(uint3 group, uint3 local)
+#else
+#define CHUNK_KEYS(n) (n)
+#define KEY_VALID(x) (x)
+#define KEY_OUTSIDE(x) (x)
 [shader("compute")]
 [numthreads(128, 1, 1)]
 void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+#endif
 {
     uint t = local.x, kvHead = group.y, split = group.z, seq = group.x;
     uint hpk = p.heads / p.kvHeads, rows = min(hpk * p.queries, ROW_TIER);   // at most RMAX
@@ -112,7 +124,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     [ForceUnroll] for (uint r = 0; r < RMAX; r++) { lo[r] = 0.0f; hi[r] = 0.0f; }
     for (uint c0 = kStart; c0 < kEnd; c0 += chunk)
     {
-        uint n = min(chunk, kEnd - c0);   // this chunk's keys (the range's are counted outside)
+        uint n = CHUNK_KEYS(min(chunk, kEnd - c0));   // this chunk's keys (the range's are counted outside)
         // the scores
         for (uint j = t; j < n; j += THREADS)
         {
@@ -144,7 +156,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             {
                 if (r >= rows) break;
                 bool visible = USE_LENGTHS != 0 ? key < limit[r] : (p.causal == 0 || key <= r % p.queries + offset);
-                ss[r * sk + j] = visible ? s[r] * p.scale : dg_negative_infinity();
+                ss[r * sk + j] = KEY_VALID(visible) ? s[r] * p.scale : dg_negative_infinity();
             }
         }
         GroupMemoryBarrierWithGroupSync();
@@ -212,12 +224,12 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             for (uint j0 = part; j0 < n; j0 += VB * TPP)
             {
                 uint vw[VB];
-                [ForceUnroll] for (uint u = 0; u < VB; u++) { uint j = j0 + u * TPP; vw[u] = j < n ? v[ATTN_KV_WORD(p, table, pageBase, kvHead, c0 + j, pair, d2)] : 0u; }
+                [ForceUnroll] for (uint u = 0; u < VB; u++) { uint j = j0 + u * TPP; vw[u] = KEY_VALID(j < n) ? v[ATTN_KV_WORD(p, table, pageBase, kvHead, c0 + j, pair, d2)] : 0u; }
                 [ForceUnroll]
                 for (uint u = 0; u < VB; u++)
                 {
                     uint j = j0 + u * TPP;
-                    if (j >= n) break;
+                    if (KEY_OUTSIDE(j >= n)) break;
                     float vlo = attnLo(vw[u]), vhi = attnHi(vw[u]);
                     [ForceUnroll]
                     for (uint r = 0; r < RMAX; r++)
@@ -266,3 +278,17 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 #endif
     }
 }
+
+#ifdef SPECIALIZE_FULL_256
+[shader("compute")]
+[numthreads(128, 1, 1)]
+void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+{
+    // The pipeline is restricted to one causal query, no lengths, four rows per KV
+    // head, and 256 keys per partition. Every key in a full range is visible.
+    if (group.z < p.keys / 256u)
+        decodePartition<true>(group, local);
+    else
+        decodePartition<false>(group, local);
+}
+#endif

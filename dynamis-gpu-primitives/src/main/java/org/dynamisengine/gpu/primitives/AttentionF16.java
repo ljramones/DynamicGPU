@@ -107,6 +107,7 @@ public final class AttentionF16 implements AutoCloseable {
     }
 
     private final GpuDevice device;
+    private final boolean longMetalDecode;
     private final GemmF16 scores;
     private final Softmax softmax;
     private final GemmF16 values;
@@ -119,6 +120,11 @@ public final class AttentionF16 implements AutoCloseable {
 
     private AttentionF16(GpuDevice device, GemmF16 scores, Softmax softmax, GemmF16 values) {
         this.device = device; this.scores = scores; this.softmax = softmax; this.values = values;
+        var caps = device.capabilities();
+        longMetalDecode = device.adapter().backend() == Backend.METAL && "Apple M4 Max".equals(device.adapter().name())
+                && device.adapter().coreCount() == 40 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
+                && caps.maxGroupThreads() >= 128 && caps.maxGroupSize().x() >= 128
+                && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC);
     }
 
     /** Compiles the steps with the fastest GEMM the device has, writing O in {@code output}. Needs {@code FP16}. */
@@ -436,6 +442,30 @@ public final class AttentionF16 implements AutoCloseable {
         }
     }
 
+    private boolean longPagedDecode(Shape s, int pageSize, GpuBuffer lengths) {
+        return longMetalDecode && subgroups && pageSize == 64 && lengths == null && output() == Precision.FP16
+                && s.queries() == 1 && s.heads() == 32 && s.kvHeads() == 8 && s.headDim() == 128 && s.causal()
+                && s.scale() == (float) (1.0 / Math.sqrt(128.0))
+                && s.keys() >= 32769 && s.keys() <= 32896
+                && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible();
+    }
+
+    private GpuComputePipeline fullPartition;
+    private boolean fullPartitionUnsupported;
+
+    private GpuComputePipeline fullPartitionPipeline() {
+        if (fullPartition == null && !fullPartitionUnsupported) {
+            try {
+                fullPartition = device.pipeline(GemmF16.KERNELS.pipeline("attn_decode_wave_128_full256", DECODE_ACCESSES,
+                        Set.of(GpuCapabilities.FP32), Set.of(GpuCapabilities.SUBGROUP_ARITHMETIC), Map.of("ROW_TIER", 4, "USE_LENGTHS", 0)));
+            } catch (ComputeException e) {
+                if (e.code() != ComputeException.Code.UNSUPPORTED) throw e;
+                fullPartitionUnsupported = true;
+            }
+        }
+        return fullPartition;
+    }
+
     private static void checkLengths(GpuBuffer lengths, int lengthGroup, long heads) {
         if (lengthGroup < 1) throw new IllegalArgumentException("lengthGroup must be positive: " + lengthGroup);
         if (lengths != null) Checks.range(lengths, 0, Math.ceilDiv(heads, (long) lengthGroup), 4, "lengths");
@@ -459,6 +489,8 @@ public final class AttentionF16 implements AutoCloseable {
         var layout = ParameterLayout.of(GemmF16.KERNELS, "attn_flash_" + variant + (output() == Precision.FP32 ? "_f32" : ""));
         boolean decode = lse == null && decodes(s);   // the log-sum-exp comes from the flash kernels
         boolean direct = decode && shortDecode(s) && shortDecodePipeline(layout.bytes()) != null;
+        boolean longDecode = decode && longPagedDecode(s, pageSize, lengths);
+        var full = longDecode ? fullPartitionPipeline() : null;
         int[] sp = direct ? new int[]{1, s.keys()} : split(s, decode);
         int splits = sp[0], rowBlocks = Math.ceilDiv(s.heads() / s.kvHeads() * s.queries(), BR);
         long rows = (long) s.heads() * s.queries();
@@ -474,9 +506,12 @@ public final class AttentionF16 implements AutoCloseable {
         try (var partial = partials(splits, rows, s.headDim());
              var noLse = lse == null ? scratch(16, "attention-no-lse") : null) {
             var lseBinding = lse != null ? lse : noLse;
-            if (decode)
-                encoder.dispatch(decodePipeline(variant, s.heads() / s.kvHeads() * s.queries(), lengths != null), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params, new Dimensions(1, s.kvHeads(), splits), "attention.decode");
-            else if (matrixPath(s.headDim()))
+            if (decode) {
+                var pipeline = full != null ? full : decodePipeline(variant, s.heads() / s.kvHeads() * s.queries(), lengths != null);
+                String label = full != null ? "attention.decode.exact256" : "attention.decode";
+                encoder.dispatch(pipeline, Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params,
+                        new Dimensions(1, s.kvHeads(), splits), label);
+            } else if (matrixPath(s.headDim()))
                 encoder.dispatch(set.get(2), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params,
                         new Dimensions(Math.ceilDiv(s.heads() / s.kvHeads() * s.queries(), MATRIX_ROWS), s.kvHeads(), splits), "attention.flash.simdgroup");
             else
@@ -750,6 +785,7 @@ public final class AttentionF16 implements AutoCloseable {
             resources.addAll(backwardPipelines.values());
             resources.addAll(matrixBackwardQ.values());
             resources.addAll(matrixBackwardKV.values());
+            resources.add(fullPartition);
             resources.add(shortDecode);
             PipelineSet.closeAll(resources.toArray(new AutoCloseable[0]));
         } finally {

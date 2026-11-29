@@ -657,6 +657,7 @@ in the sequence, and with the causal mask key blocks that no query of a group se
     KV head in chunks of the scores it keeps (`1024 / rows` keys), rescaling its running max, sum and accumulators
     between chunks (1.11.1). Unbatched decode sizes its ranges to one chunk each. Pipelines specialize the maximum row count to 1, 4 or 8. The compiler can then
     eliminate dot products and accumulators for unused rows. The order within each active row is preserved.
+  - **Experimental long-context decode on the 40-core M4 Max.** In the exact 256-key experiment a full, unmasked partition specializes its key bounds and visibility. Its tail uses the original arithmetic and range checks; page-list addressing and the FP32 reduction order are preserved. The experiment is restricted to causal, single-query FP16-output decode at head dimension 128, eight KV heads and 32 query heads, the usual inverse-square-root scale, 64-token paged storage, and 32,769–32,896 visible keys. Reproducible mode and explicit key-length masks retain the ordinary route.
   - **Short decode, Metal** (head dimension 128, up to 512 keys and 8 rows per KV head). One 512-thread group per
     output row computes Q·K, the softmax, and P·V, then writes O directly. K and V can be paged. This needs
     32-lane SIMD-groups and room for 512 threads in the compiled pipeline. Other configurations use Slang decode.
