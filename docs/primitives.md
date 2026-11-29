@@ -354,6 +354,8 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     six-slot dispatch layout for recordings whose callers update bindings, parameters or groups during replay.
     - For a dense (M, N, K) of (1, 4096, 14336) with Q4_K or Q6_K weights and a residual-only epilogue,
       each SIMD group computes one FFN down output in SKINNY order, adds the residual in FP32 and rounds once to FP16.
+    - For (1, 1024, 4096) and an empty epilogue, the fixed path uses 64-thread groups with scalar packed loads for
+      Q4_K and vector packed loads for Q6_K. Both kernels use the original K/V weight buffer.
     - These kernels require native Metal, FP16 input/output, dense transposed weights, alpha 1 and beta 0.
       The vector inputs require 16-byte alignment. Output and the down residual require FP16 alignment. The Metal
       adapter reads its core count from its device-specific registry entry during discovery. Unknown counts and
