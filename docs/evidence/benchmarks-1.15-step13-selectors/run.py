@@ -28,7 +28,7 @@ def utc():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("phase", choices=["discovery", "stockholdout", "holdout", "recheck", "regression"])
+    p.add_argument("phase", choices=["discovery", "stockholdout", "holdout", "recheck", "regression", "extra", "reserve", "stockreserve", "reextra"])
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--backend", choices=["metal","vulkan"], action="append")
     args = p.parse_args()
@@ -39,6 +39,8 @@ def main():
     subprocess.run(["shasum","-a","256","-c","SHA256SUMS"],cwd=HERE,check=True)
     dataset = "discovery" if args.phase == "recheck" else args.phase
     if args.phase == "stockholdout": dataset = "holdout"
+    if args.phase == "stockreserve": dataset = "reserve"
+    if args.phase == "reextra": dataset = "extra"
     for backend in (args.backend or ["metal","vulkan"]):
         for case, mode in [("dense","sealed"),("q6k","qboundary")]:
             name = f"{backend}-{case}"
