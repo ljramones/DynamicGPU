@@ -1,0 +1,30 @@
+{
+  "profile": "metal",
+  "revision": "d64e37da8b60d54eb88f3de5745cc75113bbfde2",
+  "cmd": [
+    "mvn",
+    "-o",
+    "-B",
+    "-Dmaven.repo.local=/private/tmp/step17-static/m2-kv",
+    "-Pmetal-native,metal-hardware",
+    "test"
+  ],
+  "start": "2026-11-29T19:32:24.992050+00:00",
+  "end": "2026-11-29T19:34:31.889841+00:00",
+  "exit_code": 0,
+  "passed": true,
+  "reported": {
+    "tests": 591,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 169
+  },
+  "classes": 107,
+  "specific_test": {
+    "packedDownMatchesFixedOrderWithResidual": true,
+    "ordinaryAutoRecordingCanRebindQ6WeightsAndUpdateParametersGroupsAndFences": true,
+    "fixedProjectionRecordingValidatesRangesAndIgnoresOversizedGroupCoordinates": true,
+    "packedKvMatchesCpuAndHonoursForcedAndReproducibleRouting": true
+  },
+  "log_sha256": "742da65f1749439d225a93837f653ae933e1f5ee38a057183edb07e98473b4ff"
+}

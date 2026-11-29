@@ -17,6 +17,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
   measurements.
 - For real-checkpoint inference on the M4 Max, start with the fusion, selector and prefill accuracy decisions in
   [the Step 12 hardware report](docs/benchmarks-1.15-step12.md).
+- For qualified M4 Max GGUF decode routes, replay compatibility and the 4K attention experiment, see [Step 17](docs/benchmarks-1.15-step17.md).
 - **Releases:** `docs/releases/<version>.md` has the notes for each release.
 
 ## Modules
