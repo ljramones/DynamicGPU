@@ -17,6 +17,20 @@ class QuantizedMatrixTest {
         return f;
     }
 
+    @Test void packedDownResourcesMatchTheEncoderAndWeightLayout() {
+        var library = GemmF16.KERNELS;
+        assertEquals(java.util.List.of("activations", "packedVectors", "residual", "output"), library.buffers("gemm_q4k_down"));
+        assertEquals(java.util.List.of("activations", "packedVectors", "weights", "residual", "output"), library.buffers("gemm_q6k_down"));
+        for (var format : java.util.List.of(Format.Q4K, Format.Q6K)) {
+            String name = format == Format.Q4K ? "gemm_q4k_down" : "gemm_q6k_down";
+            assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(64, 1, 1), library.localSize(name));
+            assertEquals(0, library.parameterBytes(name));
+            var w = new QuantizedMatrix(format, 256, 4096, 14336);
+            assertEquals((long) w.rows() * w.cols() / 2, w.highOffset());
+            assertEquals(w.highOffset() + (format == Format.Q6K ? (long) w.rows() * w.cols() / 4 : 0), w.parameterOffset());
+        }
+    }
+
     @Test void fusedQ4kUpGateLayoutMatchesTheEncoder() {
         var weights = QuantizedGemm.FUSED_FFN_WEIGHTS;
         assertEquals(QuantizedMatrix.Format.Q4K, weights.format());

@@ -303,8 +303,8 @@ abstract class QuantizedConformance {
             try (var input = buffer(2L * a.length); var uw = buffer(w.bytes()); var gw = buffer(w.bytes());
                  var up = buffer(2L * w.rows()); var separate = buffer(2L * w.rows()); var fused = buffer(2L * w.rows())) {
                 encoder.upload(input, halfBytes(a));
-                encoder.upload(uw, repeatQ4kRows(w, patterns, compact[0]));
-                encoder.upload(gw, repeatQ4kRows(w, patterns, compact[1]));
+                encoder.upload(uw, repeatKRows(w, patterns, compact[0]));
+                encoder.upload(gw, repeatKRows(w, patterns, compact[1]));
                 gemm.encode(encoder, input, w, uw, up, shape);
                 gemm.encode(encoder, input, w, gw, separate, shape, GemmF16.Epilogue.swiGlu(), null, up, null);
                 gemm.encodeFusedQ4kUpGate(encoder, input, w, uw, w, gw, fused);
@@ -319,14 +319,16 @@ abstract class QuantizedConformance {
         }
     }
 
-    private static byte[] repeatQ4kRows(QuantizedMatrix full, QuantizedMatrix patterns, byte[] packed) {
+    /** Repeat equal-size row patterns separately in each contiguous section of a packed K-format matrix. */
+    static byte[] repeatKRows(QuantizedMatrix full, QuantizedMatrix patterns, byte[] packed) {
         byte[] all = new byte[Math.toIntExact(full.bytes())];
-        int codes = Math.toIntExact(patterns.parameterOffset());
-        int parameters = packed.length - codes;
-        int fullParameterOffset = Math.toIntExact(full.parameterOffset());
-        for (int i = 0; i < full.rows() / patterns.rows(); i++) {
-            System.arraycopy(packed, 0, all, i * codes, codes);
-            System.arraycopy(packed, codes, all, fullParameterOffset + i * parameters, parameters);
+        int count = full.rows() / patterns.rows();
+        int[] offsets = {0, Math.toIntExact(patterns.highOffset()), Math.toIntExact(patterns.parameterOffset()), packed.length};
+        int[] destinations = {0, Math.toIntExact(full.highOffset()), Math.toIntExact(full.parameterOffset())};
+        for (int section = 0; section < destinations.length; section++) {
+            int bytes = offsets[section + 1] - offsets[section];
+            for (int i = 0; i < count; i++)
+                System.arraycopy(packed, offsets[section], all, destinations[section] + i * bytes, bytes);
         }
         return all;
     }

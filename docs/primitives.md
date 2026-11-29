@@ -348,6 +348,13 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
   epilogues are `GemmF16`'s.
 - **Algorithms.** `SKINNY` supports up to 16 activation rows. `TILED` supports all row counts.
   Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
+  - **Single-token FFN down on the 40-core Apple M4 Max.** Native Metal AUTO specializes SKINNY for a dense
+    (M, N, K) of (1, 4096, 14336), Q4_K or Q6_K weights, FP16 input and output, alpha 1, beta 0 and a residual-only
+    epilogue. Each SIMD group computes one output in the ordinary SKINNY order, adds the FP16 residual in FP32,
+    then rounds once to FP16. The input and packed weights need 16-byte alignment, and output and residual need
+    2-byte alignment. The dispatch uses the original packed buffers. The adapter's GPU core count comes from
+    its Metal registry entry during discovery. Unknown counts and other configurations follow the ordinary selector.
+    Forced algorithms retain their original pipelines, and reproducible AUTO selects TILED.
   - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
     13 rows above that. On the Apple M4 Max, `algorithm(shape, weights)` also considers the input, output, batch,
     K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.

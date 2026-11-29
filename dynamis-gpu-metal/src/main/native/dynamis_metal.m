@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
+#import <IOKit/IOKitLib.h>
 #include "dynamis_metal.h"
 #include <stdio.h>
 #include <string.h>
@@ -36,6 +37,21 @@ DGDevice *dg_device_open(int index) { START
     if (!d->queue) { error(@"newCommandQueue failed"); [d->device release]; free(d); return NULL; } return d;
 END(NULL) }
 const char *dg_device_name(DGDevice *d) { START snprintf(deviceName, sizeof(deviceName), "%s", d->device.name.UTF8String); return deviceName; END(NULL) }
+int dg_device_core_count(DGDevice *d) { START
+    CFMutableDictionaryRef match = IORegistryEntryIDMatching(d->device.registryID);
+    if (!match) return 0;
+    io_service_t service = IOServiceGetMatchingService(kIOMainPortDefault, match);
+    if (!service) return 0;
+    CFTypeRef value = IORegistryEntryCreateCFProperty(service, CFSTR("gpu-core-count"), kCFAllocatorDefault, 0);
+    IOObjectRelease(service);
+    if (!value) return 0;
+    int cores = 0;
+    if (CFGetTypeID(value) == CFNumberGetTypeID()) {
+        if (!CFNumberGetValue((CFNumberRef)value, kCFNumberIntType, &cores)) cores = 0;
+    }
+    CFRelease(value);
+    return cores > 0 ? cores : 0;
+END(0) }
 int dg_device_caps(DGDevice *d, uint64_t *out) { START
     MTLSize t = d->device.maxThreadsPerThreadgroup; out[0] = d->device.maxBufferLength; out[1] = t.width; out[2] = t.height; out[3] = t.depth; return 0;
 END(-1) }

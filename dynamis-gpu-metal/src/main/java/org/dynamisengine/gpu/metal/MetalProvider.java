@@ -25,7 +25,7 @@ public final class MetalProvider implements GpuProvider {
                         size, size.x(), new Dimensions(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE), tiers.dataTypes(),
                         tiers.shaderFeatures(), true, tiers.minSubgroupSize(), tiers.maxSubgroupSize(),
                         n.number("dg_device_group_memory", device));
-                result.add(new Adapter(i, name, caps));
+                result.add(new Adapter(i, name, n.coreCount(device), caps));
             } finally { n.release("dg_device_release", device); }
         }
         return List.copyOf(result);
@@ -54,7 +54,7 @@ public final class MetalProvider implements GpuProvider {
             return new Tiers(types, features, min, max);
         }
     }
-    private record Adapter(int index, String name, GpuCapabilities capabilities) implements GpuAdapter {
+    private record Adapter(int index, String name, int coreCount, GpuCapabilities capabilities) implements GpuAdapter {
         @Override public Backend backend() { return Backend.METAL; }
         @Override public String id() { return "metal:" + index + ":" + name; }
         @Override public GpuDevice open() { return new ComputeDevice(this, new MetalDriver(index)); }

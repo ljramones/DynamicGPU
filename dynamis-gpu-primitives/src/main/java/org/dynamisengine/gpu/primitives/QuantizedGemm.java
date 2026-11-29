@@ -51,6 +51,11 @@ public final class QuantizedGemm implements AutoCloseable {
     static final String FUSED_FFN_KERNEL = "gemm_q4k_fused_up_gate";
     static final QuantizedMatrix FUSED_FFN_WEIGHTS = new QuantizedMatrix(QuantizedMatrix.Format.Q4K, 256, 14336, 4096);
     private static final Dimensions FUSED_FFN_GROUPS = new Dimensions(FUSED_FFN_WEIGHTS.rows() / 8, 1, 1);
+    private static final Shape DOWN_SHAPE = Shape.ofTransposedB(1, 4096, 14336, 1, 0);
+    private static final Epilogue DOWN_EPILOGUE = Epilogue.NONE.withResidual();
+    private static final Dimensions DOWN_GROUPS = new Dimensions(DOWN_SHAPE.n() / 2, 1, 1);
+    private static final List<Access> Q4K_DOWN_ACCESSES = List.of(Access.READ, Access.READ, Access.READ, Access.WRITE);
+    private static final List<Access> Q6K_DOWN_ACCESSES = List.of(Access.READ, Access.READ, Access.READ, Access.READ, Access.WRITE);
     private static final byte[] NO_PARAMETERS = new byte[0];
 
     private final GpuDevice device;
@@ -60,6 +65,7 @@ public final class QuantizedGemm implements AutoCloseable {
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
     private final boolean m4Max;
+    private final boolean packedDown;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -68,6 +74,13 @@ public final class QuantizedGemm implements AutoCloseable {
     private QuantizedGemm(GpuDevice device, List<Algorithm> algorithms, boolean dispatch, Input input, Precision output) {
         this.device = device; this.algorithms = algorithms; this.dispatch = dispatch; this.input = input; this.output = output;
         this.m4Max = "Apple M4 Max".equals(device.adapter().name());
+        var caps = device.capabilities();
+        this.packedDown = dispatch && m4Max && device.adapter().backend() == Backend.METAL && device.adapter().coreCount() == 40
+                && input == Input.FP16 && output == Precision.FP16
+                && caps.minSubgroupSize() == LANES && caps.maxSubgroupSize() == LANES
+                && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_SHUFFLE)
+                && caps.maxGroupThreads() >= 64 && caps.maxGroupSize().x() >= 64
+                && caps.maxGroupCount().x() >= DOWN_GROUPS.x() && caps.maxBufferBindings() >= Q6K_DOWN_ACCESSES.size();
         this.layout = ParameterLayout.of(GemmF16.KERNELS, kernel(Algorithm.SKINNY, Input.FP16, Precision.FP32));
     }
 
@@ -219,6 +232,10 @@ public final class QuantizedGemm implements AutoCloseable {
         bias = operand(bias, epilogue.bias() != Epilogue.Bias.NONE, epilogue.bias() == Epilogue.Bias.ROW ? s.m() : s.n(), "bias");
         gate = operand(gate, epilogue.gated(), s.cElements(), "gate");
         residual = operand(residual, epilogue.residual(), s.cElements(), "residual");
+        if (packedDown && run == Algorithm.SKINNY && DOWN_SHAPE.equals(s) && DOWN_EPILOGUE.equals(epilogue)
+                && (w.format() == QuantizedMatrix.Format.Q4K || w.format() == QuantizedMatrix.Format.Q6K)
+                && a.offset() % 16 == 0 && packed.offset() % 16 == 0 && c.offset() % 2 == 0 && residual.offset() % 2 == 0)
+            return encodePackedDown(encoder, a, packed, residual, c, w.format());
         byte[] params = layout.block().u32("m", s.m()).u32("n", s.n()).u32("k", s.k()).u32("lda", s.lda()).u32("ldb", s.k())
                 .u32("ldc", s.ldc()).f32("alpha", s.alpha()).f32("beta", s.beta()).bool("transB", true).u32("strideA", s.strideA())
                 .u32("strideB", 0).u32("strideC", s.strideC()).bool("transA", false).u32("bias", epilogue.bias().ordinal())
@@ -228,6 +245,17 @@ public final class QuantizedGemm implements AutoCloseable {
                 : new Dimensions(Math.ceilDiv(s.n(), TILE), Math.ceilDiv(s.m(), TILE), s.batch());
         return encoder.dispatch(pipeline(run, w, s.m()), Map.of(0, a, 1, packed, 2, c, 3, bias, 4, gate, 5, residual), params, groups,
                 run == Algorithm.SKINNY ? "qgemm.skinny" : "qgemm.tiled");
+    }
+
+    /** One SIMD group per output. Q6_K reads its high bits and scales through a second view of the same weights. */
+    private GpuCommandEncoder encodePackedDown(GpuCommandEncoder encoder, GpuBuffer a, GpuBuffer weights, GpuBuffer residual,
+            GpuBuffer c, QuantizedMatrix.Format format) {
+        boolean q6 = format == QuantizedMatrix.Format.Q6K;
+        String kernel = q6 ? "gemm_q6k_down" : "gemm_q4k_down";
+        var pipeline = pipelines.computeIfAbsent(kernel, name -> device.pipeline(GemmF16.KERNELS.pipeline(name,
+                q6 ? Q6K_DOWN_ACCESSES : Q4K_DOWN_ACCESSES, types(input, output), Set.of(GpuCapabilities.SUBGROUP_SHUFFLE))));
+        var bindings = q6 ? Map.of(0, a, 1, weights, 2, weights, 3, residual, 4, c) : Map.of(0, a, 1, weights, 2, residual, 3, c);
+        return encoder.dispatch(pipeline, bindings, NO_PARAMETERS, DOWN_GROUPS, q6 ? "qgemm.skinny.q6k.down" : "qgemm.skinny.q4k.down");
     }
 
     /**

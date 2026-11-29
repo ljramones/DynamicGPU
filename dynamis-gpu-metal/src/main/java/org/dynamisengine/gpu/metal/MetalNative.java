@@ -53,6 +53,10 @@ final class MetalNative {
             return handle.invokeWithArguments(args);
         } catch (Throwable e) { throw new ComputeException(ComputeException.Code.NATIVE_ERROR, "Metal ABI call " + name + " failed: " + e, e); }
     }
+    /** Earlier ABI 6 bridges omit the optional adapter core-count query. */
+    int coreCount(MemorySegment device) {
+        return symbols.find("dg_device_core_count").isPresent() ? integer("dg_device_core_count", device) : 0;
+    }
     int integer(String name, Object... args) { return (int) call(name, JAVA_INT, args); }
     long number(String name, Object... args) { return (long) call(name, JAVA_LONG, args); }
     double real(String name, Object... args) { return (double) call(name, JAVA_DOUBLE, args); }
