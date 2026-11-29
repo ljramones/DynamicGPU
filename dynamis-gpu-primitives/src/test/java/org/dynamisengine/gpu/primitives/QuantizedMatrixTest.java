@@ -45,6 +45,21 @@ class QuantizedMatrixTest {
         }
     }
 
+    @Test void m4MaxQ6kBatchOneSeparatesPartialKAndBfloatInputs() {
+        var aligned = GemmF16.Shape.ofTransposedB(16, 3239, 6144, 1, 0);
+        var partial = GemmF16.Shape.ofTransposedB(16, 3393, 6400, 1, 0);
+        var wide = GemmF16.Shape.ofTransposedB(16, 3713, 7680, 1, 0);
+        for (var api : Backend.values()) {
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, api, aligned));
+            assertEquals(15, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, api, partial));
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, api, partial));
+            assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, api, wide));
+            assertEquals(api == Backend.METAL ? 16 : 14,
+                    QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, api, wide));
+            assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP32, api, aligned));
+        }
+    }
+
     @Test void layout() {
         var q8 = new QuantizedMatrix(Format.Q8, 32, 3, 64);
         assertEquals(64, q8.rowCodeBytes()); assertEquals(192, q8.codeBytes()); assertEquals(192, q8.parameterOffset());

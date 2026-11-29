@@ -18,7 +18,7 @@ import java.util.Set;
  * 1.8.0). It is the dense layer of a neural network ({@code x W^T} with transposed B), with a batch the per-head
  * products of attention, and with transposed A the weight gradient ({@code dY^T X}).
  * <p>
- * On Apple M4 Max, AUTO can choose SKINNY for two independent short products with transposed B where it previously
+ * On Apple M4 Max, AUTO can choose SKINNY for packed batches of short products and certain five-row MoltenVK products where it previously
  * chose SMALL. SKINNY uses its fixed tree reduction, which can change the low bits within the existing accuracy
  * bound. Force the algorithm to pin its summation order. Reproducible mode selects TILED.
  * <p>
@@ -357,7 +357,9 @@ public final class GemmF16 implements AutoCloseable {
         }
         static double skinny(Shape s) { return skinny(s, false); }
 
-        static double skinny(Shape s, boolean profileBatch) {
+        static double skinny(Shape s, boolean profileBatch) { return skinny(s, profileBatch, null); }
+
+        static double skinny(Shape s, boolean profileBatch, Backend fp16ToFp32Backend) {
             double groups = (double) Math.ceilDiv(s.n(), s.transposeB() ? SKINNY_COLUMNS_T : SKINNY_COLUMNS_N) * s.batch();
             if (s.transposeB()) {
                 // 1.15 step 6: for one product the latency rule holds up to 256 groups, where the stream estimate
@@ -365,8 +367,10 @@ public final class GemmF16 implements AutoCloseable {
                 // term put it at 4.5 times that)
                 // On M4 Max, the same latency estimate also fits packed, independent matrices in short batches.
                 // Below 1024 in k, SMALL can still win. Broadcast and strided batches use the general model.
-                boolean shortBatch = profileBatch && s.batch() == 2 && !s.transposeA()
-                        && s.n() >= 384 && s.n() <= 1024 && s.k() >= 1024 && s.k() <= 4608 && (s.k() & 7) == 0
+                boolean two = profileBatch && s.batch() == 2 && s.n() >= 384 && s.n() <= 1024 && s.k() >= 1024;
+                boolean four = fp16ToFp32Backend != null && s.batch() == 4 && s.m() >= 13 && s.m() <= 16
+                        && s.n() >= 448 && s.n() <= 576 && s.k() >= 2560;
+                boolean shortBatch = (two || four) && !s.transposeA() && s.k() <= 4608 && (s.k() & 7) == 0
                         && s.lda() == s.k() && s.ldb() == s.k() && s.ldc() == s.n()
                         && s.strideB() == (long) s.n() * s.k() && s.strideA() == (long) s.m() * s.k()
                         && s.strideC() == (long) s.m() * s.n();
@@ -380,7 +384,12 @@ public final class GemmF16 implements AutoCloseable {
                 }
                 return s.bBytes() / (4e5 * fill(groups, 256)) * (1 + 0.17 * (s.m() - 1));   // as before 1.15.0
             }
-            return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + 0.40 * (s.m() - 1));   // 0.45 until 1.15.0
+            // The ordinary-B slope differs between Metal and MoltenVK for five rows around a 4K projection.
+            boolean fiveRows = fp16ToFp32Backend == Backend.VULKAN && s.m() == 5 && s.batch() == 1 && !s.transposeA()
+                    && s.n() >= 3840 && s.n() <= 4736 && (s.n() >= 4096 || s.n() >= s.k())
+                    && s.k() >= 3072 && s.k() <= 4864 && (s.n() & 7) == 0 && (s.k() & 7) == 0
+                    && s.lda() == s.k() && s.ldb() == s.n() && s.ldc() == s.n();
+            return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + (fiveRows ? 0.30 : 0.40) * (s.m() - 1));
         }
         /**
          * Whether the registry offers SKINNY for {@code s}: m up to 16, A not transposed, and k at least 256. With a
@@ -416,17 +425,19 @@ public final class GemmF16 implements AutoCloseable {
     }
 
     /** The algorithms by shape for FP16 inputs, with estimated times ({@link Costs}); 1.7.0, costs 1.8.0. */
-    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(true);
-    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(false);
+    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(true, true);
+    private static final ShapeRegistry<Shape, Algorithm> SHORT_BATCH_REGISTRY = registry(true, false);
+    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(false, false);
 
-    private static ShapeRegistry<Shape, Algorithm> registry(boolean profileBatch) {
+    private static ShapeRegistry<Shape, Algorithm> registry(boolean profileBatch, boolean fp16ToFp32) {
         return ShapeRegistry.<Shape, Algorithm>builder()
                 .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
                         (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
                 .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
                         (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
                 .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
-                        (d, s) -> Costs.skinny(s, profileBatch && "Apple M4 Max".equals(d.adapter().name())),
+                        (d, s) -> "Apple M4 Max".equals(d.adapter().name())
+                                ? Costs.skinny(s, profileBatch, fp16ToFp32 ? d.adapter().backend() : null) : Costs.skinny(s),
                         (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
                 .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
                         (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
@@ -455,7 +466,8 @@ public final class GemmF16 implements AutoCloseable {
             Algorithm algorithm, boolean dispatch, Input input, Precision output) {
         this.device = device; this.pipelines = pipelines; this.skinnyVector = skinnyVector;
         this.algorithm = algorithm; this.dispatch = dispatch; this.input = input; this.output = output;
-        this.registry = input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32) ? REGISTRY : BASE_REGISTRY;
+        this.registry = input == Input.FP16 && output == Precision.FP32 ? REGISTRY
+                : input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32) ? SHORT_BATCH_REGISTRY : BASE_REGISTRY;
         this.layout = ParameterLayout.of(KERNELS, kernel(output));   // every algorithm shares the block
     }
 

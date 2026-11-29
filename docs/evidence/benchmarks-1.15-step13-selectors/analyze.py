@@ -49,7 +49,7 @@ def analyze(runs,phase,dataset,priors,baseline_runs=None):
             rc=json.loads((dest/'receipt.json').read_text())
             assert rc['exit_code']==0 and rc['status']=='completed'
             cases,raw=records(dest)
-            source={'discovery':'discovery','recheck':'discovery','holdout':'stockholdout','stockholdout':'stockholdout','regression':None}[dataset]
+            source={'discovery':'discovery','recheck':'discovery','holdout':'stockholdout','stockholdout':'stockholdout','regression':None,'extra':'extra','reextra':'extra','stockreserve':'stockreserve','reserve':'stockreserve'}[dataset]
             if source is not None:
                 prior={key(r):r['picked'] for r in read(baseline_runs/source/name/'cases.csv')}
             else:
@@ -78,7 +78,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('runs',type=Path)
     p.add_argument('phase')
-    p.add_argument('dataset',choices=['discovery','holdout','stockholdout','regression','recheck'])
+    p.add_argument('dataset',choices=['discovery','holdout','stockholdout','regression','recheck','extra','reextra','reserve','stockreserve'])
     p.add_argument('out',type=Path)
     p.add_argument('--baseline-runs',type=Path)
     p.add_argument('--prior',type=Path,default=Path(__file__).resolve().parent.parent/'benchmarks-1.15-step12/selectors/results/product-vs-projection.csv')

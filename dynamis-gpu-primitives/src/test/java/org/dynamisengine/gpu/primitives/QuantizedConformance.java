@@ -354,7 +354,9 @@ abstract class QuantizedConformance {
                         assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 1025, 512, 1f, 0f), shortK));
                         int longKWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
                                 ? 2048 : 1856;
-                        int[][] boundaries = {{1, 8192, 3200}, {2, 4096, 1600}, {2, 5632, longKWidth}, {2, 8192, longKWidth}};
+                        int batchOneWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
+                                ? 3840 : 3664;
+                        int[][] boundaries = {{1, 8192, batchOneWidth}, {2, 4096, 1600}, {2, 5632, longKWidth}, {2, 8192, longKWidth}};
                         for (int[] boundary : boundaries) {
                             int batch = boundary[0], k = boundary[1], lastSkinnyWidth = boundary[2];
                             for (int n = lastSkinnyWidth; n <= lastSkinnyWidth + 1; n++) {
