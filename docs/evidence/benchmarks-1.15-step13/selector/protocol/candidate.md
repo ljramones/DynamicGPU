@@ -1,0 +1,5 @@
+# First selector candidate
+
+Freeze before all public stock or new AUTO confirmation timing. Discovery on 7904b91 and the prior Step 12 grid informed these unconditional rules. FP16 dense inputs with FP32 output use the existing SKINNY latency estimate for independent packed four-product batches, M=13–16, N=448–576 and K=2560–4608 divisible by eight. On MoltenVK alone, packed ordinary B with M=5, batch one, N=3840–4736, K=3072–4864, both divisible by eight, and either N≥4096 or N≥K, uses the 0.30 per-row slope. Treat these as separate families per API.
+
+For batch-one Q6_K beyond the previous 3200 columns the FP16→FP16 extension through N=3664 takes up to 16 rows on a full 1024-element K interval and up to 15 otherwise. BF16→FP32 takes up to 16 through N=3840 on native Metal, through N=3664 on MoltenVK, and up to 14 through N=3776 on MoltenVK. Q6_K acceptance families are activation/output pair, backend and row (14, 15, 16). Compare each changed choice using all original gates. The Q6_K format, supported K interval, other batch sizes, explicit selection and reproducibility follow the baseline.

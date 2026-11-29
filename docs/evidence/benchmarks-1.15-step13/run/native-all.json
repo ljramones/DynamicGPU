@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/private/tmp/step12-prefill-head-bin/native",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step12-prefill/step12/prefill/prompts",
+    "/private/tmp/step13-20261128/accuracy/native-all"
+  ],
+  "start": "2026-11-29T04:59:08.711289+00:00",
+  "binary_sha256": "d62f001c36132c34cb12744102d51c8ef00279b482fdcf2b9e7047f4b44ade5c",
+  "model_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "machine": "Apple M4 Max",
+  "model_bytes": 4920738944,
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "power": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=35979363)\t80%; AC attached; not charging present: true",
+  "status": "complete",
+  "end": "2026-11-29T04:59:15.462809+00:00",
+  "exit": 0
+}

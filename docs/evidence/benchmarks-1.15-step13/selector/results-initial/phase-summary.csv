@@ -1,0 +1,13 @@
+phase,backend,kind,n,misses,max_regret,new_changes,qualified
+holdout,metal,dense,29,5,1.870650261545183,13,13
+holdout,metal,q6k,54,0,1.0727896480984693,42,42
+holdout,vulkan,dense,29,1,1.7033477217247721,25,21
+holdout,vulkan,q6k,54,0,1.1003893814425245,42,42
+recheck,metal,dense,37,2,1.2761765269308134,16,16
+recheck,metal,q6k,66,0,1.0218860713320523,52,52
+recheck,vulkan,dense,37,1,1.1654978517745567,31,30
+recheck,vulkan,q6k,66,0,1.0443580279462168,51,51
+regression,metal,dense,21,0,1.1348236618709175,1,1
+regression,metal,q6k,28,0,1.144213531959702,3,3
+regression,vulkan,dense,21,0,1.143175310213172,5,5
+regression,vulkan,q6k,28,0,1.134034444196212,3,3

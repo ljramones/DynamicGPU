@@ -1,0 +1,2 @@
+gemm cost model, with the matrix kernel: 0 misses []
+gemm cost model, without the matrix kernel: 0 misses []

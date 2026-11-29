@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-29T05:00:43.367937+00:00",
+  "nnjava": {
+    "commit": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+    "tree": "6ab313768ede40ea0211d0e3da19f4bd6e7c3808",
+    "branch": "main",
+    "status": ""
+  },
+  "dynamisgpu": {
+    "commit": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "tree": "d13581ef8e382f32db8fafe995143cff4a4af456",
+    "branch": "perf/1.15",
+    "status": "?? docs/evidence/benchmarks-1.15-step5.zip\n?? docs/optimization-review-1.11.md"
+  },
+  "working_module_changes_after_step12": "",
+  "root_modules": [
+    "nnjava-backend-vectrix",
+    "nnjava-backend-vectrix-gpu",
+    "nnjava-benchmarks",
+    "nnjava-bom",
+    "nnjava-core",
+    "nnjava-data",
+    "nnjava-examples",
+    "nnjava-formats",
+    "nnjava-generation",
+    "nnjava-gguf-metal",
+    "nnjava-inference",
+    "nnjava-integration-tests",
+    "nnjava-io",
+    "nnjava-nn",
+    "nnjava-pretrained",
+    "nnjava-tokenizers",
+    "nnjava-training",
+    "nnjava-transformer"
+  ]
+}

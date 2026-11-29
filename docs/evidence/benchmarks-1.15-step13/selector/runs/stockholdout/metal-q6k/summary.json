@@ -1,0 +1,26 @@
+{
+  "mode": "qboundary",
+  "backend": "METAL",
+  "device": "Apple M4 Max",
+  "run": "s13-stockholdout-metal-q6k",
+  "cases": 54,
+  "rounds": 12,
+  "arm_observations": 1944,
+  "largest_reported_bound_ratio": 0.0,
+  "gate": 1.15,
+  "regret": {
+    "over": 37,
+    "max": 2.007626198762351,
+    "p95": 1.9156422257760262
+  },
+  "old_regret": {
+    "over": 39,
+    "max": 2.007431767062431,
+    "p95": 1.9140546070798756
+  },
+  "public_policy": {
+    "AGREES": 4,
+    "MISSED": 46,
+    "INCONCLUSIVE": 4
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "native-packed": {
+    "positions": 15,
+    "passes": 15,
+    "agreements": 14,
+    "worst_kl": 0.00043616563727821855,
+    "failures": []
+  },
+  "native-direct": {
+    "positions": 15,
+    "passes": 15,
+    "agreements": 14,
+    "worst_kl": 0.00045760147214002345,
+    "failures": []
+  },
+  "packed-direct": {
+    "positions": 15,
+    "passes": 15,
+    "agreements": 15,
+    "worst_kl": 7.5181223360143434e-06,
+    "failures": []
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "source": "37fcc920e3e79c0da838c6ee80ea9928b765977a",
+  "stage": "vulkan-dense",
+  "phase": "holdout",
+  "start": "2026-11-29T14:38:02.451387+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-vulkan,dynamis-gpu-primitives",
+    "-am",
+    "-Pvulkan-hardware",
+    "test",
+    "-Dtest=VulkanPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-holdout-vulkan-dense",
+    "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=sealed",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-candidate/docs/evidence/benchmarks-1.15-step13-selectors/holdout-dense.csv"
+  ],
+  "inventory_sha256": "c0ed7046fc894fbee4197f928aa477ca7df76f70c18104be5d84a98e578a4be7",
+  "end": "2026-11-29T14:39:04.936392+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "ad876d68a446e0cb35884d08b6b819bfb492aa1266aa6e862ebd66a43c160fee"
+}

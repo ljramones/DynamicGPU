@@ -1,0 +1,9 @@
+{
+  "model": "sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "head": "7097f299ee526ae27ad5f1da077bc298552922a6b1abde5a81b5327b5f81c2ae",
+  "epsilon": 9.999999747378752e-06,
+  "learned_norm_weight_sha256": "bdb5fbc25a2510e58cb65aafe9fe64313fe2b18db39dbbac419b05432c07a25e",
+  "captured_layer_rows": 1544,
+  "closed_controls": 8,
+  "max_normalizer_rmse": 0.000491153967993158
+}

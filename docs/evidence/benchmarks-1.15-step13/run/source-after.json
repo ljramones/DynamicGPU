@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-29T15:00:44.576316+00:00",
+  "checkouts": {
+    "nnjava": {
+      "branch": "main",
+      "head": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+      "status": ""
+    },
+    "dynamisgpu": {
+      "branch": "perf/1.15",
+      "head": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+      "status": "?? docs/evidence/benchmarks-1.15-step5.zip\n?? docs/optimization-review-1.11.md"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "original_failures": [
+    [
+      "legal",
+      388,
+      0.025062476436030656,
+      "kl_nats"
+    ],
+    [
+      "technical",
+      102,
+      0.010335448372904343,
+      "kl_nats"
+    ],
+    [
+      "legal",
+      388,
+      0.02656053736047248,
+      "kl_nats"
+    ],
+    [
+      "technical",
+      102,
+      0.010594378200264765,
+      "kl_nats"
+    ]
+  ],
+  "run": true,
+  "rule": "Run when either widened route still misses either of the two original failing positions."
+}

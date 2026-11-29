@@ -1,0 +1,5 @@
+phase,backend,kind,n,misses,max_regret,new_changes,qualified
+discovery,metal,dense,37,5,1.9040857493177232,0,0
+discovery,metal,q6k,66,42,2.038129477928148,0,0
+discovery,vulkan,dense,37,14,1.764157251443012,0,0
+discovery,vulkan,q6k,66,39,1.4243519300788439,0,0

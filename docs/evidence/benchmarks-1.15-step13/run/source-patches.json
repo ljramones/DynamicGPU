@@ -1,0 +1,42 @@
+[
+  {
+    "name": "residual",
+    "base": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+    "commit": "3706f90828f0ab255f0be7c79039bb041ed40806",
+    "branch": "experiment/step13-fp32-residual",
+    "patch": "residual.patch",
+    "bytes": 6047,
+    "sha256": "75c864adc1242d29387a959beacc4a455d3d92cc51e0127cd3e22f031aa8ef07",
+    "status": ""
+  },
+  {
+    "name": "accuracy",
+    "base": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+    "commit": "3a46aa19464cf436126ed25b8dfc8fdd0e5c704a",
+    "branch": "perf/step13-prefill-trace",
+    "patch": "accuracy.patch",
+    "bytes": 638098,
+    "sha256": "037ef15ae3c3f141c1082586db07a68c6d143685c1c84bde213f749d360c5c7f",
+    "status": ""
+  },
+  {
+    "name": "context",
+    "base": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+    "commit": "63249c1ecc1c661db2768d463b8fee05447f58be",
+    "branch": "perf/step13-interleaved",
+    "patch": "context.patch",
+    "bytes": 475600,
+    "sha256": "c234aaf135b844d5e3ee28a12365b5b10fdb78b3531e7de364297b636480ef69",
+    "status": ""
+  },
+  {
+    "name": "selector",
+    "base": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "commit": "37fcc920e3e79c0da838c6ee80ea9928b765977a",
+    "branch": "perf/step13-selector-candidate",
+    "patch": "selector.patch",
+    "bytes": 59116,
+    "sha256": "ff722ac5ebcb4ce1392cabfc04f0a74d159150d91600061b04614d4d3edcbc0d",
+    "status": ""
+  }
+]

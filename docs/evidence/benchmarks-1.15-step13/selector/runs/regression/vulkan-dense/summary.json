@@ -1,0 +1,21 @@
+{
+  "mode": "sealed",
+  "backend": "VULKAN",
+  "device": "Apple M4 Max",
+  "run": "s13-regression-vulkan-dense",
+  "cases": 21,
+  "rounds": 12,
+  "arm_observations": 1008,
+  "largest_reported_bound_ratio": 0.0,
+  "gate": 1.15,
+  "regret": {
+    "over": 0,
+    "max": 1.143175310213172,
+    "p95": 1.0691533952999739
+  },
+  "old_regret": {
+    "over": 9,
+    "max": 2.3540127125213166,
+    "p95": 2.18817262628016
+  }
+}

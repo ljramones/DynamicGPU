@@ -1,0 +1,28 @@
+{
+  "source": "5025e5b652033d02999194bffcca15cff6fea4c3",
+  "stage": "metal-dense",
+  "phase": "stockholdout",
+  "start": "2026-11-29T14:28:50.955006+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-pl",
+    "dynamis-gpu-metal,dynamis-gpu-primitives",
+    "-am",
+    "-Pmetal-native,metal-hardware",
+    "test",
+    "-Dtest=MetalPerfProbeTest",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "-Dbench.runId=s13-stockholdout-metal-dense",
+    "-Dperf.probe=true",
+    "-Dperf.rounds=12",
+    "-Dperf.only=sealed",
+    "-Dperf.gridFile=/private/tmp/dynamisgpu-step13-selector-reference/docs/evidence/benchmarks-1.15-step13-selectors/holdout-dense.csv"
+  ],
+  "inventory_sha256": "c0ed7046fc894fbee4197f928aa477ca7df76f70c18104be5d84a98e578a4be7",
+  "end": "2026-11-29T14:30:25.248526+00:00",
+  "exit_code": 0,
+  "status": "completed",
+  "suite_sha256": "2dd3a5fd1ae68175a0bf6bc60253c8ad54bd3eea3ba14a35b144d9aae8b239b4"
+}

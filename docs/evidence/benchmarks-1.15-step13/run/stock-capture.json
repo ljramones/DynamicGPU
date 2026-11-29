@@ -1,0 +1,21 @@
+{
+  "stage": "public-stock-prefill-45",
+  "command": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx10g",
+    "-cp",
+    "/private/tmp/step13-20261128/accuracy/bin-stock:/private/tmp/dynamisgpu-step12-qualified-final/dynamis-gpu-api/target/classes:/private/tmp/dynamisgpu-step12-qualified-final/dynamis-gpu-metal/target/classes:/private/tmp/dynamisgpu-step12-qualified-final/dynamis-gpu-primitives/target/classes:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar",
+    "org.dynamisengine.nn.inference.llama31metal.PublicCapture",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/step13-20261128/accuracy/native-all",
+    "/private/tmp/step13-20261128/accuracy/nn-all",
+    "narrative",
+    "legal",
+    "technical"
+  ],
+  "start": "2026-11-29T05:00:22.462742+00:00",
+  "source": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+  "end": "2026-11-29T05:01:07.148875+00:00",
+  "exit": 0
+}

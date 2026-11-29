@@ -1,0 +1,12 @@
+time,stage,thermal,vm_swap
+2026-11-29T14:26:10.087781+00:00,prewarm,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:26:23.111900+00:00,before-1,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:26:36.165579+00:00,before-2,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:26:48.902779+00:00,before-3,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:27:01.820359+00:00,before-4,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:27:14.894607+00:00,before-5,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:27:27.854645+00:00,before-6,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:27:40.872305+00:00,before-7,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:27:53.905926+00:00,before-8,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:28:06.912345+00:00,ordinary-complete,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2026-11-29T14:28:50.021774+00:00,end,1,total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)

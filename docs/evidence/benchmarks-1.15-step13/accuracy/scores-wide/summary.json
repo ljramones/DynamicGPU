@@ -1,0 +1,55 @@
+{
+  "native-packed": {
+    "positions": 45,
+    "passes": 43,
+    "agreements": 38,
+    "worst_kl": 0.025062476436030656,
+    "failures": [
+      [
+        "legal",
+        388,
+        0.025062476436030656,
+        "kl_nats"
+      ],
+      [
+        "technical",
+        102,
+        0.010335448372904343,
+        "kl_nats"
+      ]
+    ]
+  },
+  "native-direct": {
+    "positions": 45,
+    "passes": 42,
+    "agreements": 38,
+    "worst_kl": 0.02656053736047248,
+    "failures": [
+      [
+        "legal",
+        388,
+        0.02656053736047248,
+        "kl_nats"
+      ],
+      [
+        "legal",
+        499,
+        0.010336950271888634,
+        "kl_nats"
+      ],
+      [
+        "technical",
+        102,
+        0.010594378200264765,
+        "kl_nats"
+      ]
+    ]
+  },
+  "packed-direct": {
+    "positions": 45,
+    "passes": 45,
+    "agreements": 45,
+    "worst_kl": 0.00024732351047435097,
+    "failures": []
+  }
+}

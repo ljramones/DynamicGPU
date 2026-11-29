@@ -1,0 +1,46 @@
+{
+  "B": [
+    "/private/tmp/step13-20261128/context/build/native",
+    "context",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-4096.csv",
+    "/private/tmp/step13-20261128/context/run/llama-4096",
+    "4096"
+  ],
+  "A": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx6g",
+    "-javaagent:/private/tmp/step13-20261128/context/build/agent.jar",
+    "-cp",
+    "/private/tmp/step13-20261128/context/build/probe:/private/tmp/step13-20261128/context/build/nnjava-gguf-metal.jar:/private/tmp/step13-20261128/context/build/gpu-api:/private/tmp/step13-20261128/context/build/gpu-metal:/private/tmp/step13-20261128/context/build/gpu-primitives:/private/tmp/step13-20261128/context/build/vectrix-ml-4.0.0.jar:/private/tmp/step13-20261128/context/build/vectrix-core-4.0.0.jar",
+    "ContextClient",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-4096.csv",
+    "/private/tmp/step13-20261128/context/run/nnjava-4096",
+    "4096",
+    "/private/tmp/step13-20261128/context/build/diagnostic/org/dynamisengine/nn/inference/llama31metal/MetalGraph.class"
+  ],
+  "D": [
+    "/private/tmp/step13-20261128/context/build/native",
+    "context",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-32768.csv",
+    "/private/tmp/step13-20261128/context/run/llama-32768",
+    "32768"
+  ],
+  "C": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx6g",
+    "-javaagent:/private/tmp/step13-20261128/context/build/agent.jar",
+    "-cp",
+    "/private/tmp/step13-20261128/context/build/probe:/private/tmp/step13-20261128/context/build/nnjava-gguf-metal.jar:/private/tmp/step13-20261128/context/build/gpu-api:/private/tmp/step13-20261128/context/build/gpu-metal:/private/tmp/step13-20261128/context/build/gpu-primitives:/private/tmp/step13-20261128/context/build/vectrix-ml-4.0.0.jar:/private/tmp/step13-20261128/context/build/vectrix-core-4.0.0.jar",
+    "ContextClient",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-32768.csv",
+    "/private/tmp/step13-20261128/context/run/nnjava-32768",
+    "32768",
+    "/private/tmp/step13-20261128/context/build/diagnostic/org/dynamisengine/nn/inference/llama31metal/MetalGraph.class"
+  ]
+}

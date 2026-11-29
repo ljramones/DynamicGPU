@@ -1,0 +1,48 @@
+{
+  "cp": "/private/tmp/step13-20261128/context/build/probe:/private/tmp/step13-20261128/context/build/nnjava-gguf-metal.jar:/private/tmp/step13-20261128/context/build/gpu-api:/private/tmp/step13-20261128/context/build/gpu-metal:/private/tmp/step13-20261128/context/build/gpu-primitives:/private/tmp/step13-20261128/context/build/vectrix-ml-4.0.0.jar:/private/tmp/step13-20261128/context/build/vectrix-core-4.0.0.jar",
+  "diagnostic": "/private/tmp/step13-20261128/context/build/diagnostic/org/dynamisengine/nn/inference/llama31metal/MetalGraph.class",
+  "runtime": {
+    "gpu-api": "48a4199533c26f7983ec591293841d861327ee5922e38c0594e5836874ba18c2",
+    "gpu-metal": "776b8fcc5a126ce0d3e9434f8e33527acfc863c162eba3b4f1a005343ec623f0",
+    "gpu-primitives": "22143cd2291cca43e2742135a5fe299efff85e632f6a582b8dc81846f448ddb0",
+    "vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4"
+  },
+  "native_sha256": "f2acf85b0fc95f4eee11a68666a12574459bf2af2cf08ecbc37b15b08da3a7e3",
+  "source_tree": "024eb8219912c883448a25b3031b8e2c87cc0002",
+  "repository_main": "559b2bfa84f354c9bc6b46ad54bad428f11d7e4b",
+  "primitive_revision": "28c8e623b87c52ec95cd45ce33701250a9ac022c",
+  "instrumented_sha256": "32c59228b91b571c4ef1032a55eadd7c108339d39222227a445abfc271c03614",
+  "java": "openjdk 25.0.4 2026-07-21 LTS\nOpenJDK Runtime Environment Temurin-25.0.4+7 (build 25.0.4+7-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.4+7 (build 25.0.4+7-LTS, mixed mode, sharing)",
+  "public_sha256": "4a4c5057ccc9bd3ba1fd9fee2bd4e88d4bd917ed345661bb5aa88d4f06ff0df0",
+  "revision": "c76f42267e0f7d5956558a124cd51d73f0b7b97c",
+  "protocol_sha256": "5307761ffa6e8d46a57175254c2ff944cb20ad9de818aa3c50f6a9c55162f9e4",
+  "start": "2026-11-29T14:22:13.493042+00:00",
+  "order": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB",
+    "DACB",
+    "CDBA",
+    "BCAD",
+    "ABDC"
+  ],
+  "inputs": {
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/opt/homebrew/opt/llama.cpp/lib/libllama.dylib": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+    "/opt/homebrew/opt/ggml/libexec/libggml-metal.so": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-4096.csv": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+    "/private/tmp/nnjava-step13-context/benchmarks/step13-context/fixtures/tokens-32768.csv": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+    "/private/tmp/step13-20261128/context/build/native": "f2acf85b0fc95f4eee11a68666a12574459bf2af2cf08ecbc37b15b08da3a7e3",
+    "/private/tmp/step13-20261128/context/build/nnjava-gguf-metal.jar": "4a4c5057ccc9bd3ba1fd9fee2bd4e88d4bd917ed345661bb5aa88d4f06ff0df0"
+  },
+  "power": "Battery Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             0\n hibernatefile        /var/vm/sleepimage\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n disksleep            10",
+  "supply": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=35979363)\t80%; AC attached; not charging present: true",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "hardware": "Apple M4 Max",
+  "prior_ref_hashes": {
+    "4096": "280f40204f1d7bc50135c87425466cef5b52b9efa5888c28e692c32c34a70047",
+    "32768": "ef828632d358127c1a023c45f3fcd99570a6ac46afea5787b7da0f854dce8db0"
+  }
+}

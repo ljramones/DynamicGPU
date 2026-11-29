@@ -1,0 +1,231 @@
+{
+  "positions": 45,
+  "exact": 45,
+  "vectors": [
+    {
+      "path": "legal/logits-0.f32",
+      "sha256": "a6637d42099f3f67a5e41a3fdd38ba26a6a20374767aaa1afd005b5f949ab5cb",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-15.f32",
+      "sha256": "8d4214125c523dc2431090ab1e1a65e3ce7e3bb82bbafddadeaf3e6f1ed66bab",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-3.f32",
+      "sha256": "47a827c7c3ce849e32f927afb5ee4848947c4edf15f2b6075190b702c67880fe",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-388.f32",
+      "sha256": "261680156c092a080734a4259ff62a73505bd41a57a0460cc522ffacdc0021f0",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-499.f32",
+      "sha256": "3de542f776d8a8ee832c10e0e8a4eace5aed67d58238c83cac8d434f0736a72f",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-511.f32",
+      "sha256": "fa2721794af3626a68876c2b31a28336d36a0f4d9d324c6f1f6a6add9fda78a8",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-512.f32",
+      "sha256": "6ae03f1b1432e21b4b4c83d03c2b9b5e5c0b2d776c477c28c2c597193086b3e2",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-517.f32",
+      "sha256": "e9f2e88c409978b05bf9f22cdac2fcd6da611aa1360d23a2bd823b7aebc1843d",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-531.f32",
+      "sha256": "fc720a4cac9c14d028a92fdd6c5f053f83e6e5bab80cf592aaaaa630271b4159",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-543.f32",
+      "sha256": "bf772dda9666d6ef50c79a21350e1f4f5601fc942da0671f52bf642a20663147",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-562.f32",
+      "sha256": "35482f23b7e915c8f4c111434f32941e7e63c07a47ec629ba3f919e8424af03d",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-571.f32",
+      "sha256": "b2b7ed143914d63d84bb81be415bdea376a81a0276024faa1512564437a4de5f",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-575.f32",
+      "sha256": "67791772387bb46c122a4bfa0b65cf592fa986d77081d1ca636cb25be9e7ca65",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-63.f32",
+      "sha256": "2358ac806297e5208f0799442733617c8ac474be654d19d389ff37e3b8974232",
+      "matches": true
+    },
+    {
+      "path": "legal/logits-64.f32",
+      "sha256": "d0e553ba67792d9eacda4f8a8ce6a5131a9051d525a32f29d968404a23083159",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-0.f32",
+      "sha256": "a6637d42099f3f67a5e41a3fdd38ba26a6a20374767aaa1afd005b5f949ab5cb",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-126.f32",
+      "sha256": "76c512dca8686620391f21432d3d76003f3f567de99eeeb50f56d9de6610d828",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-324.f32",
+      "sha256": "e3005690239494a30b4f766528fae0369f40130385b70c436e4984ca4d182511",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-5.f32",
+      "sha256": "270ecee7f2dcc89279b673973f16d0a2a7319b0f50cf0cf3c3e73a169519b45a",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-511.f32",
+      "sha256": "fefd2dfc2b51f27be457ee1ae28293e0c77b6d3734e830b3bb898592e2aff78b",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-512.f32",
+      "sha256": "b5409cdeb5244b0b84fef20f4e8b20c56d5e2fc8f156e05588726285dd05a27d",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-515.f32",
+      "sha256": "f1e81fec1ba932577a9c4a95a59dfe5d77eb249f23d300ce18b11e600a3fbaf8",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-529.f32",
+      "sha256": "186d9987d26e67a9c91938ca47037a5b17ccd904f4625c82a9f4015fc2c53e0b",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-543.f32",
+      "sha256": "37ac3fae14ead720584e3e682102bd560407c643e5f7944011f526ad7e03e814",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-545.f32",
+      "sha256": "a7a5dd8e1738018a26c02e3bc5e5f24b8bcf65b9bdb34e253b4882816fef1987",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-572.f32",
+      "sha256": "09b97cbfd2994ff69b2bcf04d60afbf4c0690ec325a36eca919f67d248bcc9df",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-575.f32",
+      "sha256": "f9b64900f248491e9351210a536d947a2dbc5be3b6c64349da6fb63d10814944",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-63.f32",
+      "sha256": "aa6f5e47002e5d93976cb2c20aa644215bf0a9eeed1143b3b5b4306647a56264",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-64.f32",
+      "sha256": "f81c3ebff4888248f9e9eb1b33ca5914ba4f5ab5dc236b5388e0da17888e0692",
+      "matches": true
+    },
+    {
+      "path": "narrative/logits-99.f32",
+      "sha256": "4c5e2e15ce134956ef2fa31ad8e5ea26ceea2419202f7c3bcb36c32503172ada",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-0.f32",
+      "sha256": "a6637d42099f3f67a5e41a3fdd38ba26a6a20374767aaa1afd005b5f949ab5cb",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-102.f32",
+      "sha256": "9f8a2112e42d561d9ae5b121cf80badffc7c409429d722bb48bbd59c1b7f9561",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-11.f32",
+      "sha256": "bb32e969d56dcaab3050819c96828d8424ad78ebcaecf660a5a3966909a51883",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-12.f32",
+      "sha256": "7b985c7a87e989bfb32670695303f50fa94583568d0f0f486e61583ed54fef9a",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-511.f32",
+      "sha256": "097214ec6e8599160a14f83bd92c654c7e46d1ad86d989e0417f31a1a09c44e5",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-512.f32",
+      "sha256": "5c9ba148f9f95761f7f6fdfbc544fcea4696dd3f95bb56c1c7c026aff95bed6e",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-514.f32",
+      "sha256": "37ff80433c65d8c9a0c00350f865dce225a3acb4dfdcdcc0117d046528ae5a4a",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-532.f32",
+      "sha256": "77c717d425c08f9a08b66ad19134f03a6c516b94d288cc425c3ece637ead5068",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-537.f32",
+      "sha256": "c328bc98d15ef807b4bfc254da71b49a98c1b8cfe98a4860d99350b35dc22099",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-543.f32",
+      "sha256": "db116a9b3d6c10134b07db15919e9608df569b3cd3b84690a98bd682edceea3c",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-557.f32",
+      "sha256": "ebb6a48fa99241acdf9a976765179cf69407ec00abba74a438d3e4e1cf27b43e",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-575.f32",
+      "sha256": "84ea3ba6509ea9915fe7de41d321d1d305b1964bec530af6dc6b94b6331182cd",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-63.f32",
+      "sha256": "aeaa7d76f4a47a2f561511592e2c270dd418b6eaa47eb31bbdbacf62e64b494e",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-64.f32",
+      "sha256": "a7e63d85d057068c36e751c0e000b412556d7ca5110c05ec62f964c32a349f3b",
+      "matches": true
+    },
+    {
+      "path": "technical/logits-8.f32",
+      "sha256": "776677c2618f1eea53209b743d6e4573d21c9e3fe728305541eb4572e302052c",
+      "matches": true
+    }
+  ]
+}

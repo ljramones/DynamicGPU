@@ -1,0 +1,91 @@
+diff --git a/nnjava-gguf-metal/src/main/java/org/dynamisengine/nn/inference/llama31metal/MetalGraph.java b/nnjava-gguf-metal/src/main/java/org/dynamisengine/nn/inference/llama31metal/MetalGraph.java
+index 15816f5..243e07b 100644
+--- a/nnjava-gguf-metal/src/main/java/org/dynamisengine/nn/inference/llama31metal/MetalGraph.java
++++ b/nnjava-gguf-metal/src/main/java/org/dynamisengine/nn/inference/llama31metal/MetalGraph.java
+@@ -38,6 +38,7 @@ final class MetalGraph implements AutoCloseable {
+     private GpuBuffer directScratch;
+     private Quantize unpack;
+     private GemmF16 dense;
++    private GemmF16 residualDense;
+ 
+     /** Set between requests on this single-owner synchronous session. Zero signals exact fallback. */
+     public int prefillReconstruction(boolean requested) {
+@@ -56,6 +57,7 @@ final class MetalGraph implements AutoCloseable {
+             }
+             unpack = Quantize.create(device);
+             dense = GemmF16.create(device, GemmF16.Input.FP16, Precision.FP16);
++            residualDense = GemmF16.create(device, GemmF16.Input.FP16, Precision.FP32);
+         }
+         directPrefill = true;
+         return eligibleProjections;
+@@ -79,7 +81,7 @@ final class MetalGraph implements AutoCloseable {
+                 || file.integer("llama.rope.dimension_count") != HD || capacity < 1 || capacity > file.integer("llama.context_length"))
+             throw new IllegalArgumentException("Expected a Llama 3.1 8B checkpoint and a supported context capacity");
+         epsilon = (float) file.decimal("llama.attention.layer_norm_rms_epsilon");
+-        norms = Norms.create(device, Precision.FP16, Precision.FP16);
++        norms = Norms.create(device, Precision.FP32, Precision.FP16);
+         rope = Rope.create(device, Precision.FP16, Precision.FP16);
+         cast = Cast.create(device);
+         quant = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16);
+@@ -111,12 +113,13 @@ final class MetalGraph implements AutoCloseable {
+         head=weight("output.weight",VOCAB,D);
+         logits=buffer(4L*VOCAB);
+         positions=buffer(4L*BATCH);
+-        x0=activation(D); x1=activation(D); norm=activation(D);
++        x0=residualStream(); x1=residualStream(); norm=activation(D);
+         q=activation(D); k=activation(KD); v=activation(KD); qr=activation(D); kr=activation(KD);
+-        heads=activation(D); attnOutput=activation(D); tokenOutput=activation(D); mid=activation(D);
++        heads=activation(D); attnOutput=activation(D); tokenOutput=activation(D); mid=residualStream();
+         up=activation(F); gate=activation(F);
+     }
+ 
++    private GpuBuffer residualStream() { return buffer(4L * BATCH * D); }
+     private GpuBuffer activation(int width) { return buffer(2L*BATCH*width); }
+     private GpuBuffer buffer(long size) {
+         var b=device.allocate(new BufferDescriptor(size,EnumSet.of(BufferUsage.STORAGE,BufferUsage.TRANSFER_SOURCE,BufferUsage.TRANSFER_DESTINATION),Placement.PRIVATE));
+@@ -163,10 +166,12 @@ final class MetalGraph implements AutoCloseable {
+         var shape=GemmF16.Shape.ofTransposedB(m,w.shape.rows(),w.shape.cols(),1,0);
+         if (m == BATCH && directPrefill && w != head && w.safeHalf()) {
+             unpack.unpackF16(e, w.shape(), w.data(), directScratch);
+-            dense.encode(e, in, directScratch, out, shape, ep, null, g, residual);
++            var gemm = ep.residual() ? residualDense : dense;
++            gemm.encode(e, in, directScratch, out, shape, ep, null, g, residual);
+             return;
+         }
+-        (w==head ? headGemm : quant).encode(e,in,w.shape,w.data,out,shape,ep,null,g,residual);
++        var gemm = w == head || ep.residual() ? headGemm : quant;
++        gemm.encode(e,in,w.shape,w.data,out,shape,ep,null,g,residual);
+     }
+     private void layer(GpuCommandEncoder e, PagedKvCache.Sequence seq, int i, int start,int m,GpuBuffer in,GpuBuffer out) {
+         Layer b=layers[i];
+@@ -205,10 +210,11 @@ final class MetalGraph implements AutoCloseable {
+     /** Validated input and output rows are relative to this caller's array and this batch respectively. */
+     float[][] append(PagedKvCache.Sequence seq, int[] ids, int offset, int count, int[] outputs) {
+         int start = seq.tokens();
+-        var input = ByteBuffer.allocate(2 * D * count).order(ByteOrder.LITTLE_ENDIAN);
++        var input = ByteBuffer.allocate(4 * D * count).order(ByteOrder.LITTLE_ENDIAN);
+         var pos = ByteBuffer.allocate(4 * count).order(ByteOrder.LITTLE_ENDIAN);
+         for (int i = 0; i < count; i++) {
+-            for (float value : file.embedding(ids[offset+i])) input.putShort(Float.floatToFloat16(value));
++            // Preserve the stock embedding values to isolate the residual stream and its normalization.
++            for (float value : file.embedding(ids[offset+i])) input.putFloat(Float.float16ToFloat(Float.floatToFloat16(value)));
+             pos.putInt(start+i);
+         }
+         var result = new float[outputs.length][];
+@@ -220,7 +226,7 @@ final class MetalGraph implements AutoCloseable {
+             for (int i=0; i<layers.length; i++) layer(e, seq, i, start, count, i%2==0 ? x0 : x1, i%2==0 ? x1 : x0);
+             var reads = new GpuReadback[outputs.length];
+             for (int j=0; j<outputs.length; j++) {
+-                try (var row = x0.slice(2L * D * outputs[j], 2L * D)) {
++                try (var row = x0.slice(4L * D * outputs[j], 4L * D)) {
+                     norms.encode(e, Norms.Kind.RMS, row, null, null, finalNorm, null, norm, Norms.Shape.of(1,D,epsilon));
+                 }
+                 project(e, norm, head, logits, 1, Epilogue.NONE, null, null);
+@@ -237,6 +243,7 @@ final class MetalGraph implements AutoCloseable {
+         return result;
+     }
+     @Override public void close() {
++        if (residualDense != null) residualDense.close();
+         if (dense != null) dense.close();
+         if (unpack != null) unpack.close();
+         cache.close(); attention.close(); quant.close(); headGemm.close(); cast.close(); rope.close(); norms.close();

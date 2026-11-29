@@ -1,0 +1,21 @@
+{
+  "mode": "sealed",
+  "backend": "METAL",
+  "device": "Apple M4 Max",
+  "run": "s13-extra-metal-dense",
+  "cases": 17,
+  "rounds": 12,
+  "arm_observations": 1020,
+  "largest_reported_bound_ratio": 0.000834,
+  "gate": 1.15,
+  "regret": {
+    "over": 9,
+    "max": 1.9723913630345076,
+    "p95": 1.9433013055898765
+  },
+  "old_regret": {
+    "over": 9,
+    "max": 1.9680720232764422,
+    "p95": 1.9415335269691878
+  }
+}

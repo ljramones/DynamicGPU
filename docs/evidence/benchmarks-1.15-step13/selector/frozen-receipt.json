@@ -1,0 +1,46 @@
+{
+  "stock_product": {
+    "commit": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "timestamp": "2026-11-27T14:55:30-05:00",
+    "tree": "d13581ef8e382f32db8fafe995143cff4a4af456"
+  },
+  "discovery_harness_freeze": {
+    "commit": "2d5e8dfc24cab8a91072df7d23e1769eb4182077",
+    "timestamp": "2026-11-28T23:59:57-05:00",
+    "tree": "58533bb95edfb0d0ec29c9030417190f6f283634"
+  },
+  "second_shelf_freeze": {
+    "commit": "5025e5b652033d02999194bffcca15cff6fea4c3",
+    "timestamp": "2026-11-29T00:05:25-05:00",
+    "tree": "3bb7e58b2d3401f9e3c906efe5ad344669947fff"
+  },
+  "first_candidate_freeze": {
+    "commit": "37fcc920e3e79c0da838c6ee80ea9928b765977a",
+    "timestamp": "2026-11-29T00:09:02-05:00",
+    "tree": "9b2ae3b6ab811aede60a5a37f75ab8e1853b4b52"
+  },
+  "scoring": "12 counterbalanced, seeded measurements of AUTO and each forced implementation; paired wall against prior pick; separate GPU regret; all reported max-bound ratios checked",
+  "scope": "Apple M4 Max 40 GPU cores; native Metal and MoltenVK",
+  "initials": {
+    "discovery": {
+      "dense": 37,
+      "q6k": 66
+    },
+    "holdout": {
+      "dense": 29,
+      "q6k": 54
+    },
+    "regression": {
+      "dense": 21,
+      "q6k": 28
+    },
+    "extra": {
+      "dense": 17,
+      "q6k": 40
+    },
+    "reserve": {
+      "dense": 23,
+      "q6k": 44
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "mode": "qboundary",
+  "backend": "VULKAN",
+  "device": "Apple M4 Max",
+  "run": "s13-regression-vulkan-q6k",
+  "cases": 28,
+  "rounds": 12,
+  "arm_observations": 1008,
+  "largest_reported_bound_ratio": 0.0,
+  "gate": 1.15,
+  "regret": {
+    "over": 0,
+    "max": 1.134034444196212,
+    "p95": 1.1141330878149494
+  },
+  "old_regret": {
+    "over": 13,
+    "max": 1.4002193921871222,
+    "p95": 1.3642263636133771
+  },
+  "public_policy": {
+    "AGREES": 19,
+    "MISSED": 4,
+    "INCONCLUSIVE": 5
+  }
+}
