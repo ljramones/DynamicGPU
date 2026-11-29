@@ -1,0 +1,12 @@
+{
+  "canonical_repo": "/Users/larrymitchell/Dynamis/Layer2-Geometry-Animation/DynamisGPU",
+  "local_feature_ref": "refs/heads/perf/step13-selector-qualified",
+  "quantized_product": "e406e9da3ddd8deddefcfc1c6bfd817d9f1617c0",
+  "tested_product": "d0b7e03964f1ec63c2770acff44012311dd2ae40",
+  "documentation_only": "fa95d507f734410998a3744961f09f96058e6d81",
+  "files_since_tested": [
+    "docs/primitives.md"
+  ],
+  "external_push": false,
+  "merged": false
+}

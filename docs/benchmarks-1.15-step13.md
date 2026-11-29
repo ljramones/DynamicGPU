@@ -30,6 +30,8 @@ The stock selector exceeded the 1.15× GPU-time budget on 100 of 206 targeted di
 
 On the original 98 observations, the first candidate passed all 98 GPU-time gates, retained all 44 previously qualified improvements, and changed all eight historical misses to SKINNY. Each of the eight beat the former choice in all twelve paired rounds and saved at least 10.1% of caller wall time. These are observed public calls.
 
+On the 718 final observations, all 378 changed choices met the caller-time requirement. All 40 observations above the 1.15× GPU limit kept their previous choice. The local feature branch perf/step13-selector-qualified ends at fa95d50, with a documentation-only clarification after the tested product. [Local branch and source commits](evidence/benchmarks-1.15-step13/run/feature-branch.json)
+
 ## Decode with occupied 4K and 32K contexts
 
 | Prefix | NNJava fused | llama.cpp | Extra NNJava latency | Prefix setup NNJava / llama.cpp |
