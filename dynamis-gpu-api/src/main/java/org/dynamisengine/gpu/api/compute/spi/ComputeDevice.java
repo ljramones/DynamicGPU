@@ -297,7 +297,15 @@ public final class ComputeDevice implements GpuDevice {
         }
         @Override public void close() { thread(); if (!released) { released = true; handles.remove(this); resource.release(); } }
     }
-    private record ErrorCheck(GpuReadback readback, int offset) { }
+    private record ErrorCheck(GpuReadback readback, int offset, long expectedBytes) {
+        byte[] snapshot() {
+            byte[] bytes = readback.bytes();
+            if (bytes.length != expectedBytes)
+                throw new ComputeException(NATIVE_ERROR, "Kernel error readback returned " + bytes.length
+                        + " bytes, expected " + expectedBytes);
+            return bytes;
+        }
+    }
     private final class Encoder implements GpuCommandEncoder {
         final List<Command> commands = new ArrayList<>();
         /** The resources each command uses, parallel to {@code commands} (for recordings, which rebind). */
@@ -317,7 +325,7 @@ public final class ComputeDevice implements GpuDevice {
             require(errors != null && errors.bytes() >= KernelErrors.BYTES, "A kernel error buffer needs at least " + KernelErrors.BYTES + " bytes");
         }
         @Override public GpuCommandEncoder resetErrors(GpuBuffer errors) { errorBuffer(errors); return fill(errors, 0); }
-        @Override public GpuCommandEncoder checkErrors(GpuBuffer errors) { errorBuffer(errors); errorChecks.add(new ErrorCheck(download(errors), 0)); return this; }
+        @Override public GpuCommandEncoder checkErrors(GpuBuffer errors) { errorBuffer(errors); errorChecks.add(new ErrorCheck(download(errors), 0, errors.bytes())); return this; }
         @Override public ErrorBatch batchErrors(int slots) {
             valid();
             require(batchStorage == null && slots > 0, "An encoder accepts one error batch with positive capacity");
@@ -347,7 +355,7 @@ public final class ComputeDevice implements GpuDevice {
             require(nextSlot < batchCapacity, "Kernel error batch capacity exceeded");
             int offset = nextSlot * batchStride;
             var slice = batchStorage.slice(offset, KernelErrors.BYTES);
-            errorChecks.add(new ErrorCheck(batchReadback, offset));
+            errorChecks.add(new ErrorCheck(batchReadback, offset, batchStorage.bytes()));
             nextSlot++;
             return slice;
         }
@@ -479,12 +487,13 @@ public final class ComputeDevice implements GpuDevice {
         }
         e.consumed = true; handles.remove(e);
         fences.forEach(Fence::retain);
-        Submission submission = new Submission(e.errorChecks, e.commands, () -> { e.release(); e.commands.clear(); fences.forEach(Fence::release); }, job);
+        Submission submission = new Submission(e.errorChecks, e.batchReadback, e.commands, () -> { e.release(); e.commands.clear(); fences.forEach(Fence::release); }, job);
         submission.name = e.name; submission.labels = List.copyOf(e.dispatchLabels); submission.transferBytes = transferBytes(e.commands);
         submission.queue = q; q.submitted++; queuesPending.get(q.index).add(submission); return submission;
     }
     private final class Submission implements GpuSubmission {
         final List<ErrorCheck> errorChecks;
+        final GpuReadback batchReadback;
         final List<Command> commands;
         final Runnable done;
         final Job job;
@@ -496,8 +505,8 @@ public final class ComputeDevice implements GpuDevice {
         ComputeException error;
         java.util.OptionalLong gpuNanos = java.util.OptionalLong.empty();
         List<Duration> dispatchTimes = List.of();
-        Submission(List<ErrorCheck> errorChecks, List<Command> commands, Runnable done, Job job) {
-            this.errorChecks = errorChecks; this.commands = commands; this.done = done; this.job = job;
+        Submission(List<ErrorCheck> errorChecks, GpuReadback batchReadback, List<Command> commands, Runnable done, Job job) {
+            this.errorChecks = errorChecks; this.batchReadback = batchReadback; this.commands = commands; this.done = done; this.job = job;
         }
         void poll() {
             try {
@@ -511,12 +520,14 @@ public final class ComputeDevice implements GpuDevice {
                 if (times != null) dispatchTimes = Arrays.stream(times).mapToObj(Duration::ofNanos).toList();
                 // Data-dependent kernel errors fail this submission only: the queue stays usable and the other
                 // readbacks keep their results for inspection.
-                GpuReadback previous = null;
-                byte[] bytes = null;
+                byte[] batchBytes = null;
                 for (var check : errorChecks) {
-                    if (check.readback() != previous) {
-                        previous = check.readback();
-                        bytes = previous.bytes();
+                    byte[] bytes;
+                    if (check.readback() == batchReadback) {
+                        if (batchBytes == null) batchBytes = check.snapshot();
+                        bytes = batchBytes;
+                    } else {
+                        bytes = check.snapshot();
                     }
                     var report = KernelErrors.parse(bytes, check.offset());
                     if (report.any()) {
@@ -665,7 +676,7 @@ public final class ComputeDevice implements GpuDevice {
             throw ex;
         }
         fences.forEach(Fence::retain);
-        Submission submission = new Submission(List.of(), List.of(), () -> { for (var res : inUse) res.recorded--; fences.forEach(Fence::release); }, job);
+        Submission submission = new Submission(List.of(), null, List.of(), () -> { for (var res : inUse) res.recorded--; fences.forEach(Fence::release); }, job);
         submission.name = r.name; submission.labels = r.labels; submission.transferBytes = transferBytes(r.commands);
         var q = (Queue) queue(QueueKind.COMPUTE);
         submission.queue = q; q.submitted++; r.running = submission; queuesPending.get(0).add(submission); return submission;

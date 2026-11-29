@@ -22,6 +22,60 @@ class MockComputeTest extends CapabilityTierConformance {
             assertEquals(256, read.bytes().length);
         }
     }
+    @Test void shortErrorReadbackFailsAndReleasesPendingJobs() {
+        for (boolean batched : List.of(false, true)) {
+            var driver = new MockComputeProvider.MockDriver();
+            driver.hold = true;
+            var d = new MockComputeProvider(driver).adapters().getFirst().open();
+            GpuReadback sibling;
+            GpuSubmission first, pending;
+            try (var e = d.encoder(); var errors = d.allocate(KernelErrors.descriptor());
+                 var next = d.encoder()) {
+                sibling = e.download(errors);
+                if (batched) {
+                    var batch = e.batchErrors(2);
+                    batch.next(e).close();
+                    batch.next(e).close();
+                    driver.truncateDownloadOfSize = 2 * KernelErrors.BYTES;
+                } else {
+                    // A larger ordinary error buffer also requires the entire snapshot.
+                    try (var full = d.allocate(new BufferDescriptor(32, KernelErrors.descriptor().usages(), Placement.PRIVATE))) {
+                        e.resetErrors(full).checkErrors(full);
+                    }
+                    driver.truncateDownloadOfSize = 32;
+                }
+                first = d.queue().submit(e);
+                pending = d.queue().submit(next);
+            }
+            driver.hold = false;
+            var failure = assertThrows(ComputeException.class, () -> first.await(WAIT));
+            assertEquals(ComputeException.Code.NATIVE_ERROR, failure.code());
+            assertTrue(failure.getMessage().contains("31 bytes, expected 32"));
+            assertSame(failure, assertThrows(ComputeException.class, sibling::bytes));
+            assertSame(failure, assertThrows(ComputeException.class, () -> pending.await(WAIT)));
+            assertEquals(GpuSubmission.Status.FAILED, first.status());
+            assertEquals(2, driver.jobsClosed);
+            assertEquals(driver.allocated, driver.released);
+            assertSame(failure, assertThrows(ComputeException.class, d::close));
+            d.close();
+        }
+    }
+    @Test void interleavedErrorSnapshotsRetainRegistrationOrder() {
+        try (var d = provider().adapters().getFirst().open(); var e = d.encoder();
+             var ordinary = d.allocate(KernelErrors.descriptor())) {
+            var batch = e.batchErrors(3);
+            batch.next(e).close();
+            e.resetErrors(ordinary).checkErrors(ordinary);
+            try (var fails = batch.next(e)) { e.fill(fails, 3); }
+            e.fill(ordinary, 9).checkErrors(ordinary);
+            try (var later = batch.next(e)) { e.fill(later, 7); }
+            var s = d.queue().submit(e);
+            var failure = assertThrows(ComputeException.class, () -> s.await(WAIT));
+            assertEquals(ComputeException.Code.KERNEL_ERROR, failure.code());
+            assertTrue(failure.getMessage().contains("codes 0x00000003"));
+            try (var good = d.encoder()) { assertTrue(d.queue().submit(good).await(WAIT)); }
+        }
+    }
     @Test void timeoutDeferredReleaseAndFailurePoisoning() {
         var driver = new MockComputeProvider.MockDriver(); driver.hold = true;
         var d = new MockComputeProvider(driver).adapters().getFirst().open();

@@ -534,6 +534,7 @@ the submission fails with `ComputeException.Code.KERNEL_ERROR` instead of produc
   slot immediately before encoding its operation. Each slot holds its own four words at an aligned offset.
   The encoder fills the allocation once, reads it back once at submission, and checks the used slots in
   encoding order alongside any standalone checks. A failing slot supplies its own code, first index and count.
+  A backend reply with the wrong byte count for a checked snapshot raises `NATIVE_ERROR` and fails the queue.
   Close each slice after encoding. The encoder and submission retain its storage through completion.
   The capacity is an upper bound. Unused slots are ignored. Abandoning the encoder releases its batch.
   Batched checks require a single-use submission, as do standalone checked readbacks.
