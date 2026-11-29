@@ -165,6 +165,23 @@ public final class QuantizedGemm implements AutoCloseable {
         }
         boolean pair = (input == Input.FP16 && output == Precision.FP16) || (input == Input.BF16 && output == Precision.FP32);
         if (!pair) return skinnyMaxM(QuantizedMatrix.Format.Q6K, s.n());
+        if (s.batch() == 1 && s.n() > 3200) {
+            int maxRows = SKINNY_MAX_M;
+            if (backend == Backend.VULKAN && input == Input.BF16) maxRows = 15;
+            // A Q6K SKINNY lane decodes 32 weights per iteration. A full 32-lane interval fits 1024 K values.
+            // A final partially occupied interval can move the crossover up to a row earlier for FP16 inputs.
+            if (input == Input.BF16 && backend == Backend.METAL) {
+                int limit = s.k() >= 6144 ? 4096 : 3840;
+                if (s.n() <= limit) return maxRows;
+            }
+            if (s.n() <= 3664) {
+                if (input == Input.BF16) return maxRows;
+                if (s.k() % 1024 == 0) return Math.min(maxRows, s.k() >= 5120 ? SKINNY_MAX_M : 15);
+                return Math.min(maxRows, s.k() >= 5632 ? 15 : 14);
+            }
+            if (input == Input.BF16 && s.n() <= (s.k() >= 7168 ? 4096 : 3776)) return Math.min(maxRows, 14);
+            return 13;
+        }
         // More independent activation matrices share W as batch rises, giving TILED more active groups.
         int widthLimit = switch (s.batch()) {
             case 1 -> 3200;
