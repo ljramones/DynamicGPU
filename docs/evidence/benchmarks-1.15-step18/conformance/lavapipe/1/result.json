@@ -1,0 +1,22 @@
+{
+  "profile": "lavapipe",
+  "revision": "915566d9677b72b2df329b796baafaed866cc71e",
+  "start": "2026-11-29T22:17:07.328362+00:00",
+  "end": "2026-11-29T22:19:18.171046+00:00",
+  "command": [
+    "sh",
+    "scripts/test-lavapipe.sh"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 192,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 19
+  },
+  "specific": {
+    "VulkanInferenceTest": false
+  },
+  "passed": false,
+  "log_sha256": "ba178a52b9ab09b258634726a0084efccbc1d048b007b534e5cded87a392a2a6"
+}

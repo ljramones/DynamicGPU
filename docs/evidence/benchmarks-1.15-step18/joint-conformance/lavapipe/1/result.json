@@ -1,0 +1,24 @@
+{
+  "profile": "lavapipe",
+  "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+  "start": "2026-11-29T22:34:49.486518+00:00",
+  "end": "2026-11-29T22:37:06.134531+00:00",
+  "command": [
+    "sh",
+    "/private/tmp/step18-joint/test-lavapipe-xml.sh"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 192,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 19
+  },
+  "specific": {
+    "VulkanInferenceTest": true,
+    "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+    "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+  },
+  "passed": true,
+  "log_sha256": "c434ae645abedef65b44b16c891f2dbf3793b93d80561485bb9c2b0de8f41dec"
+}

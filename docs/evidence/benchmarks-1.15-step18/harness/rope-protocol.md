@@ -1,0 +1,5 @@
+# RoPE comparison, frozen before hardware timing
+
+The unchanged Step 17 down package (stock), the original NNJava graph on the revised runtime (matched), and the revised graph with 64 checked slots (batch) run in separate, warmed JVMs. A timed response restores the identical occupied 4K prefix and reads all logits on 128 advancing calls. Each timed arm has an immediately preceding same-arm warm continuation. Prefix logits and all 128 outputs are compared against all frozen FP32 bytes before timing. The trace and deliberate fault tests use separate processes.
+
+Two fresh process sets run all six three-arm permutations. Their first four blocks retain the Step 17 criterion of seven wins among eight and positive savings in each set. Across all twelve blocks each arm occupies each slot twice per set; the robustness check requires ten wins and positive savings in each set. Both comparisons of batch vs stock and batch vs matched must pass to recommend the change. Raw timings are never removed by magnitude. The assertion of unchanged error behavior requires the fault and conformance suites.

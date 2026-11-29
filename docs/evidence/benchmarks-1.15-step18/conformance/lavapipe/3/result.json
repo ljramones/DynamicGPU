@@ -1,0 +1,29 @@
+{
+  "profile": "lavapipe",
+  "revision": "915566d9677b72b2df329b796baafaed866cc71e",
+  "start": "2026-11-29T22:20:37.862448+00:00",
+  "end": "2026-11-29T22:22:48.225726+00:00",
+  "command": [
+    "sh",
+    "/private/tmp/step18-rope/test-lavapipe-xml.sh"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 192,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 19
+  },
+  "specific": {
+    "VulkanInferenceTest": true,
+    "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+    "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+  },
+  "passed": true,
+  "log_sha256": "5b13aec5f1d1df589febcaa9f0c6cde223f02456ac135e6cddf2365850eaf14e",
+  "scored_from": "Original full run 2 XML. Its closing tag and the output delimiter share a line.",
+  "skipped_class_tests": [
+    "topKBenchmark",
+    "benchmark"
+  ]
+}

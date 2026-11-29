@@ -1,0 +1,42 @@
+{
+  "case": "crossover",
+  "gate": "At least seven out of eight paired wins with positive mean savings in each of two fresh process sets.",
+  "orders": {
+    "1": [
+      [
+        "generic",
+        "fixed"
+      ],
+      [
+        "fixed",
+        "generic"
+      ],
+      [
+        "generic",
+        "fixed"
+      ],
+      [
+        "fixed",
+        "generic"
+      ]
+    ],
+    "2": [
+      [
+        "fixed",
+        "generic"
+      ],
+      [
+        "generic",
+        "fixed"
+      ],
+      [
+        "fixed",
+        "generic"
+      ],
+      [
+        "generic",
+        "fixed"
+      ]
+    ]
+  }
+}

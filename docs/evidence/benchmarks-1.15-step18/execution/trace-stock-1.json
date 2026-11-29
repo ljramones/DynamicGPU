@@ -1,0 +1,14 @@
+{
+  "stage": "trace-stock",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/rope_trials.py",
+    "trace-stock"
+  ],
+  "started": "2026-11-29T21:40:23.537432+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T21:40:45.036978+00:00",
+  "exit": 0
+}

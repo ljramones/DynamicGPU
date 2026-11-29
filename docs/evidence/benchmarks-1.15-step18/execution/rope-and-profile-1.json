@@ -1,0 +1,16 @@
+{
+  "stage": "rope-and-profile",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/series.py",
+    "trace-batch",
+    "rope-timed",
+    "depth-profile"
+  ],
+  "started": "2026-11-29T22:00:30.888716+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T22:10:56.356710+00:00",
+  "exit": 0
+}

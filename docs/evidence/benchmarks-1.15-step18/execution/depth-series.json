@@ -1,0 +1,11 @@
+{
+  "stage": "depth",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18-depth/depth.py"
+  ],
+  "started": "2026-11-29T21:49:00.883990+00:00",
+  "finished": "2026-11-29T22:00:30.884986+00:00",
+  "exit": 0
+}

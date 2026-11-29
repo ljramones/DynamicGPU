@@ -1,0 +1,58 @@
+{
+  "case": "packaged",
+  "gate": "At least seven out of eight paired wins with positive mean savings in each of two fresh process sets.",
+  "orders": {
+    "1": [
+      [
+        "stock",
+        "down",
+        "native",
+        "kv"
+      ],
+      [
+        "down",
+        "kv",
+        "stock",
+        "native"
+      ],
+      [
+        "kv",
+        "native",
+        "down",
+        "stock"
+      ],
+      [
+        "native",
+        "stock",
+        "kv",
+        "down"
+      ]
+    ],
+    "2": [
+      [
+        "down",
+        "kv",
+        "stock",
+        "native"
+      ],
+      [
+        "stock",
+        "down",
+        "native",
+        "kv"
+      ],
+      [
+        "native",
+        "stock",
+        "kv",
+        "down"
+      ],
+      [
+        "kv",
+        "native",
+        "down",
+        "stock"
+      ]
+    ]
+  }
+}
