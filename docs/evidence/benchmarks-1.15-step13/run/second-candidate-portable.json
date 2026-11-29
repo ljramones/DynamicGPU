@@ -1,0 +1,655 @@
+{
+  "source": "c5e5754070c0450c1b6f79dc109b5a552b36c72a",
+  "exit": 0,
+  "totals": {
+    "tests": 587,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 289
+  },
+  "modules": 8,
+  "suites": {
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.compute.KernelLibraryTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.compute.MemoryPoolTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.compute.kit.KitTest.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.GpuDrivenClusterVisibilityValidationWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletIndirectDrawGenerationWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletLodSelectionWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletStreamingResidencyWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletVisibilityCompactionWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletVisibilityFrustumTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.MeshletVisibilityWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.RayTracingBlasWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.gpu.RayTracingTlasWorkTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.layout.ShaderLayoutTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.layout.VertexLayoutTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.CompressedRuntimePayloadTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletBoundsPayloadTest.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletBoundsResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletDrawMetadataPayloadTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletIndirectDrawPayloadTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletLodPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletLodResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletStreamingPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletStreamingResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuMeshletVisibilityFlagsPayloadTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingBlasPayloadTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingBlasResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingBuildInputPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingBuildInputResourceTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingGeometryPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingGeometryResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingTlasInstanceMetadataTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuRayTracingTlasResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuResolvedMeshletStreamingPayloadTest.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuResolvedMeshletStreamingResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuSelectedMeshletLodPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuSelectedMeshletLodResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuTessellationPayloadTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuTessellationResourceTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.GpuVisibleMeshletListPayloadTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.MeshletBoundsPayloadIngestionTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.MeshletLodPayloadIngestionTest.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.MeshletStreamingPayloadIngestionTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.RayTracingBuildInputIngestionTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.RayTracingGeometryPayloadIngestionTest.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.RuntimePayloadCompressionActivationMeasurementTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.RuntimePayloadCompressionTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.resource.TessellationPayloadIngestionTest.xml": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.upload.DefaultUploadManagerTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-api/target/surefire-reports/TEST-org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlanTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-bench/target/surefire-reports/TEST-org.dynamisengine.gpu.bench.ingest.GpuIngestionHarnessRunnerTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-bench/target/surefire-reports/TEST-org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeRuntimePlanAdapterTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-metal/target/surefire-reports/TEST-org.dynamisengine.gpu.metal.MetalComputeTest.xml": {
+      "tests": 49,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 49
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.CrossBackendPrimitivesTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.DecodePipelineFallbackTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.GemmF16Test.xml": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.GgufBlocksTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.GradientReferenceTest.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.KernelManifestTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalAttentionTest.xml": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 22
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalGemmF16Test.xml": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 17
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalInferenceTest.xml": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 16
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalKitBenchmarkTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalKitPrimitivesTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalPerfProbeTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalQuantizedTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalSoftmaxTest.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalTensorOpsTest.xml": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.MetalTransformerBlockTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.PagedKvCacheTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.QuantizedMatrixTest.xml": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanAttentionTest.xml": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 22
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanGemmF16Test.xml": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 17
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanInferenceTest.xml": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 16
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanKitBenchmarkTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanKitPrimitivesTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanPerfProbeTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanQuantizedTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 8
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanSoftmaxTest.xml": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanTensorOpsTest.xml": {
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10
+    },
+    "dynamis-gpu-primitives/target/surefire-reports/TEST-org.dynamisengine.gpu.primitives.VulkanTransformerBlockTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "dynamis-gpu-shaders/target/surefire-reports/TEST-org.dynamisengine.gpu.shaders.MetalAndAbiTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-shaders/target/surefire-reports/TEST-org.dynamisengine.gpu.shaders.ShaderBuildTest.xml": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-shaders/target/surefire-reports/TEST-org.dynamisengine.gpu.shaders.SpirvTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-test/target/surefire-reports/TEST-org.dynamisengine.gpu.test.compute.CrossBackendTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-test/target/surefire-reports/TEST-org.dynamisengine.gpu.test.compute.MockComputeTest.xml": {
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "dynamis-gpu-test/target/surefire-reports/TEST-org.dynamisengine.gpu.test.mock.MockImplementationsTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vectrix/target/surefire-reports/TEST-org.dynamisengine.gpu.vectrix.GpuVectrixBridgeTest.xml": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vectrix/target/surefire-reports/TEST-org.dynamisengine.gpu.vectrix.HotPathAllocationTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.GpuDrivenClusterVisibilityValidationHarnessTest.xml": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanComputeCullingDispatchTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanComputeTest.xml": {
+      "tests": 52,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 52
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanFeaturesTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanMeshletIndirectDrawGenerationCapabilityTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanMeshletLodSelectionCapabilityTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanMeshletStreamingResidencyCapabilityTest.xml": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanMeshletVisibilityCapabilityTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanMeshletVisibilityCompactionCapabilityTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingBlasCapabilityTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingBuildInputResolverTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingTlasCapabilityTest.xml": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutorTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanMeshletBoundsUploaderTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanMeshletLodUploaderTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanMeshletStreamingUploaderTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanRayTracingGeometryUploaderTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dynamis-gpu-vulkan/target/surefire-reports/TEST-org.dynamisengine.gpu.vulkan.upload.VulkanTessellationUploaderTest.xml": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

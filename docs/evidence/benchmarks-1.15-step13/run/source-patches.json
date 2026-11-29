@@ -38,5 +38,25 @@
     "bytes": 59116,
     "sha256": "ff722ac5ebcb4ce1392cabfc04f0a74d159150d91600061b04614d4d3edcbc0d",
     "status": ""
+  },
+  {
+    "name": "selector-second",
+    "base": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "commit": "c5e5754070c0450c1b6f79dc109b5a552b36c72a",
+    "branch": "perf/step13-selector-second",
+    "patch": "selector-second.patch",
+    "bytes": 65165,
+    "sha256": "4be65756dfd1d7be1bced3e8a7c2b26289a199603d7a048976c88866aa31e401",
+    "status": ""
+  },
+  {
+    "name": "selector-product",
+    "base": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "commit": "7904b919c3674452fb44dd19b807563d5c9bcacd",
+    "branch": "perf/step13-selector-qualified",
+    "patch": "selector-product.patch",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status": ""
   }
 ]

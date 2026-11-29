@@ -28,6 +28,8 @@ The stock selector exceeded the 1.15× GPU-time budget on 100 of 206 targeted di
 
 On the original 98 observations, the first candidate passed all 98 GPU-time gates, retained all 44 previously qualified improvements, and changed all eight historical misses to SKINNY. Each of the eight beat the former choice in all twelve paired rounds and saved at least 10.1% of caller wall time. These are observed public calls. The separate reserve-grid and final conformance measurements are pending.
 
+The second candidate was frozen at c5e5754 before the reserve grid. Its independent portable clean verification executed 298 tests across the reactor, with zero failures or errors and 289 profile skips. The full reserve and integrated five-profile qualification could not start in the ordinary sandbox, which exposed zero Metal adapters. One scoped hardware-access request for the remaining batch is pending. The frozen measurement, scoring and publishing controllers are in place. The tested candidate branches are preserved in the local DynamisGPU repository. [Portable qualification receipt](evidence/benchmarks-1.15-step13/run/second-candidate-portable.json)
+
 ## Decode with occupied 4K and 32K contexts
 
 | Prefix | NNJava fused | llama.cpp | Extra NNJava latency | Prefix setup NNJava / llama.cpp |
