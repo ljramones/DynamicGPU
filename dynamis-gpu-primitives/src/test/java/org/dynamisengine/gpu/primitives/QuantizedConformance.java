@@ -355,7 +355,7 @@ abstract class QuantizedConformance {
                         int longKWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
                                 ? 2048 : 1856;
                         int batchOneWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
-                                ? 3840 : 3664;
+                                ? 4096 : 3664;
                         int[][] boundaries = {{1, 8192, batchOneWidth}, {2, 4096, 1600}, {2, 5632, longKWidth}, {2, 8192, longKWidth}};
                         for (int[] boundary : boundaries) {
                             int batch = boundary[0], k = boundary[1], lastSkinnyWidth = boundary[2];

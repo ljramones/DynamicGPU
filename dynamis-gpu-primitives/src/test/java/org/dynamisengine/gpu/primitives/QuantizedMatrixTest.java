@@ -49,6 +49,15 @@ class QuantizedMatrixTest {
         var aligned = GemmF16.Shape.ofTransposedB(16, 3239, 6144, 1, 0);
         var partial = GemmF16.Shape.ofTransposedB(16, 3393, 6400, 1, 0);
         var wide = GemmF16.Shape.ofTransposedB(16, 3713, 7680, 1, 0);
+        var longBf = GemmF16.Shape.ofTransposedB(16, 3985, 8192, 1, 0);
+        var shortBf = GemmF16.Shape.ofTransposedB(16, 3985, 4096, 1, 0);
+        assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.METAL, longBf));
+        assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.METAL, shortBf));
+        assertEquals(14, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.VULKAN, longBf));
+        var nearFull = GemmF16.Shape.ofTransposedB(16, 3259, 4096, 1, 0);
+        var nearPartial = GemmF16.Shape.ofTransposedB(16, 3245, 4352, 1, 0);
+        assertEquals(15, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, Backend.METAL, nearFull));
+        assertEquals(14, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, Backend.METAL, nearPartial));
         for (var api : Backend.values()) {
             assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, api, aligned));
             assertEquals(15, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, api, partial));

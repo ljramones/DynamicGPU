@@ -218,9 +218,10 @@ For dense `GemmF16` with transposed B on an M4 Max, the selector also models two
 matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
 inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
 use `algorithm(shape)` to inspect the winning implementation. For FP16 inputs and FP32 output the model also covers
-four contiguous independent transposed-B products at M=13–16, N=448–576 and K=2,560–4,608 in multiples of eight.
-On MoltenVK, the ordinary-B profile covers five rows in a single packed product, N=3,840–4,736 and K=3,072–4,864
-in multiples of eight, when N≥4,096 or N≥K. A changed implementation can change low bits within the documented
+four contiguous independent transposed-B products at M=13–16, N=432–448 and K=2,368–4,608 in multiples of eight.
+Native Metal also covers N=449–576 at K=3,072–4,608. MoltenVK covers N=449–544 at K=3,840–4,608. Both APIs have an ordinary-B profile for five rows in a
+single packed product, N≥4,208 and K=3,072–4,608, both divisible by eight. The upper width is 4,480 on native
+Metal and 4,736 on MoltenVK. A changed implementation can change low bits within the documented
 error bound. Forcing the kernel fixes its reduction order. Measurements used the 40-core M4 Max.
 
 ### Decode bandwidth (1.8.0)
@@ -355,8 +356,9 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
   - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
     13 rows above that. On the Apple M4 Max, `algorithm(shape, weights)` also considers the input, output, batch,
     K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.
-    At N=3,201–3,664, FP16→FP16 keeps SKINNY through 16 rows when K is divisible by 1,024 and through 15 otherwise.
-    BF16→FP32 keeps 16 through N=3,840 on native Metal. On MoltenVK it keeps 16 through N=3,664 and 14 through N=3,776.
+    At N=3,201–3,664, FP16→FP16 keeps SKINNY through 16 rows on full 1,024-element K intervals from 5,120 and through 15 at K=4,096.
+    With a partial final interval it keeps 15 rows at K≥5,632 and 14 rows below that.
+    BF16→FP32 keeps 16 through N=3,840 on native Metal, extending to N=4,096 when K≥6,144. On MoltenVK it keeps 16 through N=3,664 and 14 through N=3,776, extending the 14-row rule to N=4,096 at K≥7,168.
     These changes use the existing fixed SKINNY reduction, which can round differently from TILED within the same bound.
     Batch two extends to N=1,600 below K=5,632. At larger K it extends to 1,856, or 2,048 for BF16→FP32 on Metal.
     Batch four has separate measured intervals above N=1,024:

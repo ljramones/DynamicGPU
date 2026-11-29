@@ -168,12 +168,16 @@ public final class QuantizedGemm implements AutoCloseable {
         if (s.batch() == 1 && s.n() > 3200) {
             // A Q6K SKINNY lane decodes 32 weights per iteration. A full 32-lane interval fits 1024 K values.
             // A final partially occupied interval can move the crossover up to a row earlier for FP16 inputs.
-            if (input == Input.BF16 && backend == Backend.METAL && s.n() <= 3840) return SKINNY_MAX_M;
-            if (s.n() <= 3664) {
-                if (input == Input.BF16 || s.k() % 1024 == 0) return SKINNY_MAX_M;
-                return 15;
+            if (input == Input.BF16 && backend == Backend.METAL) {
+                int limit = s.k() >= 6144 ? 4096 : 3840;
+                if (s.n() <= limit) return SKINNY_MAX_M;
             }
-            if (input == Input.BF16 && s.n() <= 3776) return 14;
+            if (s.n() <= 3664) {
+                if (input == Input.BF16) return SKINNY_MAX_M;
+                if (s.k() % 1024 == 0) return s.k() >= 5120 ? SKINNY_MAX_M : 15;
+                return s.k() >= 5632 ? 15 : 14;
+            }
+            if (input == Input.BF16 && s.n() <= (s.k() >= 7168 ? 4096 : 3776)) return 14;
             return 13;
         }
         // More independent activation matrices share W as batch rises, giving TILED more active groups.

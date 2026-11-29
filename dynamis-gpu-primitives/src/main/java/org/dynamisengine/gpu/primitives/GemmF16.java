@@ -18,7 +18,7 @@ import java.util.Set;
  * 1.8.0). It is the dense layer of a neural network ({@code x W^T} with transposed B), with a batch the per-head
  * products of attention, and with transposed A the weight gradient ({@code dY^T X}).
  * <p>
- * On Apple M4 Max, AUTO can choose SKINNY for packed batches of short products and certain five-row MoltenVK products where it previously
+ * On Apple M4 Max, AUTO can choose SKINNY for packed batches of short products and certain five-row ordinary-B products where it previously
  * chose SMALL. SKINNY uses its fixed tree reduction, which can change the low bits within the existing accuracy
  * bound. Force the algorithm to pin its summation order. Reproducible mode selects TILED.
  * <p>
@@ -368,8 +368,13 @@ public final class GemmF16 implements AutoCloseable {
                 // On M4 Max, the same latency estimate also fits packed, independent matrices in short batches.
                 // Below 1024 in k, SMALL can still win. Broadcast and strided batches use the general model.
                 boolean two = profileBatch && s.batch() == 2 && s.n() >= 384 && s.n() <= 1024 && s.k() >= 1024;
+                // Four packed batches have 112 or fewer SKINNY groups through 448 columns. Wider jobs
+                // need a longer reduction to amortize the extra groups on the measured native Metal path.
+                boolean narrowFour = s.n() >= 432 && s.n() <= 448 && s.k() >= 2368;
+                boolean widerFour = s.n() > 448 && (fp16ToFp32Backend == Backend.METAL
+                        ? s.n() <= 576 && s.k() >= 3072 : s.n() <= 544 && s.k() >= 3840);
                 boolean four = fp16ToFp32Backend != null && s.batch() == 4 && s.m() >= 13 && s.m() <= 16
-                        && s.n() >= 448 && s.n() <= 576 && s.k() >= 2560;
+                        && (narrowFour || widerFour);
                 boolean shortBatch = (two || four) && !s.transposeA() && s.k() <= 4608 && (s.k() & 7) == 0
                         && s.lda() == s.k() && s.ldb() == s.k() && s.ldc() == s.n()
                         && s.strideB() == (long) s.n() * s.k() && s.strideA() == (long) s.m() * s.k()
@@ -385,9 +390,10 @@ public final class GemmF16 implements AutoCloseable {
                 return s.bBytes() / (4e5 * fill(groups, 256)) * (1 + 0.17 * (s.m() - 1));   // as before 1.15.0
             }
             // The ordinary-B slope differs between Metal and MoltenVK for five rows around a 4K projection.
-            boolean fiveRows = fp16ToFp32Backend == Backend.VULKAN && s.m() == 5 && s.batch() == 1 && !s.transposeA()
-                    && s.n() >= 3840 && s.n() <= 4736 && (s.n() >= 4096 || s.n() >= s.k())
-                    && s.k() >= 3072 && s.k() <= 4864 && (s.n() & 7) == 0 && (s.k() & 7) == 0
+            int lastWidth = fp16ToFp32Backend == Backend.METAL ? 4480 : 4736;
+            boolean fiveRows = fp16ToFp32Backend != null && s.m() == 5 && s.batch() == 1 && !s.transposeA()
+                    && s.n() >= 4208 && s.n() <= lastWidth && s.k() >= 3072 && s.k() <= 4608
+                    && (s.n() & 7) == 0 && (s.k() & 7) == 0
                     && s.lda() == s.k() && s.ldb() == s.n() && s.ldc() == s.n();
             return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + (fiveRows ? 0.30 : 0.40) * (s.m() - 1));
         }
