@@ -122,7 +122,8 @@ public final class AttentionF16 implements AutoCloseable {
         this.device = device; this.scores = scores; this.softmax = softmax; this.values = values;
         var caps = device.capabilities();
         longMetalDecode = device.adapter().backend() == Backend.METAL && "Apple M4 Max".equals(device.adapter().name())
-                && device.adapter().coreCount() == 40 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
+                && device.adapter().coreCount() == 40 && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
+                && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
                 && caps.maxGroupThreads() >= 128 && caps.maxGroupSize().x() >= 128
                 && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC);
     }
@@ -446,8 +447,7 @@ public final class AttentionF16 implements AutoCloseable {
         return longMetalDecode && subgroups && pageSize == 64 && lengths == null && output() == Precision.FP16
                 && s.queries() == 1 && s.heads() == 32 && s.kvHeads() == 8 && s.headDim() == 128 && s.causal()
                 && s.scale() == (float) (1.0 / Math.sqrt(128.0))
-                && s.keys() >= 32769 && s.keys() <= 32896
-                && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible();
+                && s.keys() >= 32769 && s.keys() <= 32896;
     }
 
     private GpuComputePipeline fullPartition;
