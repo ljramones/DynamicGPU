@@ -47,10 +47,10 @@ class DecodePipelineFallbackTest {
              var exact = fast.call(() -> AttentionF16.create(device, Precision.FP16));
              var pinned = reproducible.call(() -> AttentionF16.create(device, Precision.FP16));
              var fp32 = fast.call(() -> AttentionF16.create(device, Precision.FP32))) {
-            for (int n : new int[] {32768, 32769, 32896, 32897}) {
-                var expected = n == 32769 || n == 32896 ? "attention.decode.exact256" : "attention.decode";
-                assertEquals(expected, reproducible.call(() -> pagedDispatch(driver, device, exact, n, 64, false)));
-            }
+            for (int keys : new int[] {24_574, 24_703, 32_768, 32_897, 33_024, 33_025, 33_280, 33_281})
+                assertEquals("attention.decode", reproducible.call(() -> pagedDispatch(driver, device, exact, keys, 64, false)));
+            for (int keys : new int[] {24_575, 24_576, 24_577, 24_702, 32_769, 32_896})
+                assertEquals("attention.decode.exact256", reproducible.call(() -> pagedDispatch(driver, device, exact, keys, 64, false)));
             assertEquals("attention.decode", fast.call(() -> pagedDispatch(driver, device, pinned, 32769, 64, false)));
             assertEquals("attention.decode", pagedDispatch(driver, device, exact, 32769, 64, true));
             assertEquals("attention.decode", pagedDispatch(driver, device, exact, 32769, 32, false));
