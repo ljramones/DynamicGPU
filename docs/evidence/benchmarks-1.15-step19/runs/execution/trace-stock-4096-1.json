@@ -1,0 +1,15 @@
+{
+  "stage": "trace-stock-4096",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "stock",
+    "4096"
+  ],
+  "started": "2026-11-29T23:42:07.746480+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T23:42:41.978724+00:00",
+  "exit": 0
+}

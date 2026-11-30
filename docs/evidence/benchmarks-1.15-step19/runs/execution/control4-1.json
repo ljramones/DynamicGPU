@@ -1,0 +1,14 @@
+{
+  "stage": "control4",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "control4"
+  ],
+  "started": "2026-11-30T00:20:26.182946+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-30T00:25:20.261043+00:00",
+  "exit": 0
+}

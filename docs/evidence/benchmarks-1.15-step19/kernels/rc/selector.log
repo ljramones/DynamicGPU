@@ -1,0 +1,1 @@
+PASS 3 CPU-driver public-dispatch tests, including scope lifetime, range, FP32, masks, backend, core count, subgroup features, compiler failures and exact pipeline close

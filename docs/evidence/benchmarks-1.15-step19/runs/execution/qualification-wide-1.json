@@ -1,0 +1,14 @@
+{
+  "stage": "qualification-wide",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/qualify-arm.py",
+    "wide"
+  ],
+  "started": "2026-11-30T00:49:02.242741+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-30T00:57:14.481488+00:00",
+  "exit": 0
+}

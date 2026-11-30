@@ -1,0 +1,7 @@
+2026-11-30T01:02:14.674969+00:00 RC independent32 load exact
+2026-11-30T01:04:03.857592+00:00 RC independent32 load stock
+2026-11-30T01:06:09.889675+00:00 RC independent32 {'block': 1, 'order': 'BA', 'saved_ms_token': 1.4148626328125, 'ratio': 0.955331689813694}
+2026-11-30T01:06:25.786146+00:00 RC independent32 {'block': 2, 'order': 'AB', 'saved_ms_token': 0.3200638046875, 'ratio': 0.989682679858082}
+2026-11-30T01:06:42.029516+00:00 RC independent32 {'block': 3, 'order': 'AB', 'saved_ms_token': 0.300214515625, 'ratio': 0.9905525143862683}
+2026-11-30T01:06:58.573376+00:00 RC independent32 {'block': 4, 'order': 'BA', 'saved_ms_token': 2.03061490625, 'ratio': 0.9393845707592132}
+2026-11-30T01:06:58.738502+00:00 RC complete independent32 True
