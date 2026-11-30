@@ -447,7 +447,9 @@ public final class AttentionF16 implements AutoCloseable {
         return longMetalDecode && subgroups && pageSize == 64 && lengths == null && output() == Precision.FP16
                 && s.queries() == 1 && s.heads() == 32 && s.kvHeads() == 8 && s.headDim() == 128 && s.causal()
                 && s.scale() == (float) (1.0 / Math.sqrt(128.0))
-                && ((s.keys() >= 24_575 && s.keys() <= 24_702) || (s.keys() >= 32_769 && s.keys() <= 32_896));
+                && ((s.keys() >= 4_097 && s.keys() <= 4_224)
+                    || (s.keys() >= 24_575 && s.keys() <= 24_702)
+                    || (s.keys() >= 32_769 && s.keys() <= 33_280));
     }
 
     private GpuComputePipeline fullPartition;
