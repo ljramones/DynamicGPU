@@ -1,0 +1,14 @@
+[
+  "java",
+  "--enable-native-access=ALL-UNNAMED",
+  "-Xmx8g",
+  "-Dnnjava.step10.allowFp16Reconstruction=true",
+  "-cp",
+  "/private/tmp/step22-pinned/classes10:/private/tmp/step22-pinned/history-jars/0-model.jar:/private/tmp/step22-pinned/history-jars/1-api.jar:/private/tmp/step22-pinned/history-jars/2-metal.jar:/private/tmp/step22-pinned/history-jars/3-primitives.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar",
+  "org.dynamisengine.nn.step10.Legacy22",
+  "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "/private/tmp/step22-pinned/fixtures/legacy32.csv",
+  "/private/tmp/step22-pinned/results/legacy32/attempt-1/step10",
+  "32768",
+  "512"
+]
