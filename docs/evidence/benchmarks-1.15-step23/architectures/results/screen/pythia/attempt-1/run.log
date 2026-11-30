@@ -1,0 +1,9 @@
+Loading weights:   0%|          | 0/388 [00:00<?, ?it/s]Loading weights:   0%|          | 1/388 [00:00<02:17,  2.82it/s]Loading weights:  15%|█▌        | 60/388 [00:00<00:01, 167.46it/s]Loading weights:  24%|██▍       | 93/388 [00:00<00:01, 185.68it/s]Loading weights:  31%|███       | 121/388 [00:00<00:01, 184.05it/s]Loading weights:  37%|███▋      | 145/388 [00:00<00:01, 195.54it/s]Loading weights:  44%|████▎     | 169/388 [00:00<00:01, 203.36it/s]Loading weights:  50%|████▉     | 193/388 [00:01<00:00, 195.94it/s]Loading weights:  56%|█████▌    | 216/388 [00:01<00:00, 198.51it/s]Loading weights:  62%|██████▏   | 240/388 [00:01<00:00, 201.15it/s]Loading weights:  68%|██████▊   | 264/388 [00:01<00:00, 200.09it/s]Loading weights:  74%|███████▍  | 288/388 [00:01<00:00, 203.14it/s]Loading weights:  80%|████████  | 312/388 [00:01<00:00, 200.17it/s]Loading weights:  87%|████████▋ | 336/388 [00:01<00:00, 200.74it/s]Loading weights:  93%|█████████▎| 360/388 [00:01<00:00, 199.63it/s]Loading weights:  99%|█████████▉| 386/388 [00:02<00:00, 204.85it/s]Loading weights: 100%|██████████| 388/388 [00:02<00:00, 188.07it/s]
+pythia 16 / 128
+pythia 32 / 128
+pythia 48 / 128
+pythia 64 / 128
+pythia 80 / 128
+pythia 96 / 128
+pythia 112 / 128
+pythia 128 / 128

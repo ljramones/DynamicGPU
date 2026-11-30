@@ -1,0 +1,50 @@
+<unknown>:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
+/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/d532a44762ecb1fa/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
+  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
+<unknown>:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
+/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
+  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
+Loading weights:   0%|          | 0/1950 [00:00<?, ?it/s]Loading weights:  52%|█████▏    | 1014/1950 [00:00<00:00, 10108.17it/s]Loading weights: 100%|██████████| 1950/1950 [00:00<00:00, 10192.20it/s]
+Traceback (most recent call last):
+  File "/private/tmp/step23-arch/evaluate.py", line 65, in <module>
+    if __name__=='__main__':main(sys.argv[1],sys.argv[2],Path(sys.argv[3]))
+                            ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/step23-arch/evaluate.py", line 49, in main
+    y=model(input_ids=ts,**kwargs).logits[0,-1].float().cpu()
+      ~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/modeling_loompythia.py", line 387, in forward
+    outputs = self.model(
+        input_ids=input_ids,
+    ...<5 lines>...
+        output_hidden_states=output_hidden_states,
+    )
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/modeling_loompythia.py", line 334, in forward
+    x, M = layer(x, M, M_prev, shift_valid, rope, allowed, cache)
+           ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/modeling_loompythia.py", line 243, in forward
+    dx, attn_write = self.loom_mha(self.ln_1(x), M, M_prev, shift_valid, rope, allowed, past_key_value)
+                     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/modeling_loompythia.py", line 201, in forward
+    o = strict_causal_attention(q, k_all, v_all, allowed) + o_m
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~
+RuntimeError: The size of tensor a (100) must match the size of tensor b (80) at non-singleton dimension 3

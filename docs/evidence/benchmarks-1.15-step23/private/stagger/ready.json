@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "/private/tmp/step23-private/stagger/prepare.py": "c53a490b2092fd49777b203efcc06420c07a2f5f655f33f993988faf6210c5f5",
+    "/private/tmp/step23-private/stagger/run.py": "90b4b94c49f701c21eda71ab1cac2ef1427c23a3bbe716ccb3d82c59a7446f6e",
+    "/private/tmp/step23-private/stagger/protocol.md": "9f73d2a1cd22e5e58711aef7e811d269568ba4ed59076d33e8ec7ccce58ce350",
+    "/private/tmp/step23-private/stagger/src/StaggerQuestions.java": "58af0c017ff5ff3f2887099d2f0907c2a96e9c970c4f7ec5d826e30a3985886d",
+    "/private/tmp/step23-private/stagger/classes/org/dynamisengine/nn/inference/llama31metal/StaggerQuestions.class": "616bdb906935d9ad9f2bc0609e5e0ff91fab8d50a5bdf2e6303e819d2d2ca156"
+  },
+  "cp": [
+    "/private/tmp/step23-private/classes",
+    "/private/tmp/step22-four/classes",
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+    "/private/tmp/step21-kernels/packages/both/dynamis-gpu-primitives-step21-both.jar",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+  ]
+}

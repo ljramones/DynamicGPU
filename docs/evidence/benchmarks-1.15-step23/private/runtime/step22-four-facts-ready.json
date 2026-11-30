@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "/private/tmp/step22-four/fact-test/protocol.md": "ac899e5d20805dfbe9cf3da79d8dc43aa4602d6986e6b5cf57558fccd1f9a173",
+    "/private/tmp/step22-four/fact-test/src/FourFacts.java": "8c641446ce1bfa19e92875412995485466956da7d5f7140dbe75db68ba06f92b",
+    "/private/tmp/step22-four/fact-test/src/EncodeText.java": "b208534cb103da969048151b0fcfcc32c83a8e43bf1ca405a577facb5c415d03",
+    "/private/tmp/step22-four/fact-test/fixture.py": "6581f1a08f6ad18fa81f556e6a9bc8777d7bc0812818307072305aa9b1f44aaa",
+    "/private/tmp/step22-four/fact-test/prepare.py": "a50cd7e9cc5d883608f773c982faa73f3ba79cae7124d45d0f590cd82c09b58b",
+    "/private/tmp/step22-four/fact-test/run.py": "c9c6e1930dfbf5748bbfd7556eece55c32a1430f1ff3a69970bef35788b658ba",
+    "/private/tmp/step22-four/fact-test/fixture/fixture.json": "d7f66ce6331b1cade7cfa9b453040cf927542e60540515fa5f4f167b393c8d73",
+    "/private/tmp/step22-four/fact-test/fixture/prefix.csv": "fed2663bb364073aa2f47efca1d2ccbe88777cd8722fe1ffbfc19039f33d3d25",
+    "/private/tmp/step22-four/fact-test/fixture/question-0.csv": "6d62706be73aef64aa127474e4e1cdfb83b0875b97ba3528d3ddcaec8a15c202",
+    "/private/tmp/step22-four/fact-test/fixture/question-1.csv": "9ce063068eb8558bbdf76e8f3c8922f69693b9fe3bb67c33687cc2468b95e587",
+    "/private/tmp/step22-four/fact-test/fixture/question-2.csv": "d90199eb4ab4f34f8fbc68b042a5152b0a8039f1c9035a2abcb0cc4be8d9f36f",
+    "/private/tmp/step22-four/fact-test/fixture/question-3.csv": "77ae83d14ebe2296189811bcdd0497ad49b35c7f5c89de5e64aabf7008d46318",
+    "/private/tmp/step22-four/fact-test/fixture/steps.csv": "50be7a4df3f3b2a3bcef06bd7022030bbe188b4baca8e7e7e8ef90f780bfe3c7",
+    "/private/tmp/step22-four/fact-test/classes/org/dynamisengine/nn/inference/llama31metal/EncodeText.class": "1b126c81e83a114397b699fe66a2a4b7166207eeadda120184d004a1f7711b08",
+    "/private/tmp/step22-four/fact-test/classes/org/dynamisengine/nn/inference/llama31metal/FourFacts.class": "1db22fc599bf249ef0560f36303d66e2cb749cafd73f6810d2bd4876c8c04bba",
+    "/private/tmp/step22-four/ready.json": "cf4c871a51c46a1b1a572cedd95e51874dad6ca8def9aa4db21902b430e6d721",
+    "/private/tmp/step22-pinned/score": "bd6c123b4e4c39a7041baec83c7af5d95eeb36f248b89ff938ca8d54eb1b8798",
+    "/private/tmp/step22-shared/cascade.metal": "dd7b91773ac46b733e1997b35cf03bcde1072e67a53b497f7fa88fd4bd8f9f41"
+  },
+  "cp": [
+    "/private/tmp/step22-four/classes",
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+    "/private/tmp/step21-kernels/packages/both/dynamis-gpu-primitives-step21-both.jar",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+  ]
+}

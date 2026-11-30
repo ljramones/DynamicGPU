@@ -1,0 +1,34 @@
+{
+  "attempt": "/private/tmp/step23-private/stagger/results/attempt-1",
+  "timing": {
+    "stock": {
+      "user_median_ttft_ms": [
+        2040.794667,
+        1990.794667,
+        1940.794667,
+        1890.794667
+      ],
+      "whole_ms": 3652.3718961666664,
+      "wait_for_last_arrival_ms": 0
+    },
+    "candidate": {
+      "user_median_ttft_ms": [
+        1613.7670625,
+        1563.7670625,
+        1513.7670625,
+        1463.7670625
+      ],
+      "whole_ms": 3265.0508193333335,
+      "wait_for_last_arrival_ms": 150
+    }
+  },
+  "arrival_offsets_ms": [
+    0,
+    50,
+    100,
+    150
+  ],
+  "ttft_wins": 6,
+  "response_wins": 6,
+  "frozen_matches": 289
+}

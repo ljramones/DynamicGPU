@@ -1,0 +1,13 @@
+{
+  "ticket": "048-private-stagger.json",
+  "start_utc": "2026-11-30T16:58:35.396382+00:00",
+  "script": "/private/tmp/step23-private/run.py",
+  "args": [
+    "stagger"
+  ],
+  "ticket_sha256": "e7cb52ffd2359feb6fe7fdc1666202b9b3c60f582b927dee8fa2810057525c2a",
+  "script_sha256": "26454262892d059f0c351fc590b970f93f5d113c29ab930f003faf8997e78eee",
+  "exit": 0,
+  "log_sha256": "8c4c1ef75b82d2c7a7b8c9359855136a3a76b080494977602766cf1d67f4085c",
+  "end_utc": "2026-11-30T17:01:20.002071+00:00"
+}

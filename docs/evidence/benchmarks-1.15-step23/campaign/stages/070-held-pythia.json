@@ -1,0 +1,14 @@
+{
+  "ticket": "070-held-pythia.json",
+  "start_utc": "2026-11-30T17:05:26.245731+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "pythia",
+    "held"
+  ],
+  "ticket_sha256": "d4e3b031703a4dac2ea1f7a9d0c2c043f9cbec96fe7b15fc130f10275ed7cd6f",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "b15047a74ad8675651ddc4b64430cd69f7f71191e3e64ecc3e075c711757135c",
+  "end_utc": "2026-11-30T17:05:39.818565+00:00"
+}
