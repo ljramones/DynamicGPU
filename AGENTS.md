@@ -21,6 +21,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 - For the K/V routing decision, batched RoPE checks, and matched 4K and 32K continuations, see [Step 18](docs/benchmarks-1.15-step18.md).
 - For long-context paged decode, the qualified key range, and full-checkpoint results on two 32K prompts, see [Step 19](docs/benchmarks-1.15-step19.md).
 - For 512-call decode, the qualified exact-attention intervals, and the separate 4K schedule comparison, see [Step 20](docs/benchmarks-1.15-step20.md).
+- For the M4 Max 4K attention decision and the same-model 32K controls, see [Step 21](docs/benchmarks-1.15-step21.md).
 - **Releases:** `docs/releases/<version>.md` has the notes for each release.
 
 ## Modules

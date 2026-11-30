@@ -1,0 +1,5 @@
+fork,arm,role,depth,slot,preparation_ns
+1,C,native,4096,1,4958792375
+1,A,stock,4096,2,6063460125
+2,A,stock,4096,1,6050060458
+2,C,native,4096,3,5166170167

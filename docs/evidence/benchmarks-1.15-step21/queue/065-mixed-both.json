@@ -1,0 +1,13 @@
+{
+  "task": "short",
+  "args": [
+    "mixed",
+    "--package",
+    "/private/tmp/step21-kernels/packages/both"
+  ],
+  "ready": [
+    "/private/tmp/step21-short/run.py",
+    "/private/tmp/step21-kernels/packages/both/ready.json",
+    "/private/tmp/step21-short/ready.json"
+  ]
+}

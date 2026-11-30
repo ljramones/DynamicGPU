@@ -1,0 +1,8 @@
+{
+  "scope": "independent32",
+  "fork": 2,
+  "seal": "af2dd24f8a22e6ffcc24dd5c384e8d5f0bd28581a903f9775f1a3ef182107cc5",
+  "schedule": "8b39f8a5fdf932d3af6926e758aa919f4006ae5124de4dabfedc639a94ebb113",
+  "package": "33cb017fe1b7a3f838581f27b2c167d5bdfec18dd8b2d0c250f1336ce4f3f920",
+  "package_inputs": "bc7eb1c911dadb85c69fb0a469c08317beb5e83b0a9167270504d68a63cf916e"
+}

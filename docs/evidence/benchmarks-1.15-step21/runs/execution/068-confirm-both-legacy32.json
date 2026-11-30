@@ -1,0 +1,18 @@
+{
+  "stage": "068-confirm-both-legacy32",
+  "command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "-B",
+    "/private/tmp/step21-long/confirm.py",
+    "legacy32",
+    "--package",
+    "/private/tmp/step21-kernels/packages/both"
+  ],
+  "script_sha256": "e8809fe1fd11f3f5856731eabed8d6e93cd56c3223460cb40c1937229681c9a3",
+  "start": "2026-11-30T05:15:53.028932+00:00",
+  "ticket_sha256": "88f86d9990403df95c206097c4f94a4bc1f4bbe6c7b87259932aaf4f0d2faa55",
+  "shared_lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "end": "2026-11-30T05:24:49.848339+00:00",
+  "exit": 0,
+  "log_sha256": "cdbb47f3582541930198710a5b74dd6f83651363ea5aa1fb1cf8715788f5d2b1"
+}

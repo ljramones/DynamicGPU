@@ -1,0 +1,1 @@
+{'passed': True, 'fixture': 'independent32', 'package': 'both', 'policy': 'exact4-late32', 'passes': [{'mode': -1, 'vectors': 513, 'ordinary': 0, 'exact': 16384, 'head2': 0, 'combine': 16384}], 'attempt': '/private/tmp/step21/results/dispatch/both-independent32-clean/attempt-1', 'ledger_sha256': '166c76a9907201aa8e18ec482c45f90502c9cf613862277363cf4f2cca298298'}

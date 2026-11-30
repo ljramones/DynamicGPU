@@ -1,0 +1,29 @@
+{
+  "profile": "cross",
+  "revision": "e07420a8fe44177602cf5a7faede20a10187a8f2",
+  "start": "2026-11-30T03:42:05.988823+00:00",
+  "end": "2026-11-30T03:42:08.900001+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-Dmaven.repo.local=/private/tmp/step20-kernels/subsets/only24/qualification/exact/m2",
+    "-Pmetal-native,metal-hardware,vulkan-hardware",
+    "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+    "-Dtest=CrossBackend*Test",
+    "-Dsurefire.failIfNoSpecifiedTests=false",
+    "test"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "specific": {
+    "CrossBackendPrimitivesTest": true
+  },
+  "passed": true,
+  "log_sha256": "97f60b5969a2a3b09d76c3fb2c4c7bf8f137604ce1e6fb1c21f212e626a2fd59"
+}

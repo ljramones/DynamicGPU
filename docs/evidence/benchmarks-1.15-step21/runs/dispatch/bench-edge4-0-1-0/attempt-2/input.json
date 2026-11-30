@@ -1,0 +1,28 @@
+{
+  "cmd": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx6g",
+    "-Ddynamisgpu.metal.library=/private/tmp/step21/dispatch/libstep21observe.dylib",
+    "-cp",
+    "/private/tmp/step21/dispatch/classes:/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar:/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar:/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar:/private/tmp/step21-kernels/packages/bench/dynamis-gpu-primitives-step21-bench.jar:/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar:/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar",
+    "Observe",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/step21/fixtures/edge4.csv",
+    "4095",
+    "/private/tmp/step21/results/dispatch/bench-edge4-0-1-0/attempt-2/dispatches.csv",
+    "0,1,0"
+  ],
+  "policy": "base",
+  "token_sha256": "8bc93a451875959ab62a428e8ceeb4bc26dde974a94c3660d0a8739f538d0d9d",
+  "jar_sha256": {
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar": "573539a465071236da5ac1571baacdeca7b54af2ca2e950714b81cc93bebb192",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar": "193397b3c067489e8e06867204ffa3d36885f42f537a4443dd27255a91f7292a",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar": "9b4bc32619fb9f7db5226c5cb962ff74bb5be254c14e253077cdbf5aeeb66e83",
+    "/private/tmp/step21-kernels/packages/bench/dynamis-gpu-primitives-step21-bench.jar": "7ff9e3fb1114a6cbe206c32548a66a0b9038818743badd074e23ea40598d10de",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4"
+  },
+  "build_sha256": "e61e8b5de16b16140048a5efbf4ababaf2b37cdb50ae707bb687e382af3931e7",
+  "prior": null
+}
