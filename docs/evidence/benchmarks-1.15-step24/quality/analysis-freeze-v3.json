@@ -1,0 +1,12 @@
+{
+  "utc": "2026-11-30T17:39:04.680487+00:00",
+  "prior_sha256": "f7dcaee8ca3399fe92d7624e5b2784bcd506e16ad23c19cc47c7874ee1f214c9",
+  "explanation": "Conservative routing of multi-sentence contradiction, negation or multiple candidate labels to blind reading, including red followed by blue on a separate line. No model outputs or aggregate scores viewed. Frozen semantic rubric and the base parser remain unchanged.",
+  "files": {
+    "sentences.py": "378b361c71d63ac08f0d50edde6ebe603499cda44afae202eb5fdd0d407cb6b6",
+    "blind.py": "84e90e67585543441e9299f09961c77db7ccac332bedbff70a63c32d8594992d",
+    "analysis.py": "7e923a540e5b179e38462e389d747abea9526516ed2cba7a1799668cea92e427",
+    "answers.py": "c71822c006ed7a2cf642ed8ff75b49cf23fa5c8275ddbc970d6e6931374b2ec2",
+    "protocol.md": "67fe60db14b5c6cca79a93b2897250058548902d3f450a0859ec81d3a08af5a4"
+  }
+}

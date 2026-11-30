@@ -1,0 +1,13 @@
+{
+  "ticket": "021-serving-arrivals.json",
+  "start_utc": "2026-11-30T17:58:05.610771+00:00",
+  "script": "/private/tmp/step24-serving/run.py",
+  "args": [
+    "primary"
+  ],
+  "ticket_sha256": "7462aa67a24977e4bff9d66ad1fd14603ea1204b3fd3c76faa3b375d1babf053",
+  "script_sha256": "a0a1ae36eb7c44bc608d020963c6086d3b902472e2aae3c64c818d3fc1010828",
+  "exit": 0,
+  "log_sha256": "f07c2c8adbd58289e7fba8d9e2bb14e472616ada14df973000ebe4ca8b404d3e",
+  "end_utc": "2026-11-30T18:05:44.838434+00:00"
+}

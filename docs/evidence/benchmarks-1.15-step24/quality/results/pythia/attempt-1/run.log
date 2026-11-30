@@ -1,0 +1,33 @@
+Loading weights:   0%|          | 0/388 [00:00<?, ?it/s]Loading weights:   0%|          | 1/388 [00:00<02:17,  2.81it/s]Loading weights:  15%|█▌        | 60/388 [00:00<00:02, 161.73it/s]Loading weights:  23%|██▎       | 90/388 [00:00<00:01, 182.56it/s]Loading weights:  30%|██▉       | 116/388 [00:00<00:01, 189.84it/s]Loading weights:  36%|███▌      | 140/388 [00:00<00:01, 192.25it/s]Loading weights:  42%|████▏     | 163/388 [00:00<00:01, 197.62it/s]Loading weights:  48%|████▊     | 185/388 [00:01<00:01, 196.49it/s]Loading weights:  53%|█████▎    | 207/388 [00:01<00:00, 190.92it/s]Loading weights:  59%|█████▉    | 230/388 [00:01<00:00, 194.21it/s]Loading weights:  65%|██████▌   | 254/388 [00:01<00:00, 195.27it/s]Loading weights:  71%|███████   | 276/388 [00:01<00:00, 201.30it/s]Loading weights:  77%|███████▋  | 300/388 [00:01<00:00, 202.79it/s]Loading weights:  84%|████████▎ | 324/388 [00:01<00:00, 204.35it/s]Loading weights:  89%|████████▉ | 345/388 [00:01<00:00, 204.82it/s]Loading weights:  94%|█████████▍| 366/388 [00:01<00:00, 202.16it/s]Loading weights: 100%|██████████| 388/388 [00:02<00:00, 186.90it/s]
+scored 16 of 512
+scored 32 of 512
+scored 48 of 512
+scored 64 of 512
+scored 80 of 512
+scored 96 of 512
+scored 112 of 512
+scored 128 of 512
+scored 144 of 512
+scored 160 of 512
+scored 176 of 512
+scored 192 of 512
+scored 208 of 512
+scored 224 of 512
+scored 240 of 512
+scored 256 of 512
+scored 272 of 512
+scored 288 of 512
+scored 304 of 512
+scored 320 of 512
+scored 336 of 512
+scored 352 of 512
+scored 368 of 512
+scored 384 of 512
+scored 400 of 512
+scored 416 of 512
+scored 432 of 512
+scored 448 of 512
+scored 464 of 512
+scored 480 of 512
+scored 496 of 512
+scored 512 of 512

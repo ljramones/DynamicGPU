@@ -1,0 +1,71 @@
+Traceback (most recent call last):
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2589, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2820, in _get_module
+    raise e
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2818, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1342, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 938, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/generation/utils.py", line 48, in <module>
+    from ..masking_utils import create_masks_for_generate
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/masking_utils.py", line 43, in <module>
+    from torch._dynamo._trace_wrapped_higher_order_op import TransformGetItemToIndex
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/_dynamo/__init__.py", line 13, in <module>
+    from . import (
+    ...<6 lines>...
+    )
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/_dynamo/aot_compile.py", line 15, in <module>
+    from torch._dynamo.convert_frame import GraphRuntimeEnv
+  File "/opt/homebrew/lib/python3.14/site-packages/torch/_dynamo/convert_frame.py", line 28, in <module>
+    import cProfile
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/cProfile.py", line 23, in <module>
+    run.__doc__ = _pyprofile.run.__doc__
+                  ^^^^^^^^^^^^^^
+AttributeError: module 'profile' has no attribute 'run' (consider renaming '/private/tmp/step24-loomport/source/tools/research/loom/verify/profile.py' since it has the same name as the standard library module named 'profile' and prevents importing that standard library module)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2589, in __getattr__
+    module = self._get_module(self._class_to_module[name])
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2820, in _get_module
+    raise e
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2818, in _get_module
+    return importlib.import_module("." + module_name, self.__name__)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.10/Frameworks/Python.framework/Versions/3.14/lib/python3.14/importlib/__init__.py", line 88, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1406, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1371, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1342, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 938, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/models/auto/modeling_auto.py", line 21, in <module>
+    from .auto_factory import (
+    ...<4 lines>...
+    )
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/models/auto/auto_factory.py", line 41, in <module>
+    from ...generation import GenerationMixin
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2677, in __getattr__
+    raise ModuleNotFoundError(import_error_message) from e
+ModuleNotFoundError: Could not import module 'GenerationMixin'. Are this object's requirements defined correctly? Set the logging verbosity to DEBUG for the original import error.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/private/tmp/step24-loomport/source/tools/research/loom/verify/oracle.py", line 6, in <module>
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+  File "/private/tmp/step23-arch/env5/lib/python3.14/site-packages/transformers/utils/import_utils.py", line 2677, in __getattr__
+    raise ModuleNotFoundError(import_error_message) from e
+ModuleNotFoundError: Could not import module 'AutoModelForCausalLM'. Are this object's requirements defined correctly? Set the logging verbosity to DEBUG for the original import error.

@@ -1,0 +1,20 @@
+{
+  "frozen_utc": "2026-11-30T17:49:58.924171+00:00",
+  "condition": "On a four-user trace in both JVMs, mean group saving >=5% and earliest-user median penalty >=100 ms. Compare both traces if either qualifies.",
+  "scope": "Six rotating paired blocks per trace: independent, fully packed, first ready immediately and remaining backlog packed. Extends only research harness.",
+  "files": {
+    "HybridServing.java": "62e28ba8683a75eeaff9c1692879cd549d7666e8e3d53c080886e767e6ea5eb9",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing$Consumer.class": "46072f89f0d0f189fe82a52696238c034ac464781df111f7917e8cc6c2222211",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing$Reply.class": "4034f79ccbf0ef8d1d1e40a98ec03dfa5fbcc84282a390c3f0f2a304c30a54bd",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing$Run.class": "a9f36f8f9f3e13196d524a6c16089ac9991a54a98dbc553295c86692e4dd9e41",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing$Scenario.class": "27c08385794e1b1314bba79ddc5e94f1c4c514b220ea6d1b2842ecc3cefdea47",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing$Sink.class": "a785b687bc18e73263d4f8441e38683d7b7de6fab61f9a61d1c2d5113585a594",
+    "classes/org/dynamisengine/nn/inference/llama31metal/HybridServing.class": "cf000492d08d43136b9c16824b1279a61b7055385f8cc8241c7397ef0aaf338b",
+    "enable.py": "cf5135d246cb2f43e4652ece9ab6fc063a42395f737fe19324a577bff9c281d8",
+    "prepare.py": "81921da2786fd81377a3101766452bf08fdadd8725a99ffb004561e7a59d0af3",
+    "run_hybrid.py": "d660c72e18bca9abb04b8beeb3c8e054694018f7eb0118530b5fad111e6486b1",
+    "score.py": "ffce303fd512b0dae4a1c0cebf722eebef69ec5efae5a9dc5368130f83feb2ca",
+    "trigger.py": "dafa8098d44f7d6a21b3b9360a60492d3c2ff7f550a8753f88bbfd5a5e34a044"
+  },
+  "amendment": "Before any serving hardware run, increased all trajectories from six to all 24 archived positions; archived original unchanged."
+}

@@ -1,0 +1,13 @@
+{
+  "ticket": "011-quality-pythia.json",
+  "start_utc": "2026-11-30T17:45:53.737192+00:00",
+  "script": "/private/tmp/step24-quality/run.py",
+  "args": [
+    "pythia"
+  ],
+  "ticket_sha256": "91367e43f6806620ca4c6f47973736ec5fcd481f1355202dce7495ef6bcf4817",
+  "script_sha256": "5cca32fd9c99c7488c502239fcdd6022a8e5394c9b56f7eed02dc40ed6ed9871",
+  "exit": 0,
+  "log_sha256": "25b7446e461d96e0047090c7d8c69dafb7b84bcd8f67b7e2ea74ded3c8187162",
+  "end_utc": "2026-11-30T17:47:59.283006+00:00"
+}
