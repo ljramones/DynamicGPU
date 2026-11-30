@@ -1,0 +1,45 @@
+{
+  "inputs": {
+    "scope": "legacy32",
+    "fork": 2,
+    "steps": 512,
+    "depth": 32768,
+    "inputs": "798edaf0a9955d0ad67440f651974aaa52a8a67aaa79d279bdf1932454350388",
+    "tokens": "f053a4e1badc6ffc50caabf510c15d66a52fe77625ec41ea678b9bed8acadee4",
+    "schedule": [
+      [
+        "native",
+        "exact",
+        "stock"
+      ],
+      [
+        "stock",
+        "exact",
+        "native"
+      ],
+      [
+        "exact",
+        "native",
+        "stock"
+      ],
+      [
+        "stock",
+        "native",
+        "exact"
+      ]
+    ]
+  },
+  "exits": {
+    "exact": 0,
+    "native": 0,
+    "stock": 0
+  },
+  "completed": "2026-11-30T02:38:04.583741+00:00",
+  "csv": {
+    "trajectories.csv": "d1c80d1d82670e0aceae3778cd62551b5756e2ae5b0bfa8e6b24d8acbee5aeea",
+    "tokens.csv": "f3091fca663d7ec1f9c7d66d786fc01fa852f5744a4360ffd62c054c96e11957",
+    "prefix.csv": "2b99e62b6781362dcbf55bc2225f68a99a889c0b72eadd7d11126ed94898ec6e",
+    "hashes.csv": "fa5dd0ea7d4f2fd817c677fd3baa278a01054ae5fc187d4b55e3c5219f410d5e",
+    "agreement.csv": "af3f76a93a43c680f5014384db6f83899ae4bb9af10c22023c533ee8f0c81599"
+  }
+}

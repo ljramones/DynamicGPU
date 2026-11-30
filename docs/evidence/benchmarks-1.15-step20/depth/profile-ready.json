@@ -1,0 +1,17 @@
+{
+  "sha256": "7c2c620b906ce379482999c2316d04b81def18b23d1e1cd6b62179c8b3d6c483",
+  "commands": [
+    [
+      "python3",
+      "-B",
+      "/private/tmp/step20-depth/profile.py",
+      "nnjava"
+    ],
+    [
+      "python3",
+      "-B",
+      "/private/tmp/step20-depth/profile.py",
+      "llama"
+    ]
+  ]
+}

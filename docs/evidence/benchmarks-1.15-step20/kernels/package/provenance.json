@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "exact": {
+      "repo": "/private/tmp/step20-kernels/candidate",
+      "revision": "d80143091475a2c4de9490684e01969718fa13bc",
+      "base": "3cfeabf0cd3150154c2de06ff394d6712ed7c849",
+      "patch_sha256": "5e92e38fec2718dfdff558f7ac0278b7cdb1bc8a599e6f78e43884e5a6b4ab0d"
+    }
+  },
+  "step19_control_primitive_sha256": "bf6cf8397cb35eedf747266f567589ad1b7b1d9013d36c343ffd3eaabde80ab1",
+  "step20_primitive_sha256": "e6dcdd0389005654171d3d92fce9e74f712a920c2bd93104655d6c2618293939",
+  "step19_entry_changes": [
+    "org/dynamisengine/gpu/primitives/AttentionF16.class"
+  ],
+  "shader_manifest_and_resources_byte_identical_to_step19": true,
+  "abi_test": "ad411db3d78d9280b74d5c408c8850d0844778a1beb3353ea33c4e0452c8f768",
+  "selector_test": "d706d2f1d6962f60181f3e8c0ae520acd208a0138f7313ec8845ab7ab54709f4",
+  "step19_negative_control": "b9d831b69c97d20234bb86d3125886e67fba7dae518f807151ce595f848aa3ac"
+}

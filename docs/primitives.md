@@ -659,11 +659,13 @@ in the sequence, and with the causal mask key blocks that no query of a group se
     eliminate dot products and accumulators for unused rows. The order within each active row is preserved.
   - **Paged decode on the 40-core M4 Max.** On native Metal, a completely visible 256-key partition can skip its
     per-key bounds checks. The tail retains the ordinary checks. Both preserve page-list addressing and the existing
-    FP32 reduction order. This applies to 32,769–32,896 visible keys with a single causal query, 32 query heads,
+    FP32 reduction order. This applies to 24,575–24,702 and 32,769–32,896 visible keys with a single causal query, 32 query heads,
     eight KV heads, head dimension 128, inverse-square-root scaling, 64-token pages and FP16 output. Reproducible
     mode at primitive creation and explicit key-length masks select the ordinary path. On two occupied 32K
     Llama 3.1 8B prompts, the final package saved 0.83 and 1.02 ms/token and matched all stock logits bit for bit.
-    [Step 19 hardware results](benchmarks-1.15-step19.md)
+    Starting from 24,574 occupied tokens, the 24K-only package saved 1.24 ms/token in four paired 128-call
+    confirmations. After a 32,768-token prefix, ordinary decode resumes on call 129 (32,897 visible keys).
+    [Step 19 hardware results](benchmarks-1.15-step19.md) and [Step 20 range qualification](benchmarks-1.15-step20.md)
   - **Short decode, Metal** (head dimension 128, up to 512 keys and 8 rows per KV head). One 512-thread group per
     output row computes Q·K, the softmax, and P·V, then writes O directly. K and V can be paged. This needs
     32-lane SIMD-groups and room for 512 threads in the compiled pipeline. Other configurations use Slang decode.

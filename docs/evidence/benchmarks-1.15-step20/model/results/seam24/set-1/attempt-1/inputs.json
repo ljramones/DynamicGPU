@@ -1,0 +1,30 @@
+{
+  "scope": "seam24",
+  "fork": 1,
+  "steps": 128,
+  "depth": 24574,
+  "inputs": "798edaf0a9955d0ad67440f651974aaa52a8a67aaa79d279bdf1932454350388",
+  "tokens": "1a1c0d330d55ad9833215eb9218f391b4d04de205be865fffaff03683b9612a2",
+  "schedule": [
+    [
+      "stock",
+      "native",
+      "exact"
+    ],
+    [
+      "exact",
+      "native",
+      "stock"
+    ],
+    [
+      "native",
+      "stock",
+      "exact"
+    ],
+    [
+      "exact",
+      "stock",
+      "native"
+    ]
+  ]
+}

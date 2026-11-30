@@ -1,0 +1,205 @@
+{
+  "ordinary": [
+    {
+      "schedule": "only",
+      "depth": 4096,
+      "nnjava_ms": 17.287171224609374,
+      "llama_ms": 14.410225138671874,
+      "nnjava_tps": 57.846364046908796,
+      "llama_tps": 69.39516838750554,
+      "nnjava_share": 0.83357912936953,
+      "gap_ms": 2.876946085937499,
+      "remaining_ms_90": 1.2758099594184031
+    },
+    {
+      "schedule": "mixed",
+      "depth": 4096,
+      "nnjava_ms": 19.142452513671877,
+      "llama_ms": 16.7747511796875,
+      "nnjava_tps": 52.23991018317963,
+      "llama_tps": 59.613402862922776,
+      "nnjava_share": 0.8763114949720615,
+      "gap_ms": 2.367701333984378,
+      "remaining_ms_90": 0.5038400917968779
+    },
+    {
+      "schedule": "mixed",
+      "depth": 32768,
+      "nnjava_ms": 32.0949152421875,
+      "llama_ms": 28.822960573242188,
+      "nnjava_tps": 31.157583450650137,
+      "llama_tps": 34.694562255632775,
+      "nnjava_share": 0.8980537993555922,
+      "gap_ms": 3.271954668945309,
+      "remaining_ms_90": 0.06940349414062297
+    }
+  ],
+  "period_changes": [
+    {
+      "set": 0,
+      "nnjava_shift": 1.8552812890625003,
+      "llama_shift": 2.3645260410156244,
+      "gap_shift": -0.5092447519531242
+    },
+    {
+      "set": 1,
+      "nnjava_shift": 1.9578397597656254,
+      "llama_shift": 3.4569932441406253,
+      "gap_shift": -1.4991534843749998
+    },
+    {
+      "set": 2,
+      "nnjava_shift": 1.7527228183593753,
+      "llama_shift": 1.272058837890624,
+      "gap_shift": 0.48066398046875136
+    }
+  ],
+  "schedule_direction_repeats": {
+    "nnjava_shift": true,
+    "llama_shift": true,
+    "gap_shift": false
+  },
+  "profile": [
+    {
+      "engine": "nnjava",
+      "ordinary_control_ms": 16.69324999739583,
+      "trace_over_control": [
+        1.024246068945307,
+        0.999923891689997
+      ],
+      "admitted": true
+    },
+    {
+      "engine": "llama",
+      "ordinary_control_ms": 13.607290255208333,
+      "trace_over_control": [
+        1.0268457288860353,
+        1.0290710445060933
+      ],
+      "admitted": true
+    }
+  ],
+  "compared_roles": [
+    {
+      "role": "Q/K/V projections",
+      "nnjava_ms": 2.09909525,
+      "llama_ms": 1.7300407500000001,
+      "delta_ms": 0.36905449999999984,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "same weighted products"
+    },
+    {
+      "role": "Up, gate and activation",
+      "nnjava_ms": 4.5940622499999995,
+      "llama_ms": 4.99382125,
+      "delta_ms": -0.3997590000000004,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "same projections and SwiGLU"
+    },
+    {
+      "role": "Attention",
+      "nnjava_ms": 3.02405525,
+      "llama_ms": 1.7592372500000002,
+      "delta_ms": 1.2648179999999998,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "main and combine across layers"
+    },
+    {
+      "role": "Vocabulary projection",
+      "nnjava_ms": 1.00812129296875,
+      "llama_ms": 0.9490935,
+      "delta_ms": 0.05902779296874994,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "full vocabulary head"
+    },
+    {
+      "role": "FFN down",
+      "nnjava_ms": 2.975338,
+      "llama_ms": 3.1150112500000002,
+      "delta_ms": -0.13967325000000042,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "NNJava includes residual addition"
+    },
+    {
+      "role": "Attention output",
+      "nnjava_ms": 1.114693875,
+      "llama_ms": 0.8831985,
+      "delta_ms": 0.23149537499999995,
+      "nnjava_covered": 1.0,
+      "llama_covered": 1.0,
+      "admitted": true,
+      "scope": "NNJava includes residual addition"
+    }
+  ],
+  "native_other": [
+    {
+      "metal_function": "kernel_bin_fuse_f32_f32_f32_4",
+      "dispatches_per_token": 64.0,
+      "weighted_ms": 0.2465,
+      "sampled_strata": 1,
+      "total_strata": 1
+    },
+    {
+      "metal_function": "kernel_get_rows_f32",
+      "dispatches_per_token": 2.0,
+      "weighted_ms": 0.0086565,
+      "sampled_strata": 1,
+      "total_strata": 1
+    },
+    {
+      "metal_function": "kernel_rms_norm_mul_f32_4",
+      "dispatches_per_token": 65.0,
+      "weighted_ms": 0.4265325,
+      "sampled_strata": 65,
+      "total_strata": 65
+    },
+    {
+      "metal_function": "kernel_rope_norm_f32",
+      "dispatches_per_token": 64.0,
+      "weighted_ms": 0.30383099999999996,
+      "sampled_strata": 2,
+      "total_strata": 2
+    },
+    {
+      "metal_function": "kernel_set_rows_f32_i64_f16",
+      "dispatches_per_token": 64.0,
+      "weighted_ms": 0.31751225,
+      "sampled_strata": 1,
+      "total_strata": 1
+    }
+  ],
+  "attention_stages": [
+    {
+      "stage": "Main dispatch",
+      "nnjava_ms": 2.691383875,
+      "native_ms": 1.61856075,
+      "delta_ms": 1.072823125
+    },
+    {
+      "stage": "Combine",
+      "nnjava_ms": 0.332671375,
+      "native_ms": 0.1406765,
+      "delta_ms": 0.19199487499999998
+    }
+  ],
+  "strongest_aligned": {
+    "role": "Attention",
+    "nnjava_ms": 3.02405525,
+    "llama_ms": 1.7592372500000002,
+    "delta_ms": 1.2648179999999998,
+    "nnjava_covered": 1.0,
+    "llama_covered": 1.0,
+    "admitted": true,
+    "scope": "main and combine across layers"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "stage": "independent32",
+  "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+  "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+  "model_gate_sha256": "9f46a37c8b38d857420f7eca492732c12ed36423bf0f705c1726b3faa0576c61",
+  "cp": {
+    "stock": [
+      "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+      "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+      "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+      "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+      "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+      "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+    ],
+    "exact": [
+      "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+      "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+      "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+      "/private/tmp/step20-kernels/package/dynamis-gpu-primitives-step20-exact.jar",
+      "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+      "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+    ]
+  },
+  "package": "5958a50688d3de77ae0fc6d9c15b325780ea39050615b2bdc37a3133c1dacc0f",
+  "artifacts_sha256": "aab187908e9d295f5de34f70a61f5067a51b18609f59da8cd1758bbc99736257",
+  "initial_v2_hashes": "2bf54e26dd947a728def08f8c9d9cf791422684be3788fc34c2930947166e37b"
+}

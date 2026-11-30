@@ -1,0 +1,17 @@
+{
+  "attempt": "/private/tmp/step20-depth/results/schedule/p3/attempt-1",
+  "seal": "b6bf48bebcbba65d81a3de554f653478ea5bc80b0036c5c2ad677a92bf08bdfd",
+  "outputs": {
+    "/private/tmp/step20-depth/results/schedule/p3/attempt-1/trajectories.csv": "2a3e3e3444a223131a507d8783e6bd9b1f3f6d5a22e62721cac92a0384c11dc8",
+    "/private/tmp/step20-depth/results/schedule/p3/attempt-1/hashes.csv": "e60a7b34d758e457df70b59e709f0677823158e5d598dc4b58cc52ba368b818e",
+    "/private/tmp/step20-depth/results/schedule/p3/attempt-1/conditions.csv": "09032490265bc5e85f83db48ffa4efa0862a37cada19280a87c6bda901b493ec",
+    "/private/tmp/step20-depth/results/schedule/p3/attempt-1/prefix.csv": "50badbbdc5fa2fdf7d2d91d6c4b23f319ef6bd0a38017a60fb3542b81fddea02",
+    "/private/tmp/step20-depth/results/schedule/p3/attempt-1/tokens.csv": "aeda19d991f09d6dbd64a2f9a90384038aba77d642011a3d4dfebc51815473d9"
+  },
+  "exits": {
+    "C": 0,
+    "A": 0,
+    "D": 0,
+    "B": 0
+  }
+}

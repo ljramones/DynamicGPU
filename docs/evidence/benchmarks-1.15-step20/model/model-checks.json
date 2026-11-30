@@ -1,0 +1,35 @@
+{
+  "verified": [
+    {
+      "scope": "legacy32",
+      "verified_raw_vectors": 3078,
+      "confirmation_verified": 1026,
+      "timing_totals_recomputed": true,
+      "sampled_scores_recomputed": true
+    },
+    {
+      "scope": "independent32",
+      "verified_raw_vectors": 3078,
+      "confirmation_verified": 1026,
+      "timing_totals_recomputed": true,
+      "sampled_scores_recomputed": true
+    },
+    {
+      "scope": "seam24",
+      "verified_raw_vectors": 774,
+      "confirmation_verified": 516,
+      "timing_totals_recomputed": true,
+      "sampled_scores_recomputed": true
+    }
+  ],
+  "model_admitted_scopes": [
+    "legacy32",
+    "independent32",
+    "seam24"
+  ],
+  "admission": {
+    "legacy32": true,
+    "independent32": true,
+    "seam24": true
+  }
+}

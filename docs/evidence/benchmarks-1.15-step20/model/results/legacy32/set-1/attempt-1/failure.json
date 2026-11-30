@@ -1,0 +1,5 @@
+{
+  "time": "2026-11-30T01:48:30.963131+00:00",
+  "type": "FileNotFoundError",
+  "detail": "[Errno 2] No such file or directory: PosixPath('/private/tmp/nnjava-step14-4k/session/build/thermal')"
+}
