@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A kernel's ABI from slangc's reflection: storage buffers by slot, the push-constant parameter block and the group
@@ -23,6 +24,13 @@ public record KernelAbi(List<Buffer> buffers, String parameterName, List<Paramet
     public record Parameter(String name, int offset, String scalarType) { }
     /** A specialization constant: Vulkan {@code constant_id} and Metal {@code function_constant} index (1.7.0). */
     public record Constant(String name, int id, String scalarType) { }
+
+    /**
+     * The parameter-block field types the runtime ABI supports: 32-bit scalars. {@code KernelLibrary} sizes the block
+     * as four bytes per field, so a struct, vector, 64-bit or {@code bool} field (one byte in Metal) would give a
+     * wrong block size or layout.
+     */
+    static final Set<String> PARAMETER_TYPES = Set.of("uint32", "int32", "float32");
 
     @SuppressWarnings("unchecked")
     static KernelAbi fromReflection(String json, String entry) {
@@ -49,8 +57,15 @@ public record KernelAbi(List<Buffer> buffers, String parameterName, List<Paramet
                     Map<String, Object> field = (Map<String, Object>) f;
                     Map<String, Object> fb = (Map<String, Object>) field.get("binding");
                     Map<String, Object> ft = (Map<String, Object>) field.get("type");
+                    String scalarType = (String) ft.get("scalarType");
+                    if (!"scalar".equals(ft.get("kind")) || !PARAMETER_TYPES.contains(scalarType)) {
+                        throw new IllegalArgumentException(entry + ": parameter block " + paramName + " field "
+                                + field.get("name") + " is " + describe(ft) + "; parameter fields must be 32-bit scalars "
+                                + PARAMETER_TYPES.stream().sorted().toList() + ". Flatten structs and vectors into "
+                                + "scalar fields, and pass booleans as uint32.");
+                    }
                     params.add(new Parameter((String) field.get("name"), ((Double) fb.get("offset")).intValue(),
-                            (String) ft.get("scalarType")));
+                            scalarType));
                 }
             }
         }
@@ -66,5 +81,18 @@ public record KernelAbi(List<Buffer> buffers, String parameterName, List<Paramet
             }
         }
         throw new IllegalArgumentException("entry point " + entry + " not in the reflection");
+    }
+
+    /** A reflected type, for error messages: {@code scalar float64}, {@code vector of 3 float32}, {@code struct}. */
+    @SuppressWarnings("unchecked")
+    private static String describe(Map<String, Object> type) {
+        Object kind = type.get("kind");
+        if ("scalar".equals(kind)) return "scalar " + type.get("scalarType");
+        if ("vector".equals(kind) && type.get("elementType") instanceof Map<?, ?> element) {
+            Object count = type.get("elementCount");
+            String n = count instanceof Double d ? String.valueOf(d.intValue()) : String.valueOf(count);
+            return "vector of " + n + " " + ((Map<String, Object>) element).get("scalarType");
+        }
+        return String.valueOf(kind);
     }
 }

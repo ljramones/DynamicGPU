@@ -505,10 +505,16 @@ Write kernels once in Slang, and build them with `dynamis-gpu-shaders` (`ShaderB
   - **Metal:** the source starts with `contract(off)`.
 - **Binding order:** the build checks that Metal buffer indices follow the slots. Declare buffers in slot order, with
   the push-constant block last.
+- **Parameter fields:** every field of the push-constant block must be a 32-bit scalar (`uint32`, `int32` or
+  `float32`), because `KernelLibrary.parameterBytes` counts four bytes per field. The build rejects a struct, vector,
+  array, 64-bit, 16-bit or `bool` field (`bool` is one byte in Metal) and names it; flatten structs into scalar
+  fields and pass booleans as `uint32`. `KernelLibrary` also rejects such a field in a manifest written by an older
+  build.
 - **Running it:** `java -cp dynamis-gpu-shaders.jar org.dynamisengine.gpu.shaders.ShaderBuild --src DIR --out DIR
   --kernels FILE` (`--include DIR` and `--hash DIR` are repeatable). The kernels file has one
   `name source entry [targets]` line per kernel. `targets` is `spirv`, `metal` or both (the default). An FP64 kernel
-  is `spirv` only, because Metal has no `double`. slangc is found through `$SLANGC`, `$VULKAN_SDK` or `~/VulkanSDK`.
+  is `spirv` only, because Metal has no `double`. slangc is found through `--slangc`, then `$SLANGC`, `$VULKAN_SDK/bin`, the newest `~/VulkanSDK/*/macOS/bin`
+  and finally `PATH`. Each candidate must run `slangc -v`, so a broken one (a missing library) is skipped.
 - **DynamisGPU's own kernels** (`fma_probe`) and the capability-tier conformance kernels (`dynamis-gpu-test/src/main/slang`)
   are built by `scripts/build-slang-kernels.sh`.
 - **Not converted:** the older conformance kernels (`vector_add`, `fp_strict`, `error_report`) stay hand-written GLSL

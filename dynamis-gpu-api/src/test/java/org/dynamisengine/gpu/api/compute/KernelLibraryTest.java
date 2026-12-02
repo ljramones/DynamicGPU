@@ -45,6 +45,23 @@ class KernelLibraryTest {
     assertThrows(IllegalArgumentException.class, () -> LIB.entryPoint("missing"));
   }
 
+  /**
+   * A manifest written before ShaderBuild rejected non-scalar parameters can record a nested struct's type as null or
+   * a 64-bit field. parameterBytes counts four bytes per field, so such a block would be undersized; loading it fails.
+   */
+  @Test
+  void rejectsParameterFieldsThatAreNotThirtyTwoBitScalars() {
+    var stale = KernelLibrary.load(KernelLibraryTest.class, "stale");
+    assertEquals(Map.of("n", 0, "alpha", 4), stale.parameterOffsets("ok"));
+    assertEquals(8, stale.parameterBytes("ok"));
+    for (String kernel : List.of("nested", "wide", "boolean", "truncated")) {
+      var e = assertThrows(IllegalStateException.class, () -> stale.parameterBytes(kernel), kernel);
+      assertTrue(e.getMessage().startsWith(kernel + ": parameter field '"), e.getMessage());
+      assertThrows(IllegalStateException.class, () -> stale.parameterTypes(kernel), kernel);
+      assertThrows(IllegalStateException.class, () -> stale.pipeline(kernel, List.of(Access.WRITE), Set.of(), Set.of()), kernel);
+    }
+  }
+
   /** The committed SPIR-V and Metal are the build of the current src/main/slang (scripts/build-slang-kernels.sh). */
   @Test
   void compiledKernelsAreUpToDate() throws Exception {

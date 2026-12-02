@@ -218,9 +218,21 @@ public final class KernelLibrary {
         List<String[]> list = new ArrayList<>();
         String v = get(kernel + ".params");
         if (v.isEmpty()) return list;
-        for (String f : v.split(",")) list.add(f.split(":"));
+        for (String f : v.split(",")) {
+            String[] p = f.split(":");
+            // parameterBytes counts four bytes per field, so only 32-bit scalars can be sized correctly. ShaderBuild
+            // rejects anything else; this catches a manifest written by an older build.
+            if (p.length != 3 || !PARAMETER_TYPES.contains(p[2])) {
+                throw new IllegalStateException(kernel + ": parameter field '" + f + "' is not a 32-bit scalar "
+                        + PARAMETER_TYPES.stream().sorted().toList() + "; rebuild the kernels with a current ShaderBuild");
+            }
+            list.add(p);
+        }
         return list;
     }
+
+    /** The parameter-block field types the ABI supports (see {@link #parameterBytes}). */
+    private static final Set<String> PARAMETER_TYPES = Set.of("uint32", "int32", "float32");
 
     /**
      * A pipeline descriptor for the kernel: its bundle, entry point and group size, with one binding per buffer slot
