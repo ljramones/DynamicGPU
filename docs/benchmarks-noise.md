@@ -308,8 +308,12 @@ only). Both give identical results (`genericKernelsMatchTheSpecializedOnes`).
 - **MoltenVK's compute-bound kernels are 2.1 to 2.8 times slower than native Metal's.**
   - **The two paths:** native Metal compiles Slang's MSL. MoltenVK compiles SPIRV-Cross's translation of the `-O0`
     SPIR-V. Both have fast math off.
-  - **Ruled out:** the lookup tables are `constant` arrays in both (no per-thread copies).
-  - **Not tried:** running `spirv-opt` before MoltenVK, or comparing the two MSL sources on one backend.
+  - **Ruled out:**
+    - The lookup tables are `constant` arrays in both (no per-thread copies).
+    - Optimizing the SPIR-V: `spirv-opt -O` on `noise_grid_2d.spv` gave no gain on MoltenVK at 2048² (Cellular
+      375 us at `-O0`, 379 us optimized; Perlin 124 and 123 us). It also changed OpenSimplex2 FBm 4 results by an
+      ulp, which is why `ShaderBuild` compiles at `-O0`.
+  - **Not tried:** comparing the two MSL sources on one backend.
 - **Buffer-fill reference figures:** the device's own buffer fill of 64 MiB takes 304 us on Metal (221 GB/s) and
   101 us on MoltenVK (665 GB/s). The MoltenVK figure is above the M4 Max's DRAM bandwidth, so caching is likely, and
   neither is a clean write ceiling. The noise kernels' 0.43 ms at 4096² is the more useful figure.

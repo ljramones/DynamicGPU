@@ -61,7 +61,8 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  * on the CPU with the facade's own generator classes, within {@link #tolerance}: {@code 2^-100} (flushed subnormals,
  * as on Apple GPUs) plus, where the configuration evaluates a device division or square root (fractal bounding,
  * domain warp, Euclidean cellular distances, {@code Distance2Div}), {@code (8 + 4 octaves) 2^-24 (1 + |v|)}. Measured
- * on an M4 Max (native Metal and MoltenVK): bit for bit.</li>
+ * on an M4 Max (native Metal and MoltenVK): bit for bit, but for the sign of a few zero results (-0 for +0, equal
+ * values).</li>
  * <li><b>Against the facade</b> ({@code FastNoiseLite.fillGrid2D/3D}, {@code DomainWarp} then {@code GetNoise}): the
  * difference is the float coordinate rounding times the field's slope, so it grows with {@code |coordinate *
  * frequency|}: measured at most 5.2e-5 for |coordinate| up to 1e3 and 4.2e-4 up to 1e4 (fastnoiselitenouveau's
