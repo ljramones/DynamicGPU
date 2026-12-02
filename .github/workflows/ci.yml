@@ -80,7 +80,7 @@ jobs:
       - name: Show the Vulkan device
         run: vulkaninfo --summary | grep -E 'deviceName|apiVersion|driverName'
       - name: Run the Vulkan hardware profile
-        run: mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
+        run: mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

@@ -65,8 +65,10 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  * values).</li>
  * <li><b>Against the facade</b> ({@code FastNoiseLite.fillGrid2D/3D}, {@code DomainWarp} then {@code GetNoise}): the
  * difference is the float coordinate rounding times the field's slope, so it grows with {@code |coordinate *
- * frequency|}: measured at most 5.2e-5 for |coordinate| up to 1e3 and 4.2e-4 up to 1e4 (fastnoiselitenouveau's
- * docs/SHADERS.md, and docs/benchmarks-noise.md here). Cellular {@code CellValue} is discontinuous at cell borders, so
+ * frequency|}: mostly within 5.2e-5 for |coordinate| up to 1e3 and 4.2e-4 up to 1e4 (fastnoiselitenouveau's
+ * docs/SHADERS.md, and docs/primitives.md here). Single points can differ by more where the facade's own field
+ * jumps: 3D OpenSimplex2, as in upstream FastNoiseLite, is discontinuous by up to about 0.005 at some points, and
+ * fractals amplify it (0.0114 measured with PingPong). Cellular {@code CellValue} is discontinuous at cell borders, so
  * a point within that rounding of a border can take the neighbouring cell's value. For large worlds, rebase
  * coordinates near the origin.</li>
  * </ol>

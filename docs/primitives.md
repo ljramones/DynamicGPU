@@ -1124,6 +1124,9 @@ contract is `GpuNoise.contract()`, with two statements for every element:
    - **Measured on the M4 Max:** about 9.0 million elements per backend, on native Metal and MoltenVK. All are bit for
      bit; the worst error / bound is 0. Ninety-four OpenSimplex2 3D outputs are -0 where the reference is +0, with
      equal values; that is consistent with Slang folding `0.0f + v`.
+   - **Apple GPUs only:** the bound holds on devices that round unmarked multiplies as written, as Apple GPUs do
+     (native and through MoltenVK). `ShaderBuild` marks additions `NoContraction` but not multiplies, and other Vulkan
+     drivers may reassociate or fuse them. The noise suite therefore runs on the Apple GPU CI jobs, not on lavapipe.
    - **Checking the reference:** where no coordinate rounds (power-of-two frequency and lacunarity, exactly
      representable points, no skew or rotation), the reference equals the facade bit for bit
      (`GpuNoiseReferenceTest`, 80 configurations and the BasicGrid warp).

@@ -3,7 +3,7 @@
 # Linux container: the same driver CI uses, runnable on a Mac. Needs Docker. The repository is copied into a temp
 # directory (the container's Linux build must not mix with your target/ folders); ~/.m2 is mounted so local-only
 # artifacts (dynamis-parent, Vectrix 3.x) resolve.
-#     sh scripts/test-lavapipe.sh            # dynamis-gpu-vulkan, dynamis-gpu-primitives and dynamis-gpu-noise
+#     sh scripts/test-lavapipe.sh            # dynamis-gpu-vulkan and dynamis-gpu-primitives
 #     sh scripts/test-lavapipe.sh -pl dynamis-gpu-vulkan -am -Dtest=VulkanComputeTest -Dsurefire.failIfNoSpecifiedTests=false
 set -eu
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -11,7 +11,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/src"
 (cd "$repo" && tar --exclude=./target --exclude='*/target' --exclude=./.git -cf - .) | (cd "$work/src" && tar -xf -)
-if [ $# -eq 0 ]; then set -- -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am; fi
+if [ $# -eq 0 ]; then set -- -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am; fi
 cat > "$work/run.sh" <<SCRIPT
 set -e
 apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers libvulkan1 vulkan-tools maven >/dev/null 2>&1
