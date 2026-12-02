@@ -225,7 +225,7 @@ and Mesa does.
   `VK_EXT_layer_settings` (`MVK_CONFIG_FAST_MATH_ENABLED = 0`). Other drivers ignore the setting.
 
 **Fused multiply-add.** Vulkan does not require `fma` to be fused: its precision rules treat it as a multiply
-followed by an add, and lavapipe rounds twice. Metal's `fma` is fused. Check `GpuCapabilities.FUSED_FMA` before
+followed by an add. We observed both behaviours on lavapipe, depending on the host and driver. Metal's `fma` is fused. Check `GpuCapabilities.FUSED_FMA` before
 relying on one rounding.
 
 Mark `fma` calls `NoContraction` too when their rounding matters. Mesa otherwise rewrites expressions such as
