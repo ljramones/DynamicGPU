@@ -17,3 +17,7 @@ primitives="$repo/dynamis-gpu-primitives/src/main/slang"
 java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
   --src "$primitives" --kernels "$primitives/kernels.list" \
   --out "$repo/dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels"
+noise="$repo/dynamis-gpu-noise/src/main/slang"
+java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
+  --src "$noise" --kernels "$noise/kernels.list" \
+  --out "$repo/dynamis-gpu-noise/src/main/resources/org/dynamisengine/gpu/noise/kernels"

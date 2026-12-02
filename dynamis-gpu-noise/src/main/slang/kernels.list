@@ -1,0 +1,4 @@
+# name source entry: FastNoiseLite noise grids, built into src/main/resources/org/dynamisengine/gpu/noise/kernels
+noise_grid_2d noise_grid_2d.slang noise_grid_2d
+noise_grid_3d noise_grid_3d.slang noise_grid_3d
+noise_warp_grid_2d noise_warp_grid_2d.slang noise_warp_grid_2d

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+           http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.dynamisengine</groupId>
+    <artifactId>dynamisgpu-parent</artifactId>
+    <version>1.14.1</version>
+  </parent>
+  <artifactId>dynamis-gpu-noise</artifactId>
+  <name>DynamisGPU noise bridge</name>
+  <!-- FastNoiseLite Nouveau's Slang port run on the compute API: 2D, 3D and domain-warped grids. The only DynamisGPU
+       module that depends on fastnoiselitenouveau, as dynamis-gpu-vectrix is the bridge to Vectrix. -->
+  <dependencies>
+    <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-api</artifactId></dependency>
+    <dependency><groupId>com.cognitivedynamics</groupId><artifactId>fastnoiselitenouveau</artifactId></dependency>
+    <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-metal</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-vulkan</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- The CPU baselines of the benchmark use FastNoiseLite's SIMD fills, which need the Vector API module. -->
+          <argLine>--enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector</argLine>
+          <systemPropertyVariables>
+            <compute.metal.required>${compute.metal.required}</compute.metal.required>
+            <compute.vulkan.required>${compute.vulkan.required}</compute.vulkan.required>
+            <noise.benchmark>${noise.benchmark}</noise.benchmark>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+  <properties>
+    <noise.benchmark>false</noise.benchmark>
+  </properties>
+</project>

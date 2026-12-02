@@ -1,0 +1,77 @@
+package org.dynamisengine.gpu.noise;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cognitivedynamics.noisegen.FastNoiseLite;
+import java.util.EnumSet;
+import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.noise.GpuNoise.Grid2D;
+import org.dynamisengine.gpu.noise.GpuNoise.Grid3D;
+import org.dynamisengine.gpu.test.compute.MockComputeProvider;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * GpuNoise on the mock backend. The mock executes only its vector_add conformance kernel (as for every primitive), so
+ * this covers what runs before a kernel does: argument checks against the device's limits, and the refusal of a
+ * pipeline the backend cannot run. The kernels themselves run in MetalGpuNoiseTest and VulkanGpuNoiseTest.
+ */
+class MockGpuNoiseTest {
+    GpuDevice device;
+    GpuBuffer out;
+
+    @BeforeEach void open() {
+        device = new MockComputeProvider().adapters().getFirst().open();
+        out = device.allocate(new BufferDescriptor(4 * 1024, EnumSet.of(BufferUsage.STORAGE), Placement.PRIVATE));
+    }
+
+    @AfterEach void close() { out.close(); device.close(); }
+
+    @Test void checksArgumentsBeforeDispatch() {
+        try (var gpu = GpuNoise.create(device, new FastNoiseLite()); var e = device.encoder()) {
+            var g = new Grid2D(32, 32, 0, 0, 1, 1);
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, g, out, 1));          // 1024 + 1 > 1024 floats
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, g, out, -1));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, new Grid2D(2, 1, 0, 0, 1, 1), out, 0xFFFF_FFFFL));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode3D(e, new Grid3D(16, 8, 9, 0, 0, 0, 1, 1, 1), out, 0));
+            // the mock allows 65535 groups per dimension: 65536 rows is one too many
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, new Grid2D(1, 65536, 0, 0, 1, 1), out, 0));
+            // lattice reach: 2 * 1e11 * frequency 0.01 = 2e9 > 2^30
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, new Grid2D(2, 2, 1e11f, 0, 1, 1), out, 0));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, g, null, 0));   // Checks.notNull
+        }
+    }
+
+    @Test void warpedInstancesFill2DOnly() {
+        try (var gpu = GpuNoise.createWarped(device, new FastNoiseLite(), new FastNoiseLite()); var e = device.encoder()) {
+            assertTrue(gpu.warped());
+            assertThrows(UnsupportedOperationException.class, () -> gpu.encode3D(e, Grid3D.cube(2, 0, 0, 0), out, 0));
+            var amp = new FastNoiseLite(); amp.SetDomainWarpAmp(3e8f);   // a warp of up to 4 * 3e8 * 3 octaves, at frequency 1, is over 2^30
+            amp.SetFrequency(1f);
+            try (var far = GpuNoise.createWarped(device, amp, amp)) {
+                assertThrows(IllegalArgumentException.class, () -> far.encode2D(e, new Grid2D(2, 2, 0, 0, 1, 1), out, 0));
+            }
+        }
+    }
+
+    @Test void theMockRefusesThePipeline() {
+        try (var gpu = GpuNoise.create(device, new FastNoiseLite()); var e = device.encoder()) {
+            var ex = assertThrows(ComputeException.class, () -> gpu.encode2D(e, new Grid2D(8, 8, 0, 0, 1, 1), out, 0));
+            // The mock runs vector_add only and refuses other kernels with NATIVE_ERROR ("Mock supports vector_add only").
+            assertEquals(ComputeException.Code.NATIVE_ERROR, ex.code());
+            assertTrue(ex.getMessage().contains("vector_add"), ex.getMessage());
+        }
+        var gpu = GpuNoise.create(device, new FastNoiseLite());
+        gpu.close();
+        assertThrows(IllegalStateException.class, () -> gpu.fill2D(new Grid2D(1, 1, 0, 0, 1, 1)));
+    }
+
+    @Test void theParameterBlocksFitThePortableMinimum() {
+        for (String k : GpuNoise.KERNELS.kernels()) {
+            assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
+            assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
+        }
+        assertEquals(3, GpuNoise.KERNELS.kernels().size());
+    }
+}
