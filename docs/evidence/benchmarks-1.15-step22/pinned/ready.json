@@ -1,0 +1,79 @@
+{
+  "utc": "2026-11-30T14:47:08.370625+00:00",
+  "model_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "model_stat": [
+    4920738944,
+    1755300975954909957
+  ],
+  "pins": {
+    "/private/tmp/step22-pinned/history-jars/0-model.jar": "68e46027ba335fe769b43dc00ca259dcca2b613d3e21c766330e81d91ccb4282",
+    "/private/tmp/step22-pinned/history-jars/1-api.jar": "5fdb333f19587a977cefcebdc0ea3f89604789dc0e58eaa21f020269f2b4776f",
+    "/private/tmp/step22-pinned/history-jars/2-metal.jar": "fa17ff4867087b239ece79345b9aa0341020fd96909895832874c4ddef6f0634",
+    "/private/tmp/step22-pinned/history-jars/3-primitives.jar": "eba0a17fd7029e87708b32d5e69db10cad389ae76e5c37bd2febd757504e74fc",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4",
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar": "573539a465071236da5ac1571baacdeca7b54af2ca2e950714b81cc93bebb192",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar": "193397b3c067489e8e06867204ffa3d36885f42f537a4443dd27255a91f7292a",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar": "9b4bc32619fb9f7db5226c5cb962ff74bb5be254c14e253077cdbf5aeeb66e83",
+    "/private/tmp/step21-kernels/packages/both/dynamis-gpu-primitives-step21-both.jar": "6c914846fbc8859531cbe30902a0cf64570284b08dc85cb824ef34cae42af8fc",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4",
+    "/opt/homebrew/opt/llama.cpp/lib/libllama.dylib": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+    "/opt/homebrew/opt/ggml/libexec/libggml-metal.so": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+    "/private/tmp/step13-20261128/context/build/thermal": "0b54b4db9bc9f42eade899b68cef5250eca93bea54358b0ecd0e5f5e29d89ec0",
+    "/private/tmp/step20-model/build/native": "445d03de8fe86c8c3d4a96b1fdebb9d3eabae2a7b32f458c082f290a91fa5687",
+    "/private/tmp/step20-model/build/native.cpp": "c8b2062ec55deb6f730c18984d1e06caf0423e521cf7abdc032a23a10e38f708",
+    "/private/tmp/step21-kernels/packages/both/artifacts.json": "1a87389d5823bf67ccefdc337328f70ef3cec13c2242249f64b26d8095e7f51c",
+    "/private/tmp/step22-pinned/fixtures/legacy32.csv": "f053a4e1badc6ffc50caabf510c15d66a52fe77625ec41ea678b9bed8acadee4",
+    "/private/tmp/step22-pinned/fixtures/short4.csv": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+    "/private/tmp/step22-pinned/fixtures/short4-hashes.csv": "1ec898f1d8138b58d9d7abed2bd5b2c3f12a2888c72c5c2f28516afc8a1bf18e",
+    "/private/tmp/step22-pinned/fixtures/legacy32-hashes.csv": "e4a3a75ce688ad41c97b8cda967f371c6ba171df855aeade5414d30304bd8b8c",
+    "/private/tmp/step22-pinned/fixtures/independent32.csv": "8b98dc59905703921e29ab6af55c1d0de9b94cb6f0ba5b5e8bed497f19043e39",
+    "/private/tmp/step22-pinned/fixtures/independent32-hashes.csv": "fe0a35e6ff14bec21ab17c8a66d1aa7e741fa87428bf09118326fd504c2038e0",
+    "/private/tmp/step22-pinned/classes21/Resident20.class": "025cfa256013b20c52d5b1ca02e9799982ee994c3897f0385294af2167241fc5",
+    "/private/tmp/step22-pinned/classes10/org/dynamisengine/nn/step10/Legacy22.class": "194cf39f5e93891743de358fdae6e50d6942d601213f7fb054d01431018368f8",
+    "/private/tmp/step22-pinned/support/step13_reference.py": "0e16712c9fb933313f2790e56b74f864de8d2613c1c7024bedaa1d6587dac965",
+    "/private/tmp/step22-pinned/support/score.py": "fe5ecf23519201fc43e72d86fe501589ebccd3309972f6daeddcedfc1eae5620",
+    "/private/tmp/step22-pinned/protocol.md": "6f7e3cdd18c2521ffcadd0c1e7fc6651e4ef90b22071a10461a9b0d1e44d51aa",
+    "/private/tmp/step22-pinned/common.py": "f5c382621938c4bdd76be5ddb99bc4e59f0665662ece7716cec4a8b9a9697a72",
+    "/private/tmp/step22-pinned/Legacy22.java": "5d7fea73cce68ec0f01ea46a8d243f64cc60d852331e0e1b88ae2122dd39cdf4",
+    "/private/tmp/step22-pinned/Resident20.java": "3d17e5eb50fbb2647b9bdb5edefd6e8f2cd19f96e07703bff4e148e22a59f78e",
+    "/private/tmp/step22-pinned/origins.json": "c9d8aa9a6807f64414cef8265b846d494c3925adac063af204bbc85c18990aaf",
+    "/private/tmp/step22-pinned/historical-members.csv": "f570bd7d6f44d103a2c0c128abd3f940ad7f32fbd434fc7da00f9f644defb755",
+    "/private/tmp/step22-pinned/prepare.py": "32b4f3bc64dc6494e10145f3e35998644134b6568aba3641627d8b3b931fc584",
+    "/private/tmp/step22-pinned/run.py": "6c3460d23bd1dbd3889dae8b2878b55efe1a4e97aa4c0a0e6465b8f2bef48ec3",
+    "/private/tmp/step22-pinned/score.cpp": "64f98ac35b11b02bcb740e08a29280f594cc283fad290f27d30e5e946278c610",
+    "/private/tmp/step22-pinned/score": "bd6c123b4e4c39a7041baec83c7af5d95eeb36f248b89ff938ca8d54eb1b8798"
+  },
+  "open_orders": {
+    "short4": "CBA",
+    "legacy32": "BAC",
+    "independent32": "ACB"
+  },
+  "orders": {
+    "short4": [
+      "ABC",
+      "BCA",
+      "CAB",
+      "CBA",
+      "BAC",
+      "ACB"
+    ],
+    "legacy32": [
+      "CAB",
+      "BCA",
+      "ABC",
+      "ACB",
+      "BAC",
+      "CBA"
+    ],
+    "independent32": [
+      "CBA",
+      "BAC",
+      "ACB",
+      "ABC",
+      "BCA",
+      "CAB"
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "4k-schedule": {
+    "initial_exit": 0,
+    "accepted_receipt": "4k-schedule-1.json",
+    "exit": 0
+  },
+  "legacy32": {
+    "initial_exit": 1,
+    "accepted_receipt": "legacy32-2.json",
+    "exit": 0
+  },
+  "independent32": {
+    "initial_exit": 0,
+    "accepted_receipt": "independent32-1.json",
+    "exit": 0
+  },
+  "seam24": {
+    "initial_exit": 0,
+    "accepted_receipt": "seam24-1.json",
+    "exit": 0
+  },
+  "isolated": {
+    "initial_exit": 0,
+    "accepted_receipt": "isolated-1.json",
+    "exit": 0
+  },
+  "replay": {
+    "initial_exit": 0,
+    "accepted_receipt": "replay-1.json",
+    "exit": 0
+  },
+  "4k-profile-nnjava": {
+    "initial_exit": 0,
+    "accepted_receipt": "4k-profile-nnjava-1.json",
+    "exit": 0
+  },
+  "4k-profile-llama": {
+    "initial_exit": 0,
+    "accepted_receipt": "4k-profile-llama-1.json",
+    "exit": 0
+  },
+  "routes-legacy32": {
+    "initial_exit": 0,
+    "accepted_receipt": "routes-legacy32-1.json",
+    "exit": 0
+  },
+  "routes-independent32": {
+    "initial_exit": 0,
+    "accepted_receipt": "routes-independent32-1.json",
+    "exit": 0
+  },
+  "routes-seam24": {
+    "initial_exit": 0,
+    "accepted_receipt": "routes-seam24-1.json",
+    "exit": 0
+  },
+  "conformance": {
+    "initial_exit": 0,
+    "accepted_receipt": "conformance-1.json",
+    "exit": 0
+  }
+}

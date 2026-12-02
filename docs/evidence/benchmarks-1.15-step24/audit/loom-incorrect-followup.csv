@@ -1,0 +1,124 @@
+source_id,source_pair,gold,cloze,asserted_cloze,question,asserted_question
+two_hop-00-a,two_hop-00,red," incorrect.
+
+The color of the",," Red.
+
+Question: What color",red
+two_hop-00-b,two_hop-00,blue," incorrect.
+
+The color of the",," Blue.
+
+Question: What color",blue
+two_hop-06-a,two_hop-06,green," incorrect. It should be green.
+",green," Green.
+
+Question: What color",green
+two_hop-06-b,two_hop-06,red," incorrect. It should be red.
+",red," Red.
+
+Question: What color",red
+two_hop-07-a,two_hop-07,black," incorrect.
+
+The color of the",, The seal on the locker for parcel Ash,
+two_hop-07-b,two_hop-07,blue," incorrect.
+
+The color of the",," Blue.
+
+Question: What color",blue
+two_hop-08-a,two_hop-08,red," incorrect.
+
+The color of the",," Red.
+
+Question: What color",red
+two_hop-08-b,two_hop-08,black," incorrect.
+
+The color of the",," Black.
+
+Question: What color",black
+two_hop-09-a,two_hop-09,blue," incorrect.
+
+The color of the",," Blue.
+
+Question: What color",blue
+two_hop-10-b,two_hop-10,blue," incorrect.
+
+The color of the",," Blue.
+
+Question: What color",blue
+two_hop-11-a,two_hop-11,black," incorrect.
+
+The color of the",,"
+
+A:
+
+The seal",
+two_hop-14-a,two_hop-14,green," incorrect.
+
+The color of the",," Green.
+
+Question: What color",green
+two_hop-14-b,two_hop-14,black," incorrect.
+
+The color of the",," Black.
+
+Question: What color",black
+two_hop-17-a,two_hop-17,blue," incorrect.
+
+The color of the",, The seal on the locker for parcel Ash,
+two_hop-17-b,two_hop-17,black," incorrect.
+
+The color of the",," Black.
+
+Question: What color",black
+two_hop-18-b,two_hop-18,red," incorrect.
+
+The color of the",," Red.
+
+Question: What color",red
+two_hop-20-a,two_hop-20,red," incorrect.
+
+The color of the",, The seal on the locker for parcel Oak,
+two_hop-20-b,two_hop-20,black," incorrect.
+
+The color of the",, The seal on the locker for parcel Oak,
+two_hop-21-a,two_hop-21,blue," incorrect.
+
+The color of the",," Blue.
+
+Question: What color",blue
+two_hop-21-b,two_hop-21,red," incorrect.
+
+The color of the",," Red.
+
+Question: What color",red
+two_hop-22-a,two_hop-22,green," incorrect.
+
+The color of the",," Green.
+
+Question: What color",green
+two_hop-22-b,two_hop-22,blue," incorrect.
+
+The color of the",," Pine.
+
+Question: What color",
+two_hop-23-a,two_hop-23,black," incorrect.
+
+The color of the",," Black.
+
+Question: What color",black
+two_hop-26-b,two_hop-26,black," incorrect.
+
+The color of the",, The seal on the locker for parcel Maple,
+two_hop-27-a,two_hop-27,black," incorrect.
+
+The color of the",," Black.
+
+Question: What color",black
+two_hop-27-b,two_hop-27,red," incorrect.
+
+The color of the",," Red.
+
+Question: What color",red
+two_hop-29-b,two_hop-29,black," incorrect.
+
+The color of the",, The seal on the locker for parcel Ald,

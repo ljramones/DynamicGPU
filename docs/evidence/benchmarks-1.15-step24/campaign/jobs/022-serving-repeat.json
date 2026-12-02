@@ -1,0 +1,8 @@
+{
+  "kind": "serving",
+  "args": [
+    "confirm"
+  ],
+  "sha256": "a0a1ae36eb7c44bc608d020963c6086d3b902472e2aae3c64c818d3fc1010828",
+  "submitted": "2026-11-30T17:42:00.297127+00:00"
+}

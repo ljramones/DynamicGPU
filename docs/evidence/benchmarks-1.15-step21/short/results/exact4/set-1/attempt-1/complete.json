@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "stage": "exact4",
+    "package": "/private/tmp/step21-kernels/packages/bench",
+    "package_sha256": "33cb017fe1b7a3f838581f27b2c167d5bdfec18dd8b2d0c250f1336ce4f3f920",
+    "artifacts_sha256": "bc7eb1c911dadb85c69fb0a469c08317beb5e83b0a9167270504d68a63cf916e",
+    "source_seal": "a4b2502333561cd6053cdb5df3b301de7b36f967adf999c9c3b4301b1e0a3653",
+    "fork": 1,
+    "order": [
+      "CAB",
+      "ABC",
+      "BAC",
+      "CBA"
+    ],
+    "open_order": "CA"
+  },
+  "process_exits": {
+    "C": 0,
+    "A": 0,
+    "B": 0
+  },
+  "ledgers": {
+    "trajectories.csv": "937ceeca75e5fb1be106b87bfbd78cab5bbc61764361b1f8062d841ac946fc97",
+    "tokens.csv": "91c0b667b22d1a745a99fbb27ae9225967d0a6c25214879b70c3b1be88cb6765",
+    "pages.csv": "e8b7e2fb7519cc73f3f85bf263516b1c6abaaf130a0ff2eb45d1d6adfde601bd",
+    "conditions.csv": "e6a51dc6d8ec0071ab9270dc759a6e4851476c3210236ee8dd7f5c66d335ef88",
+    "prefix.csv": "454cdb68f29efad7874dd9d6443b05fbb9fab5a1e0cc84a46945690f923a5544",
+    "agreement.csv": "03a69635bc56d14e3a1b5d03b791b340d07874788e6ab47388aeba77bf73e4b6",
+    "hashes.csv": "0d0c2ce7def2346f41b6f9467cf05b16dd1198cb1a32ea809d301dc242b5bf6f"
+  }
+}

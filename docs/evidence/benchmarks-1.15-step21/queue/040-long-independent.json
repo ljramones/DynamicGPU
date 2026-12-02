@@ -1,0 +1,11 @@
+{
+  "task": "long",
+  "args": [
+    "independent32"
+  ],
+  "ready": [
+    "/private/tmp/step21-long/run.py",
+    "/private/tmp/step21-long/ready.json",
+    "/private/tmp/step21/results/execution/030-long-original.json"
+  ]
+}

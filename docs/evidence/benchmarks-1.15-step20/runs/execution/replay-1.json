@@ -1,0 +1,17 @@
+{
+  "stage": "replay",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step20-kernels/replay.py"
+  ],
+  "start": "2026-11-30T02:49:04.353620+00:00",
+  "ready": [
+    "/private/tmp/step20-kernels/probe-ready.json"
+  ],
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "script_sha256": "2f1a5ec76c7620e2bde4f88ade5297fc650cdb1124001341c55b2443556b4268",
+  "end": "2026-11-30T02:49:10.753704+00:00",
+  "exit": 0,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

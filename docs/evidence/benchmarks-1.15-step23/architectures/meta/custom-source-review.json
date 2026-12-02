@@ -1,0 +1,60 @@
+{
+  "loom": {
+    "configuration_loompythia.py": {
+      "imports": [
+        "transformers"
+      ],
+      "io_or_dynamic_primitives": []
+    },
+    "modeling_loompythia.py": {
+      "imports": [
+        "configuration_loompythia",
+        "importlib",
+        "math",
+        "torch",
+        "torch.nn.functional",
+        "transformers",
+        "transformers.cache_utils",
+        "transformers.modeling_outputs",
+        "typing"
+      ],
+      "io_or_dynamic_primitives": []
+    }
+  },
+  "mhc": {
+    "modeling_pythia_mhc.py": {
+      "imports": [
+        "configuration_pythia_mhc",
+        "importlib",
+        "torch",
+        "torch.nn.functional",
+        "transformers",
+        "transformers.cache_utils",
+        "transformers.modeling_outputs",
+        "typing"
+      ],
+      "io_or_dynamic_primitives": []
+    },
+    "configuration_pythia_mhc.py": {
+      "imports": [
+        "transformers"
+      ],
+      "io_or_dynamic_primitives": []
+    }
+  },
+  "loop": {
+    "modeling_loopformer.py": {
+      "imports": [
+        "dataclasses",
+        "math",
+        "torch",
+        "torch.nn",
+        "torch.nn.functional",
+        "transformers",
+        "transformers.generation.utils",
+        "transformers.modeling_outputs"
+      ],
+      "io_or_dynamic_primitives": []
+    }
+  }
+}

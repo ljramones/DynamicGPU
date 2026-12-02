@@ -1,0 +1,31 @@
+{
+  "files": {
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar": "573539a465071236da5ac1571baacdeca7b54af2ca2e950714b81cc93bebb192",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar": "193397b3c067489e8e06867204ffa3d36885f42f537a4443dd27255a91f7292a",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar": "9b4bc32619fb9f7db5226c5cb962ff74bb5be254c14e253077cdbf5aeeb66e83",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-primitives-joint.jar": "3ad686a1ffcbb73653d65bd4c1f1d5e943f4e2519a10893ac622787faf6de1c0",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step14-4k/session/build/native": "072dcc66f1f0f49a7b6bc27c7ca7717a9921469d1b4a5e55ee181bf379fd015a",
+    "/opt/homebrew/opt/llama.cpp/lib/libllama.dylib": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+    "/opt/homebrew/opt/ggml/libexec/libggml-metal.so": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+    "/private/tmp/nnjava-step14-4k/repo/benchmarks/step13-context/fixtures/tokens-4096.csv": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+    "/private/tmp/nnjava-step14-4k/repo/benchmarks/step13-context/fixtures/tokens-32768.csv": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4"
+  },
+  "revisions": {
+    "gpu": "462d84c33600b37b9c41449fca85561351ff10b9",
+    "nn": "2438b75a49ac6c545187199f0326e038a8f01665"
+  },
+  "orders": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB"
+  ],
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "hardware": "Apple M4 Max",
+  "supply": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=35979363)\t79%; AC attached; not charging present: true",
+  "power": "Battery Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             0\n hibernatefile        /var/vm/sleepimage\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n disksleep            10",
+  "start": "2026-11-29T22:47:43.683548+00:00"
+}

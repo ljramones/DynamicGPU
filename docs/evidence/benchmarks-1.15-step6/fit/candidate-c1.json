@@ -1,0 +1,14 @@
+{
+ "name": "C1",
+ "frozen_at": "2026-11-27T01:40Z",
+ "fit_set": "Step 5 archive (752 observations: selector-metal/vulkan, their repeats, heldout raw products) + Step 6 calibration (metal-grid-cal, vulkan-grid-cal, 84 cases each); no validation-inventory case was used",
+ "variant": {"skinny_t_mode": "maxstream", "small16": [1500000.0, 76, 65536], "simd_floor_bw": 100000.0, "simd_floor_both": false},
+ "rules": [
+  "SKINNY, B transposed, one product (batch 1), fewer than 256 groups of 16 columns: max(stream B at the full rate, group latency) -- the rule that applied below 32 groups",
+  "SMALL, B transposed, m <= 16, one product: 2 * 16 * pad(n,16) * k / (1.5e6 * fill(groups, 76)), times 1 + (k - 4096) / 65536 beyond k = 4096 (was 2.15e6, 190, 16384)",
+  "SIMDGROUP_MATRIX, B transposed, m < 64, one product: at least bBytes / 1.0e5 us (B streamed at 100 GB/s)"
+ ],
+ "fit_result": {"METAL": {"cases": 460, "over_1.15": 0, "max": 1.09}, "VULKAN": {"cases": 460, "over_1.15": 4, "max": 1.335, "note": "the 4 are Step 5 archive ordinary-B rows-check cases (m 5-6, n 4096/11008, MoltenVK) that the Step 5 estimator also fails; C1 does not touch ordinary-B SMALL or SKINNY; the fresh calibration rows-B cases score max 1.065"}},
+ "baseline_on_calibration": {"METAL": {"cases": 84, "over_1.15": 33, "max": 2.29}, "VULKAN": {"cases": 84, "over_1.15": 33, "max": 2.169}},
+ "flat_region": "SMALL rate 1.4e6-1.7e6 with full 70-100 and k divisor 16384-65536, and SIMDGROUP floor 0.8e5-1.1e5 B/us, give the same fit-set result; the middle values were taken"
+}

@@ -1,0 +1,10 @@
+2026-11-30T14:49:47.187104+00:00 short4 opening native
+2026-11-30T14:49:54.428223+00:00 short4 opening step21
+2026-11-30T14:50:15.649672+00:00 short4 opening step10
+2026-11-30T14:50:51.164808+00:00 short4 block 1 ABC
+2026-11-30T14:51:03.655948+00:00 short4 block 2 BCA
+2026-11-30T14:51:16.392739+00:00 short4 block 3 CAB
+2026-11-30T14:51:29.170088+00:00 short4 block 4 CBA
+2026-11-30T14:51:41.891342+00:00 short4 block 5 BAC
+2026-11-30T14:51:55.033145+00:00 short4 block 6 ACB
+2026-11-30T14:51:55.860499+00:00 short4 complete {'frozen_checked': 263, 'frozen_failed': 0, 'failed_frozen_positions': [], 'checks': {'step21': {'compared': 129, 'pass_count': 129, 'max_kl': 0.00063264667162094, 'top1_equal': 129}, 'step10': {'compared': 129, 'pass_count': 129, 'max_kl': 0.00063264667162094, 'top1_equal': 129}}}

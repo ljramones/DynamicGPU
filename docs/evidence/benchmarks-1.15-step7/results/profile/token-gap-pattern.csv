@@ -1,0 +1,25 @@
+run,backend,window,round,dispatches,gap_us_p50,gaps_over_100us,fraction_internal_gap_time_over_100us,right_indices_over_100us
+metal-token,METAL,after-10min,0,448,0.417,6,0.818133,64 131 197 262 328 395
+metal-token,METAL,after-10min,1,448,0.417,6,0.818518,64 131 197 262 328 395
+metal-token,METAL,after-10min,2,448,0.417,6,0.829645,64 131 197 262 328 396
+metal-token,METAL,after-10min,3,448,0.417,6,0.836534,64 131 197 262 328 396
+metal-token,METAL,after-10min,4,448,0.417,6,0.82974,64 131 197 262 328 395
+metal-token,METAL,after-10min,5,448,0.417,6,0.811521,64 131 197 262 328 395
+metal-token,METAL,after-10min,6,448,0.417,6,0.822297,64 131 197 262 328 395
+metal-token,METAL,after-10min,7,448,0.417,6,0.821493,64 131 197 262 328 395
+metal-token,METAL,after-10min,8,448,0.417,6,0.828347,64 131 197 262 328 395
+metal-token,METAL,after-10min,9,448,0.417,6,0.816101,64 131 197 262 328 395
+metal-token,METAL,after-10min,10,448,0.458,6,0.845929,64 131 197 262 328 395
+metal-token,METAL,after-10min,11,448,0.417,6,0.841263,64 131 197 262 328 395
+metal-token,METAL,before,0,448,0.417,6,0.809711,64 131 197 262 328 395
+metal-token,METAL,before,1,448,0.417,6,0.818646,64 131 197 262 328 395
+metal-token,METAL,before,2,448,0.458,6,0.855752,64 131 197 262 328 395
+metal-token,METAL,before,3,448,0.417,6,0.850362,64 131 197 262 328 395
+metal-token,METAL,before,4,448,0.417,6,0.818677,64 131 197 262 328 395
+metal-token,METAL,before,5,448,0.417,6,0.840791,64 131 197 262 328 395
+metal-token,METAL,before,6,448,0.458,6,0.849886,64 131 197 262 328 395
+metal-token,METAL,before,7,448,0.416,6,0.838506,64 131 197 262 328 395
+metal-token,METAL,before,8,448,0.417,6,0.842383,64 131 197 262 328 395
+metal-token,METAL,before,9,448,0.417,6,0.843211,64 131 197 262 328 395
+metal-token,METAL,before,10,448,0.458,6,0.834902,64 131 197 262 328 395
+metal-token,METAL,before,11,448,0.417,6,0.838043,64 131 197 262 328 395

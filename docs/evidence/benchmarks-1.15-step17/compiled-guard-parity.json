@@ -1,0 +1,50 @@
+[
+  {
+    "kernel": "gemm_q4k_down",
+    "unguarded_msl": "42812f9b5604551d74551f94c0c89005e74f764be73501a507d1d29452292534",
+    "final_msl": "3e00fa5771897c8ce3f7e306bc0627b17cdfef6f86dad2ee28801978c0711b7e",
+    "normalized_in_bounds_msl": "cd934c00cd976edaccb7e378d325a90ed146a93753e3b8a9a3fb15b86635e478",
+    "legal_groups": [
+      2048,
+      1,
+      1
+    ],
+    "other_groups_return": true
+  },
+  {
+    "kernel": "gemm_q6k_down",
+    "unguarded_msl": "2fa5014961198ab16103533825446dfb377511b3847c003208dad280fd76edc7",
+    "final_msl": "341fc6343a525911b405d346f776f04b3a4c57cc3ab3f46b9d536aad3ebad26f",
+    "normalized_in_bounds_msl": "88394d22e47de1529ceca3f5cb48a9b7b16962d25bdc98ffff6266dcf79842a9",
+    "legal_groups": [
+      2048,
+      1,
+      1
+    ],
+    "other_groups_return": true
+  },
+  {
+    "kernel": "gemm_q4k_kv",
+    "unguarded_msl": "27de13d817daa2d5a7b6d235a6a9b9b8f2da14d33fc037f91801fe57a683644e",
+    "final_msl": "e26c9bd8bb9b4526d2ce9216db12df7fd0ee3d9176b294fea07280800f129b7a",
+    "normalized_in_bounds_msl": "74c755d00402980a7614a854da3bc008f412e0b0861f896a052fdfa0d5facde4",
+    "legal_groups": [
+      512,
+      1,
+      1
+    ],
+    "other_groups_return": true
+  },
+  {
+    "kernel": "gemm_q6k_kv",
+    "unguarded_msl": "b0babd8f94c071e480a7e2468643dfeccbb5d47f55df86248bc09e1055c9a2cc",
+    "final_msl": "c6caa6c62a70650193c80d8eef1a18403a3a82e57873e3b7c4217c03c1277d62",
+    "normalized_in_bounds_msl": "af21733f70e3c44dca256d9ec21b4d555c23175613e73453105cf67071f9e2eb",
+    "legal_groups": [
+      512,
+      1,
+      1
+    ],
+    "other_groups_return": true
+  }
+]

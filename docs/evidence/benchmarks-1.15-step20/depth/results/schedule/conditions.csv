@@ -1,0 +1,65 @@
+period,time,event,thermal,power,swap
+1,2026-11-30T01:29:52.779873+00:00,before-1,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:00.206496+00:00,after-1,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:00.224361+00:00,before-2,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:07.659229+00:00,after-2,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:07.679711+00:00,before-3,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:15.192525+00:00,after-3,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:15.210716+00:00,before-4,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+1,2026-11-30T01:30:22.730785+00:00,after-4,0,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:34:15.307820+00:00,before-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:34:38.682362+00:00,after-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:34:38.700950+00:00,before-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:35:01.860520+00:00,after-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:35:01.877217+00:00,before-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:35:25.683684+00:00,after-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:35:25.701803+00:00,before-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+2,2026-11-30T01:35:49.906225+00:00,after-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:39:42.413814+00:00,before-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:40:07.569329+00:00,after-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:40:07.586208+00:00,before-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:40:33.955280+00:00,after-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:40:33.975668+00:00,before-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:41:00.794046+00:00,after-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:41:00.810243+00:00,before-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+3,2026-11-30T01:41:27.202500+00:00,after-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:41:59.460134+00:00,before-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:08.473763+00:00,after-1,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:08.493201+00:00,before-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:17.277973+00:00,after-2,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:17.296079+00:00,before-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:25.992752+00:00,after-3,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:26.009806+00:00,before-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+4,2026-11-30T01:42:34.724144+00:00,after-4,1,"Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	77%; AC attached; not charging present: true",total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)

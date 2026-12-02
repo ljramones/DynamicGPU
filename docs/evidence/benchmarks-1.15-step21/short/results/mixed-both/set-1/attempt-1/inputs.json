@@ -1,0 +1,15 @@
+{
+  "stage": "mixed",
+  "package": "/private/tmp/step21-kernels/packages/both",
+  "package_sha256": "28519bc56633694e51175620938d58c50d34260c846d39510eec82efc4ade402",
+  "artifacts_sha256": "1a87389d5823bf67ccefdc337328f70ef3cec13c2242249f64b26d8095e7f51c",
+  "source_seal": "a4b2502333561cd6053cdb5df3b301de7b36f967adf999c9c3b4301b1e0a3653",
+  "fork": 1,
+  "order": [
+    "ACBDEF",
+    "EFDCBA",
+    "FEDBCA",
+    "ABCDFE"
+  ],
+  "open_order": "FACDBE"
+}

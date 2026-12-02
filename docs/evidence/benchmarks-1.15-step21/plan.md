@@ -1,0 +1,15 @@
+# Step 21 overnight qualification
+
+The baseline runtime is e07420a8, recorded in the perf/1.15 checkout at 69c0a61. Use the same 40-core M4 Max, checkpoint, seeded token ledgers, native reference and full-vocabulary precision checks as Step 20. Preserve current NNJava and DynamisGPU working trees while testing in scratch checkouts. Hardware work is serialized under the established GPU lock. Record every invocation and exit code.
+
+## 4K
+
+First measure the existing exact 256-key implementation against the deployed route at 4,097–4,224 visible keys in ordinary 4K-only 128-token responses, with the 129 frozen NNJava output vectors and matched llama.cpp controls. Compare the public-call wall time in eight pairs across two fresh resident processes. The initial gate requires seven of eight complete-response wins, positive mean savings in each process and overall, bit-identical vectors, and matching within-pair physical page maps. Verify the compiled pipelines, local size, partition grid, and score/combine output independently, including at 4,096 and 4,225. If the existing exact kernel misses its primary or fresh confirmation gate, admit a single alternative implementation distributing the four query heads over two workgroups. The alternative uses the same splits and accumulation order and faces the same gates. Retain a candidate only if it then wins a fresh packaged 4K comparison in a mixed-depth schedule (at least three of four complete responses, positive mean). The first 128 calls after the 32K prefix serve as a control in this schedule.
+
+## 32K
+
+Use the original and independent continuations, 512 successive calls per response. Compare eight actual stock/candidate pairs per prompt, alongside eight blinded stock/stock pairs in the same sessions. The two fresh JVMs per prompt use identical weights, ordered physical KV pages and ordinary public logits readback. Set the selector before fresh command encoding. Prewarm each route. Freeze the schedule before collecting timings. Primary timing and precision gates are those in the sealed 32K protocol. Report paired sham variation and the within-block, signed treatment-minus-sham comparison separately. Any proposed selector widening requires independent confirmation with a clean candidate and a fresh baseline on both prompts; 3/4 faster late-call windows per prompt (calls 129–512 considered together), positive mean in each newly eligible 128-call window, and identical vectors. A failed timing trial is retained. The application package is separate from the thread-local benchmark switch.
+
+## Integration
+
+Qualify independent proposals separately. If a combined clean package misses one gate, seal and confirm only the surviving proposal on its own package. On the selected revision, rerun the five conformance profiles and untimed live dispatch checks. If neither change qualifies, retain the Step 20 production code. Report complete-response milliseconds, matched native controls and individual window/paired results. Keep the full raw archive on the machine and the compact review ZIP separate. Hardware benchmarks run in one serial queue.

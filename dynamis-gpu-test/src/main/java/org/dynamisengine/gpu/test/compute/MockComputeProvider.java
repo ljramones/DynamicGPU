@@ -22,8 +22,10 @@ public final class MockComputeProvider implements GpuProvider {
         });
     }
     public static final class MockDriver implements ComputeDriver {
-        public int allocated, released, pipelinesReleased, pollsBeforeCompletion = 2;
+        public int allocated, released, pipelinesReleased, jobsClosed, pollsBeforeCompletion = 2;
         public boolean hold;
+        /** Inject a single short backend reply for a transfer of this size. */
+        public long truncateDownloadOfSize = -1;
         public ComputeException nextFailure;
         @Override public Object allocate(BufferDescriptor d) { allocated++; return ByteBuffer.allocate(Math.toIntExact(d.bytes())).order(ByteOrder.nativeOrder()); }
         @Override public void releaseBuffer(Object b) { released++; }
@@ -48,13 +50,19 @@ public final class MockComputeProvider implements GpuProvider {
                     if (!complete) { for (var c : commands) execute(c); complete = true; }
                     return GpuSubmission.Status.COMPLETE;
                 }
-                @Override public void close() { }
+                @Override public void close() { jobsClosed++; }
             };
         }
         private void execute(Command command) {
             switch (command) {
                 case Upload u -> region(u.destination()).put(u.data());
-                case Download d -> { byte[] result = new byte[(int) d.source().bytes()]; region(d.source()).get(result); d.result().complete(result); }
+                case Download d -> {
+                    int bytes = Math.toIntExact(d.source().bytes());
+                    if (truncateDownloadOfSize == bytes) { bytes--; truncateDownloadOfSize = -1; }
+                    byte[] result = new byte[bytes];
+                    region(d.source()).get(result);
+                    d.result().complete(result);
+                }
                 case Copy c -> region(c.destination()).put(region(c.source()));
                 case Fill f -> { var b = region(f.destination()); while (b.hasRemaining()) b.putInt(f.pattern()); }
                 case Dispatch d -> {

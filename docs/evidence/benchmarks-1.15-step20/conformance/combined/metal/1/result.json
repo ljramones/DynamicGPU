@@ -1,0 +1,28 @@
+{
+  "profile": "metal",
+  "revision": "d80143091475a2c4de9490684e01969718fa13bc",
+  "start": "2026-11-30T03:02:45.681517+00:00",
+  "end": "2026-11-30T03:04:54.639825+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-Dmaven.repo.local=/private/tmp/step20-kernels/qualification/exact/m2",
+    "-Pmetal-native,metal-hardware",
+    "test"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 604,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 172
+  },
+  "specific": {
+    "fusedMatchesTheReference": true,
+    "pagedCopyOnWriteReleasesPools": true,
+    "mutatedFullPartitionRecordingMatchesOrdinaryDecode": true
+  },
+  "passed": true,
+  "log_sha256": "3ae977ae795ff94b7139550c846c865c8dd01ea6b18df31eabddc16334b32797"
+}

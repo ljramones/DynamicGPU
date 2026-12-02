@@ -1,0 +1,26 @@
+{
+  "profile": "moltenvk",
+  "revision": "45e1bbeda014c9787e246334c077f24e0d7c2924",
+  "cmd": [
+    "mvn",
+    "-o",
+    "-B",
+    "-Dmaven.repo.local=/private/tmp/step17-static/m2-down",
+    "-Pvulkan-hardware",
+    "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+    "test"
+  ],
+  "start": "2026-11-29T19:26:14.846810+00:00",
+  "end": "2026-11-29T19:28:19.725180+00:00",
+  "exit_code": 0,
+  "passed": true,
+  "reported": {
+    "tests": 589,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 169
+  },
+  "classes": 107,
+  "specific_test": null,
+  "log_sha256": "4d498564432715b427830af4d72a628d5ff1b0f20e74515536eca3fc6f078cd8"
+}

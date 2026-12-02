@@ -1,0 +1,13 @@
+{
+  "ticket": "016-port-calibrate.json",
+  "start_utc": "2026-11-30T17:58:02.734046+00:00",
+  "script": "/private/tmp/step24-loomport/run.py",
+  "args": [
+    "calibrate-mps"
+  ],
+  "ticket_sha256": "e6e655ddf79da588d61828b80967d071ccfa9f40a82c4eef390fc2b0181726b8",
+  "script_sha256": "b600575d1f2b6d6516f7b075884503034315e043bb1205a60582129064a23535",
+  "exit": 1,
+  "log_sha256": "772e32de4cd385eee87a0ebbcdbd68f9fb82fd927ac4c142692c327f3412e116",
+  "end_utc": "2026-11-30T17:58:03.620435+00:00"
+}

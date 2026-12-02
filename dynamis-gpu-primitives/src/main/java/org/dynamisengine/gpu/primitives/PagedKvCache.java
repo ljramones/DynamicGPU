@@ -211,8 +211,11 @@ public final class PagedKvCache implements AutoCloseable {
             refs[fresh] = 1;
             long pb = config.pageBytes();
             for (int l = 0; l < config.layers(); l++) {
-                encoder.copy(keys[l].slice(old * pb, pb), keys[l].slice(fresh * pb, pb));
-                encoder.copy(values[l].slice(old * pb, pb), values[l].slice(fresh * pb, pb));
+                try (var oldKeys = keys[l].slice(old * pb, pb); var newKeys = keys[l].slice(fresh * pb, pb);
+                     var oldValues = values[l].slice(old * pb, pb); var newValues = values[l].slice(fresh * pb, pb)) {
+                    encoder.copy(oldKeys, newKeys);
+                    encoder.copy(oldValues, newValues);
+                }
             }
             unref(old);
             s.pages.add(fresh);

@@ -1,0 +1,9 @@
+# Independent 32K fixture for Step 19
+
+Use the first 32,896 Llama 3.1 IDs (including BOS) from the continuous story body of Arthur Conan Doyle’s *The Adventures of Sherlock Holmes*, 1892. Take the first 32,768 IDs as the occupied prefix, followed by the next 128 IDs. Remove the introductory electronic-book matter, normalize line endings and reflow individual hard wraps within each paragraph. Preserve wording, punctuation, paragraph breaks and word order. The script fixes the start, text transformation, vocabulary, tokenizer options and source file. Use this single preselected excerpt independent of all engine output.
+
+The continuation must be absent as an exact token subsequence anywhere within the occupied prefix. Report the longest common contiguous span between the whole prefix and the continuation, the longest continuation-leading span that occurs in the prefix, and the largest prefix-ending span that equals a continuation-leading span.
+
+The native-only margin slice comprises all captured positions with top-1 minus top-2 logit ≤0.10. Report its cardinality, positions and margins, plus the minimum and median. Retain the eight smallest-margin positions separately regardless of cut-off. All 129 captured positions count toward the normal gate. For prediction accuracy, compare the logits after position p with the known token at p+1 for p=32767 through 32894 (128 next tokens). The final captured position has no teacher-forced target. Neither fixture nor slice may be changed using candidate outputs.
+
+The reference uses the exact Step 18 llama.cpp binary, libraries and checkpoint. Capture one native public prefill and 128 advancing full-vocabulary FP32 vectors; record all SHA-256 digests. This run establishes a numerical reference. Comparative throughput comes from separately paired ordinary hardware runs.

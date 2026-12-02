@@ -1,0 +1,4 @@
+{
+  "accepted_stage": "042-audit4-normal-retry",
+  "cause": "The Java diagnostic read the combine count as the visible length after the new two-head counter shifted the receipt layout. The Metal receipt itself was valid. The Java index was corrected and the entire untimed audit restarted. Model timings use the ordinary Metal bridge and are unaffected."
+}

@@ -1,0 +1,21 @@
+{
+  "nnjava": "6325ed66b5b386816df589d3a128f8a8102510f1",
+  "dynamisgpu": "f379e1e2e85745d181ae29c7be1c371f5ba35511",
+  "reference_seal_sha256": "fb4546aa342b6be5812966add9917b5d3e7aa5418bec296590194c7d80949f0d",
+  "checkpoint_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "start": "2026-11-27T18:38:23.584658+00:00",
+  "nnjava_tracked_dirty": "",
+  "power": "Battery Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             0\n hibernatefile        /var/vm/sleepimage\n displaysleep         2\n womp                 0\n networkoversleep     0\n sleep                1\n lessbright           1\n tcpkeepalive         1\n disksleep            10\nAC Power:\n Sleep On Power Button 1\n powermode            0\n standby              1\n ttyskeepawake        1\n hibernatemode        3\n powernap             1\n hibernatefile        /var/vm/sleepimage\n displaysleep         10\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n disksleep            10\n",
+  "jvm": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx9g",
+    "-Dnnjava.step10.allowFp16Reconstruction=true",
+    "-cp",
+    "/private/tmp/step12-prefill-nn/classes:/private/tmp/dynamisgpu-step10-integrated-20261127/dynamis-gpu-api/target/classes:/private/tmp/dynamisgpu-step10-integrated-20261127/dynamis-gpu-metal/target/classes:/private/tmp/dynamisgpu-step10-integrated-20261127/dynamis-gpu-primitives/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar",
+    "org.dynamisengine.nn.step10.IndependentPrefill",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/step12-prefill-reference",
+    "/private/tmp/step12-prefill-nn"
+  ]
+}

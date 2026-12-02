@@ -1,0 +1,8 @@
+{
+  "replay": {
+    "full_public_updates": 56,
+    "fp16_values": 229376,
+    "cross_package_and_layout_equal": true,
+    "raw_mutated_fp32_partial_cases": 6
+  }
+}

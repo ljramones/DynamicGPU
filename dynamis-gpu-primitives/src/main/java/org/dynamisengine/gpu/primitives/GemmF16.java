@@ -18,6 +18,10 @@ import java.util.Set;
  * 1.8.0). It is the dense layer of a neural network ({@code x W^T} with transposed B), with a batch the per-head
  * products of attention, and with transposed A the weight gradient ({@code dY^T X}).
  * <p>
+ * On Apple M4 Max, AUTO can choose SKINNY for two independent short products with transposed B where it previously
+ * chose SMALL. SKINNY uses its fixed tree reduction, which can change the low bits within the existing accuracy
+ * bound. Force the algorithm to pin its summation order. Reproducible mode selects TILED.
+ * <p>
  * <b>Column-major operands.</b> There are no column-major kernels: a column-major product is the row-major product
  * {@code C^T = B^T A^T}, which {@link Shape#columnMajor} describes. Encode it with A and B swapped.
  * <p>
@@ -298,17 +302,32 @@ public final class GemmF16 implements AutoCloseable {
     /**
      * Estimated GPU time in microseconds of each algorithm for a shape, the shape registry's costs (1.8.0). Fitted to
      * the {@code -Dgemm.shapes=true} and {@code -Dgemm.decode=true} sweeps on an Apple M4 Max (native Metal and
-     * MoltenVK agree): on all 46 measured shapes it picks the fastest algorithm or one within 1.2 times of it, with the
-     * matrix kernel and without ({@code GemmF16Test.costModelPicksTheMeasuredFastest}):
+     * MoltenVK agree): on all 156 shapes of the 1.15 refit probe, timed on the 1.15 kernels (the 1.8.0 sweep, the 1.14.1
+     * decode grid, the Phase 0 selector shapes and the 3- to 6-row projections), and the 84 of the 1.15 step 6
+     * calibration grid, it picks the fastest algorithm or one
+     * within 1.2 times of it, with the matrix kernel and without ({@code GemmF16Test.costModelPicksTheMeasuredFastest}):
      * <ul>
      * <li>TILED runs 5.5 TFLOP/s over its 64-padded work when the GPU is full, which takes about 100 of its groups:
      * a 128^3 multiply (4 groups) runs at 4% of that;</li>
      * <li>SMALL runs 2.15 TFLOP/s over its 16-padded work, full from about 190 groups; it wins wherever TILED's tiles
-     * are mostly padding (m or n up to 32) or too few to fill the GPU;</li>
+     * are mostly padding (m or n up to 32) or too few to fill the GPU. With B transposed it slows by 1/16384 per unit
+     * of k beyond 4096 (1.15.0). One product with B transposed and up to 16 rows (1.15 step 6) is modelled apart:
+     * 1.5 TFLOP/s, full from 76 groups, and 1/65536 per unit of k beyond 4096. Below full it is latency-bound at about
+     * 0.025 k microseconds whatever n, 0.55 to 0.65 of the general estimate, and full it runs at 1.5 rather than
+     * 2.15 TFLOP/s;</li>
      * <li>SKINNY streams B at 400 GB/s with B transposed (300 without) when full (256 groups of 16 columns; 64 of 64),
-     * slower by 17% (45%) per extra row of A; it is offered only for decode-sized products ({@link #skinnyApplies});</li>
-     * <li>SIMDGROUP_MATRIX runs in 0.5 of TILED's time from m = 64, 0.75 for B transposed and m up to 16, else 1.5
-     * (1.7.0).</li>
+     * slower by 17% (40%; 45% until 1.15.0, refitted to the 1.14.1 decode grid) per extra row of A. With B transposed
+     * and fewer than 32 groups it is latency-bound instead,
+     * at about 1.2 + 1.5 m + 0.00064 m k microseconds (1.15.0); for one product that rule holds up to 256 groups (1.15
+     * step 6: the stream estimate's fill term had it 4.5 times slower from 32 groups, where it measured within 0.8 to
+     * 1.2 of the latency rule). It is offered only where it can win
+     * ({@link #skinnyApplies}).</li>
+     * <li>SIMDGROUP_MATRIX runs in 0.5 of TILED's time from m = 64 (1.7.0). Below 64 rows, with A not transposed,
+     * m at least 8 and k a multiple of 8, each complete column tile takes 0.65 (0.55 for B transposed): the kernel's
+     * row-edge path (1.15.0). A partial column tile, and other shapes, take 1.5 (0.75 for B transposed and m up to
+     * 16). Below 64 rows, one product with B transposed takes at least the time to stream B at 100 GB/s (1.15 step 6:
+     * from about 64 column tiles the row-edge kernel is bandwidth-bound, 0.69 to 0.94 of TILED's estimate at 16 rows
+     * and n 5120 to 11008).</li>
      * </ul>
      */
     static final class Costs {
@@ -319,40 +338,100 @@ public final class GemmF16 implements AutoCloseable {
             double groups = (double) Math.ceilDiv(s.m(), TILE) * Math.ceilDiv(s.n(), TILE) * s.batch();
             return 2.0 * pad(s.m(), TILE) * pad(s.n(), TILE) * s.k() * s.batch() / (5.5e6 * fill(groups, 100));
         }
+        /** One product, B transposed, A not: the shapes the 1.15 step 6 refit models apart. */
+        static boolean single(Shape s) { return s.batch() == 1 && s.transposeB() && !s.transposeA(); }
         static double small(Shape s) {
             double groups = (double) Math.ceilDiv(s.m(), SMALL_TILE) * Math.ceilDiv(s.n(), SMALL_TILE) * s.batch();
-            return 2.0 * pad(s.m(), SMALL_TILE) * pad(s.n(), SMALL_TILE) * s.k() * s.batch() / (2.15e6 * fill(groups, 190));
+            if (single(s) && s.m() <= 16) {
+                // 1.15 step 6: one product of up to 16 rows with B transposed is latency-bound below about 76 groups
+                // (0.025 k us whatever n: 0.55 to 0.65 of the general estimate at 1 to 16 rows, n 8 to 1024) and runs
+                // 1.5 rather than 2.15 TFLOP/s when full (1.2 to 1.5 times the general estimate at n 4096 to 11008);
+                // the long-k penalty is a quarter of the general one (1.1 at k = 14336, not 1.6)
+                double t = 2.0 * SMALL_TILE * pad(s.n(), SMALL_TILE) * s.k() / (1.5e6 * fill(groups, 76));
+                return s.k() > 4096 ? t * (1 + (s.k() - 4096) / 65536.0) : t;
+            }
+            double t = 2.0 * pad(s.m(), SMALL_TILE) * pad(s.n(), SMALL_TILE) * s.k() * s.batch() / (2.15e6 * fill(groups, 190));
+            // 1.15.0: with B transposed, k beyond 4096 runs slower per FLOP (the 1.15 refit probe: 1.3 times the estimate
+            // at k = 4096, 1.5 to 1.8 at k = 11008), where SKINNY's m = 16 projections are faster
+            return s.transposeB() && s.k() > 4096 ? t * (1 + (s.k() - 4096) / 16384.0) : t;
         }
-        static double skinny(Shape s) {
+        static double skinny(Shape s) { return skinny(s, false); }
+
+        static double skinny(Shape s, boolean profileBatch) {
             double groups = (double) Math.ceilDiv(s.n(), s.transposeB() ? SKINNY_COLUMNS_T : SKINNY_COLUMNS_N) * s.batch();
-            double rate = s.transposeB() ? 4e5 * fill(groups, 256) : 3e5 * fill(groups, 64);
-            return s.bBytes() / rate * (1 + (s.transposeB() ? 0.17 : 0.45) * (s.m() - 1));
+            if (s.transposeB()) {
+                // 1.15 step 6: for one product the latency rule holds up to 256 groups, where the stream estimate
+                // reaches the full rate (16 rows, n 496 to 1024: within 0.8 to 1.2 of the latency rule, while the fill
+                // term put it at 4.5 times that)
+                // On M4 Max, the same latency estimate also fits packed, independent matrices in short batches.
+                // Below 1024 in k, SMALL can still win. Broadcast and strided batches use the general model.
+                boolean shortBatch = profileBatch && s.batch() == 2 && !s.transposeA()
+                        && s.n() >= 384 && s.n() <= 1024 && s.k() >= 1024 && s.k() <= 4608 && (s.k() & 7) == 0
+                        && s.lda() == s.k() && s.ldb() == s.k() && s.ldc() == s.n()
+                        && s.strideB() == (long) s.n() * s.k() && s.strideA() == (long) s.m() * s.k()
+                        && s.strideC() == (long) s.m() * s.n();
+                if (groups < 32 || ((single(s) || shortBatch) && groups < 256)) {
+                    // too few groups to stream: the larger of streaming B at the full rate and the groups' latency,
+                    // which grows with m k (1.15.0; fitted to one- and two-group products in the Phase 0 probe: 4 to 16
+                    // rows, k 2048 to 8192)
+                    double stream = s.bBytes() / 4e5 * (1 + 0.17 * (s.m() - 1));
+                    double latency = 1.2 + 1.5 * s.m() + 0.00064 * s.m() * s.k();
+                    return Math.max(stream, latency);
+                }
+                return s.bBytes() / (4e5 * fill(groups, 256)) * (1 + 0.17 * (s.m() - 1));   // as before 1.15.0
+            }
+            return s.bBytes() / (3e5 * fill(groups, 64)) * (1 + 0.40 * (s.m() - 1));   // 0.45 until 1.15.0
         }
         /**
-         * Whether the registry offers SKINNY for {@code s}: m up to 16, A not transposed, and a decode-sized product
-         * (k at least 256 and at least 32 groups). Below that the kernel is latency-bound, which the bandwidth estimate
-         * does not see: 8 x 300 x 200 with B^T took twice SMALL's time.
+         * Whether the registry offers SKINNY for {@code s}: m up to 16, A not transposed, and k at least 256. With a
+         * shorter k the kernel is latency-bound, which the bandwidth estimate does not see: 8 x 300 x 200 with B^T took
+         * twice SMALL's time. With B not transposed and more than one row of A it also needs 32 groups of columns: below
+         * that SMALL is 1.2 to 4 times faster.
+         * <p>
+         * Until 1.15.0 the 32-group rule applied to every shape. That withheld SKINNY from small-n products with B
+         * transposed, and from m = 1 with n up to 1024. There SKINNY is 1.3 to 25 times faster than SMALL (the 1.15
+         * Phase 0 probe), and its cost estimate already ranks it first.
          */
         static boolean skinnyApplies(Shape s) {
-            long groups = Math.ceilDiv(s.n(), s.transposeB() ? SKINNY_COLUMNS_T : SKINNY_COLUMNS_N) * (long) s.batch();
-            return s.m() <= SKINNY_MAX_M && !s.transposeA() && s.k() >= 256 && groups >= 32;
+            if (s.m() > SKINNY_MAX_M || s.transposeA() || s.k() < 256) return false;
+            if (s.transposeB() || s.m() == 1) return true;
+            return Math.ceilDiv(s.n(), SKINNY_COLUMNS_N) * (long) s.batch() >= 32;
         }
         static double simdgroup(Shape s) {
-            return tiled(s) * (s.m() >= 64 ? 0.5 : s.transposeB() && s.m() <= 16 ? 0.75 : 1.5);
+            double t = simdgroupTiles(s);
+            // 1.15 step 6: below 64 rows one product with B transposed is bound by streaming B, at about 100 GB/s
+            return single(s) && s.m() < 64 ? Math.max(t, s.bBytes() / 1e5) : t;
+        }
+        static double simdgroupTiles(Shape s) {
+            if (s.m() >= 64) return tiled(s) * 0.5;
+            if (!s.transposeA() && s.m() >= 8 && s.k() % 8 == 0) {
+                // 1.15.0: a tile whose rows pass m but whose columns are complete takes the kernel's row-edge path, at
+                // 0.6 to 0.7 of TILED's time with B and 0.52 to 0.54 with B^T (8 to 32 rows, the 1.15 refit probe); a
+                // partial column tile still stages
+                double tiles = Math.ceilDiv(s.n(), TILE), full = s.n() / TILE;
+                return tiled(s) * ((s.transposeB() ? 0.55 : 0.65) * full + 1.5 * (tiles - full)) / tiles;
+            }
+            return tiled(s) * (s.transposeB() && s.m() <= 16 ? 0.75 : 1.5);
         }
     }
 
-    /** The algorithms by shape: each supported one with its estimated time ({@link Costs}); 1.7.0, costs 1.8.0. */
-    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = ShapeRegistry.<Shape, Algorithm>builder()
-            .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
-                    (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
-            .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
-                    (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
-            .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
-                    (d, s) -> Costs.skinny(s), (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
-            .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
-                    (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
-            .build();
+    /** The algorithms by shape for FP16 inputs, with estimated times ({@link Costs}); 1.7.0, costs 1.8.0. */
+    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(true);
+    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(false);
+
+    private static ShapeRegistry<Shape, Algorithm> registry(boolean profileBatch) {
+        return ShapeRegistry.<Shape, Algorithm>builder()
+                .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
+                        (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
+                .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
+                        (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
+                .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
+                        (d, s) -> Costs.skinny(s, profileBatch && "Apple M4 Max".equals(d.adapter().name())),
+                        (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
+                .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
+                        (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
+                .build();
+    }
 
     private final GpuDevice device;
     /** The compiled algorithms: one, or with shape dispatch every algorithm the device supports. */
@@ -362,6 +441,7 @@ public final class GemmF16 implements AutoCloseable {
     /** The single algorithm, or with shape dispatch the fastest overall (as reported by {@link #algorithm()}). */
     private final Algorithm algorithm;
     private final boolean dispatch;
+    private final ShapeRegistry<Shape, Algorithm> registry;
     private final Input input;
     private final Precision output;
     private final ParameterLayout layout;
@@ -375,6 +455,7 @@ public final class GemmF16 implements AutoCloseable {
             Algorithm algorithm, boolean dispatch, Input input, Precision output) {
         this.device = device; this.pipelines = pipelines; this.skinnyVector = skinnyVector;
         this.algorithm = algorithm; this.dispatch = dispatch; this.input = input; this.output = output;
+        this.registry = input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32) ? REGISTRY : BASE_REGISTRY;
         this.layout = ParameterLayout.of(KERNELS, kernel(output));   // every algorithm shares the block
     }
 
@@ -454,14 +535,33 @@ public final class GemmF16 implements AutoCloseable {
             case SIMDGROUP_MATRIX -> {
                 if (device.adapter().backend() != Backend.METAL)
                     throw new ComputeException(ComputeException.Code.UNSUPPORTED, "SIMD-group matrix GEMM needs native Metal");
-                var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
-                for (int i = 0; i < ACCESSES.size(); i++) b.add(new BindingLayout.BufferBinding(i, ACCESSES.get(i), 4));
-                yield new PipelineDescriptor(simdgroupBundle(), kernel("gemm", input, output) + "_simdgroup",
-                        new BindingLayout(b, KERNELS.parameterBytes(kernel(output))), new Dimensions(128, 1, 1), Map.of(), types,
-                        Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16));
+                yield simdgroupDescriptor(simdgroupBundle(), input, output);
             }
         };
         return descriptor;
+    }
+
+    private static PipelineDescriptor simdgroupDescriptor(KernelBundle bundle, Input input, Precision output) {
+        var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
+        for (int i = 0; i < ACCESSES.size(); i++) b.add(new BindingLayout.BufferBinding(i, ACCESSES.get(i), 4));
+        return new PipelineDescriptor(bundle, kernel("gemm", input, output) + "_simdgroup",
+                new BindingLayout(b, KERNELS.parameterBytes(kernel(output))), new Dimensions(128, 1, 1), Map.of(), types(input, output),
+                Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16));
+    }
+
+    /**
+     * Test seam: SIMDGROUP_MATRIX compiled from {@code source} instead of the bundled kernel, so a benchmark can time two
+     * versions of the kernel in the same rounds. {@code version} must differ between sources.
+     */
+    static GemmF16 createSimdgroup(GpuDevice device, byte[] source, String version, Input input, Precision output) {
+        if (!supports(device, Algorithm.SIMDGROUP_MATRIX, input))
+            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "SIMD-group matrix GEMM needs native Metal");
+        var bundle = new KernelBundle("dynamisgpu.primitives.gemm_f16_simdgroup", version,
+                Map.of(Backend.METAL, new KernelBundle.Executable(KernelBundle.Format.MSL_SOURCE, source)));
+        var set = PipelineSet.compile(device, List.of(simdgroupDescriptor(bundle, input, output)));
+        var pipelines = new java.util.EnumMap<Algorithm, GpuComputePipeline>(Algorithm.class);
+        pipelines.put(Algorithm.SIMDGROUP_MATRIX, set.get(0));
+        return new GemmF16(device, pipelines, null, Algorithm.SIMDGROUP_MATRIX, false, input, output);
     }
 
     private static String kernel(Precision output) { return output == Precision.FP32 ? "gemm_f16" : "gemm_f16_h"; }
@@ -551,7 +651,7 @@ public final class GemmF16 implements AutoCloseable {
         try (var in = GemmF16.class.getResourceAsStream("metal/gemm_f16_simdgroup.metal")) {
             if (in == null) throw new IllegalStateException("missing metal/gemm_f16_simdgroup.metal");
             byte[] source = in.readAllBytes();
-            return new KernelBundle("dynamisgpu.primitives.gemm_f16_simdgroup", "3",
+            return new KernelBundle("dynamisgpu.primitives.gemm_f16_simdgroup", "4",
                     Map.of(Backend.METAL, new KernelBundle.Executable(KernelBundle.Format.MSL_SOURCE, source)));
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -564,7 +664,7 @@ public final class GemmF16 implements AutoCloseable {
     /** The algorithm {@link #encode} runs for {@code s}: with shape dispatch, the registry's choice. @since 1.7.0 */
     public Algorithm algorithm(Shape s) {
         if (!dispatch) return algorithm;
-        for (var e : REGISTRY.ranked(device, s)) if (pipelines.containsKey(e.variant())) return e.variant();
+        for (var e : registry.ranked(device, s)) if (pipelines.containsKey(e.variant())) return e.variant();
         return Algorithm.TILED;
     }
 

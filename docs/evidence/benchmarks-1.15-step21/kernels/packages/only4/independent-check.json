@@ -1,0 +1,11 @@
+{
+  "source": "8e35e0403477dd15ea54be5ee7fa8179c2f24a12",
+  "baseline_sha256": "7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5",
+  "package_sha256": "aa206b4ef0495c57d5b32f3161ab9e9076d6628a0e4ab4d70bca1ab0a264ea96",
+  "changed_members": [
+    "org/dynamisengine/gpu/primitives/AttentionF16$DecodeBatch.class",
+    "org/dynamisengine/gpu/primitives/AttentionF16.class"
+  ],
+  "nested_decodebatch_instructions_and_descriptors_identical": true,
+  "benchmark_switch_in_public_class": false
+}

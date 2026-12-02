@@ -1,0 +1,12 @@
+{
+  "stage": "rope-faults",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18-rope/all-profiles.py",
+    "--faults"
+  ],
+  "started": "2026-11-29T22:10:56.384771+00:00",
+  "finished": "2026-11-29T22:11:16.340229+00:00",
+  "exit": 0
+}

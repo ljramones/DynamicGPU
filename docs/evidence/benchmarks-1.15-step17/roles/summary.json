@@ -1,0 +1,26 @@
+{
+  "ms_token": {
+    "native": 13.754605834960937,
+    "candidate": 18.434904744140624,
+    "stock": 18.829652708984376
+  },
+  "tokens_per_second": {
+    "native": 72.7029194437719,
+    "candidate": 54.244923631506225,
+    "stock": 53.1077240486151
+  },
+  "wins": 7,
+  "saved": 0.39474796484374997,
+  "first_process": 0.4539637031249999,
+  "second_process": 0.33553222656250004,
+  "stock_first": 0.21064566992187483,
+  "candidate_first": 0.5788502597656251,
+  "early_saved_ms": 0.3909484206349214,
+  "late_saved_ms": 0.40102792382812513,
+  "pass_gate": true,
+  "selection": {
+    "k4": 2,
+    "v4": 2,
+    "v6": 4
+  }
+}

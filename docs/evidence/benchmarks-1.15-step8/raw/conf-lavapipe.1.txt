@@ -1,0 +1,163 @@
+	deviceName         = llvmpipe (LLVM 20.1.2, 128 bits)
+	driverName         = llvmpipe
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+data types=[BOOL, FP16, FP32, FP64, INT16, INT32, INT64, INT8] features=[ATOMIC_FLOAT32_ADD, ATOMIC_INT64, SUBGROUP_ARITHMETIC, SUBGROUP_BALLOT, SUBGROUP_BASIC, SUBGROUP_SHUFFLE, SUBGROUP_VOTE] subgroup sizes=4..4 on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+transfer queue dedicated=false on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+pipeline limits on llvmpipe (LLVM 20.1.2, 128 bits): PipelineLimits[maxThreads=1024, executionWidth=4, groupSharedBytes=256], device group-shared 32768
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+gpu time=9710375 ns, wall=11316375 ns, timestamps=true on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+fused fma=false on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+memory pools: 1000 buffers in 1 driver allocations; now MemoryStats[reservedBytes=134217728, usedBytes=0, blocks=2, allocations=0, blockAllocations=3, budgetBytes=14898958336, deviceUsageBytes=3370471424] on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+dispatch times=[499250, 796583, 548125, 360291] gpu=5296250 ns on llvmpipe (LLVM 20.1.2, 128 bits)
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+compute backend=VULKAN device=llvmpipe (LLVM 20.1.2, 128 bits) id=vulkan:0:65541:0:api=4211006:driver=104865800
+unpackF16 on llvmpipe (LLVM 20.1.2, 128 bits): 18 format/scale pairs, 4718592 values bit for bit, 213600 ties, 1277550 FP16 subnormals, 27785 overflows
+sigmoid on llvmpipe (LLVM 20.1.2, 128 bits): worst 57 ULP
+tanh on llvmpipe (LLVM 20.1.2, 128 bits): worst 2 ULP
+sigmoid backward on llvmpipe (LLVM 20.1.2, 128 bits): worst 63 ULP
+tanh backward on llvmpipe (LLVM 20.1.2, 128 bits): worst 62 ULP
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+gemm device=llvmpipe (LLVM 20.1.2, 128 bits) backend=VULKAN
+elementwise DIV on llvmpipe (LLVM 20.1.2, 128 bits): worst 0 ULP
+elementwise SWIGLU on llvmpipe (LLVM 20.1.2, 128 bits): worst 58 ULP
+elementwise SQRT on llvmpipe (LLVM 20.1.2, 128 bits): worst 0 ULP
+elementwise EXP on llvmpipe (LLVM 20.1.2, 128 bits): worst 7 ULP
+elementwise LOG on llvmpipe (LLVM 20.1.2, 128 bits): worst 8 ULP
+elementwise RECIPROCAL on llvmpipe (LLVM 20.1.2, 128 bits): worst 0 ULP
+elementwise SILU on llvmpipe (LLVM 20.1.2, 128 bits): worst 47 ULP
+elementwise GELU on llvmpipe (LLVM 20.1.2, 128 bits): worst 0 ULP
+elementwise SIGMOID on llvmpipe (LLVM 20.1.2, 128 bits): worst 54 ULP
+elementwise TANH on llvmpipe (LLVM 20.1.2, 128 bits): worst 1 ULP
+softmax backward FP32 y on llvmpipe (LLVM 20.1.2, 128 bits): worst error/bound 0.477
+softmax backward FP16 y on llvmpipe (LLVM 20.1.2, 128 bits): worst error/bound 0.291
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=0.0, topK=0, topP=1.0, seed=0]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=0.8, topK=0, topP=1.0, seed=42]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=1.0, topK=40, topP=1.0, seed=7]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=0.7, topK=0, topP=0.9, seed=9]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=1.2, topK=50, topP=0.95, seed=11]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 7 Settings[temperature=1.0, topK=1024, topP=1.0, seed=13]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=0.0, topK=0, topP=1.0, seed=0]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=0.8, topK=0, topP=1.0, seed=42]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=1.0, topK=40, topP=1.0, seed=7]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=0.7, topK=0, topP=0.9, seed=9]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=1.2, topK=50, topP=0.95, seed=11]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 1000 Settings[temperature=1.0, topK=1024, topP=1.0, seed=13]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=0.0, topK=0, topP=1.0, seed=0]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=0.8, topK=0, topP=1.0, seed=42]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=1.0, topK=40, topP=1.0, seed=7]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=0.7, topK=0, topP=0.9, seed=9]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=1.2, topK=50, topP=0.95, seed=11]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 32000 Settings[temperature=1.0, topK=1024, topP=1.0, seed=13]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=0.0, topK=0, topP=1.0, seed=0]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=0.8, topK=0, topP=1.0, seed=42]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=1.0, topK=40, topP=1.0, seed=7]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=0.7, topK=0, topP=0.9, seed=9]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=1.2, topK=50, topP=0.95, seed=11]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 Settings[temperature=1.0, topK=1024, topP=1.0, seed=13]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=0.0, topK=0, topP=1.0, seed=0]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=0.8, topK=0, topP=1.0, seed=42]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=1.0, topK=40, topP=1.0, seed=7]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=0.7, topK=0, topP=0.9, seed=9]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=1.2, topK=50, topP=0.95, seed=11]: 0 of 48 differ from the reference
+sampler llvmpipe (LLVM 20.1.2, 128 bits) vocab 128256 tied Settings[temperature=1.0, topK=1024, topP=1.0, seed=13]: 0 of 48 differ from the reference
+activation gradient SILU_BACKWARD on llvmpipe (LLVM 20.1.2, 128 bits): worst error/bound 0.244
+activation gradient GELU_BACKWARD on llvmpipe (LLVM 20.1.2, 128 bits): worst error/bound 0.327
+activation SILU on llvmpipe (LLVM 20.1.2, 128 bits): worst 12.998459815979004 ULP
+activation GELU on llvmpipe (LLVM 20.1.2, 128 bits): worst 1.6767865262772873E7 ULP
+activation SWIGLU on llvmpipe (LLVM 20.1.2, 128 bits): worst 14.37035407871008 ULP
+cross-entropy  on llvmpipe (LLVM 20.1.2, 128 bits): worst loss error/bound 5.63e-05, gradient 0.0845
+cross-entropy in place on llvmpipe (LLVM 20.1.2, 128 bits): worst loss error/bound 0.000133, gradient 0.0426
+norm backward RMS FP32 v on llvmpipe (LLVM 20.1.2, 128 bits): worst dv error/bound 0.0190
+norm backward LAYER FP32 v on llvmpipe (LLVM 20.1.2, 128 bits): worst dv error/bound 0.0137
+norm backward RMS FP16 v on llvmpipe (LLVM 20.1.2, 128 bits): worst dv error/bound 0.0187
+norm backward LAYER FP16 v on llvmpipe (LLVM 20.1.2, 128 bits): worst dv error/bound 0.0106
+Tests run: 21, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 30.56 s -- in org.dynamisengine.gpu.primitives.VulkanAttentionTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 27.74 s -- in org.dynamisengine.gpu.primitives.VulkanGemmF16Test
+Tests run: 16, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 14.83 s -- in org.dynamisengine.gpu.primitives.VulkanInferenceTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.014 s -- in org.dynamisengine.gpu.primitives.VulkanKitBenchmarkTest
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.925 s -- in org.dynamisengine.gpu.primitives.VulkanKitPrimitivesTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.008 s -- in org.dynamisengine.gpu.primitives.VulkanPerfProbeTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 41.90 s -- in org.dynamisengine.gpu.primitives.VulkanQuantizedTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.481 s -- in org.dynamisengine.gpu.primitives.VulkanSoftmaxTest
+Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.695 s -- in org.dynamisengine.gpu.primitives.VulkanTensorOpsTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.014 s -- in org.dynamisengine.gpu.primitives.VulkanTransformerBlockTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanComputeCullingDispatchTest
+Tests run: 52, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 2.242 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanComputeTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanFeaturesTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanMeshletIndirectDrawGenerationCapabilityTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanMeshletLodSelectionCapabilityTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanMeshletStreamingResidencyCapabilityTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanMeshletVisibilityCapabilityTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanMeshletVisibilityCompactionCapabilityTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingBlasCapabilityTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingBuildInputResolverTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in org.dynamisengine.gpu.vulkan.compute.VulkanRayTracingTlasCapabilityTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutorTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanMeshletBoundsUploaderTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanMeshletLodUploaderTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanMeshletStreamingUploaderTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanRayTracingGeometryUploaderTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.dynamisengine.gpu.vulkan.upload.VulkanTessellationUploaderTest

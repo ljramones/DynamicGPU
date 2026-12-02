@@ -1,0 +1,9 @@
+Plain window 0
+Plain window 1
+Plain window 2
+Plain window 3
+Plain window 4
+Plain window 5
+Plain window 6
+Plain window 7
+{"attempt": "/private/tmp/step23-molt/plain-results/attempt-1", "parameters": 47328, "sha_checkpoint": "c1875878542dca2cbbb787dc738df134c05f7b611b2b88bd454ac1d8c703dded", "ce": 2.5978124667215585, "ppl": 13.43431785054622, "targets": 7168, "correct": 1899, "n_trajectories": 16, "mean_wall_s": 0.62172043475, "training_loss_first20": 4.6763800740242, "training_loss_last20": 2.2723798036575316}

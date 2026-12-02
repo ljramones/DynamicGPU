@@ -1,0 +1,103 @@
+{
+  "scope": "seam24",
+  "attempts": [
+    "/private/tmp/step20-model/results/seam24/set-1/attempt-1",
+    "/private/tmp/step20-model/results/seam24/set-2/attempt-1"
+  ],
+  "steps": 128,
+  "windows": {
+    "response": {
+      "stock_ms": 28.47236966796875,
+      "exact_ms": 27.792955811523438,
+      "native_ms": 24.92797774121094,
+      "native_share": 0.8969171149070575,
+      "wins": 7,
+      "mean_saved_ms": 0.6794138564453123,
+      "median_saved_ms": 0.5227709921874979,
+      "fork_saved_ms": [
+        0.5998666152343741,
+        0.7589610976562504
+      ],
+      "pooled_ratio": 0.9761377832485209,
+      "fork_ratios": [
+        0.9782332945807551,
+        0.9741725504052113
+      ],
+      "orders_saved_ms": [
+        0.26898599999999906,
+        1.0898417128906255
+      ],
+      "blocks_ge_90": 2
+    },
+    "1-128": {
+      "stock_ms": 28.46999271875,
+      "exact_ms": 27.7906111171875,
+      "native_ms": 24.927913338867185,
+      "native_share": 0.8969904704056746,
+      "wins": 7,
+      "mean_saved_ms": 0.6793816015625,
+      "median_saved_ms": 0.5230315820312494,
+      "fork_saved_ms": [
+        0.5998264199218752,
+        0.7589367832031249
+      ],
+      "pooled_ratio": 0.9761369239439578,
+      "fork_ratios": [
+        0.9782326512815618,
+        0.9741715383296258
+      ],
+      "orders_saved_ms": [
+        0.26901212304687494,
+        1.0897510800781252
+      ],
+      "blocks_ge_90": 2
+    }
+  },
+  "numerics": {
+    "stock": {
+      "native_passed": 129,
+      "positions": 129,
+      "full_failures": [],
+      "top1": 129,
+      "worst_kl": 0.00035493133726327564,
+      "worst_rms": 0.06611502526474201,
+      "worst_abs": 0.4001612663269043,
+      "mean_delta_next_nll": 0.00030753049599780867
+    },
+    "exact": {
+      "native_passed": 129,
+      "positions": 129,
+      "full_failures": [],
+      "top1": 129,
+      "worst_kl": 0.00035493133726327564,
+      "worst_rms": 0.06611502526474201,
+      "worst_abs": 0.4001612663269043,
+      "mean_delta_next_nll": 0.00030753049599780867
+    }
+  },
+  "closest_margin": 0.006999969482421875,
+  "distinct_vectors": 129,
+  "captured": 774,
+  "agreement_rows": 516,
+  "historical_vectors_compared": 0,
+  "historical_failures": [],
+  "replication_failures": [],
+  "exact_stock_failures": [],
+  "numerical_pass": true,
+  "extension_or_seam_gate": true,
+  "per_new_window_gates": {},
+  "performance_pass": true,
+  "unchanged_window_pass": true,
+  "model_admission": true,
+  "ledger_sha256": {
+    "agreement.csv": "9554d4169d8ba237f11d6bc59e8db5026a64f5490819ba2116952eee0cd0e4e4",
+    "close-positions.csv": "bc01f7eb5b8f890f4caaa416188f8f0b208f91b328d723148165d8821b8c72db",
+    "conditions.csv": "85d49c3109493ac4968af17621f37775dec54b9a2def20d0cab102579c6de734",
+    "hashes.csv": "6352b0b70a5b055b59b6cd75a69dab51662fbecf64713775e5df877cb620b350",
+    "measurements.csv": "08045979db4b4604c6e3d0390a34b3dadc4d8f7437eeb4a87bd6ebdc18ca869b",
+    "pairs.csv": "ef1f46fabff48b355f1c79169e2105ba863054ac184504cf99ac273dc5ed4889",
+    "prefix.csv": "ef0079a746d37e435166b925c49bc0b6ae04a3313bc635c6c552803acfeeacf5",
+    "tokens.csv": "eb932b255e443485becf1749ab4cb1ea931c27256ee015d0a9b5e846f191bc17",
+    "trajectories.csv": "c1f487b3be1caaa3f1102c973fdbcb2011f64f43b8e8f3f4833ac63fc78243f2"
+  }
+}

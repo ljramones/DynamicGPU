@@ -1,0 +1,13 @@
+{
+  "ticket": "052-pythia.json",
+  "start_utc": "2026-11-30T17:01:32.670200+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "pythia"
+  ],
+  "ticket_sha256": "3e5eeccc6217f4648b5e5b0fc3ddd7232712693468501cbfdb0237cace020c25",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "d2dc4aa2509dc0a94c0cb48c7b03a13ef980466e688db328b769e80f181755b5",
+  "end_utc": "2026-11-30T17:01:47.489546+00:00"
+}

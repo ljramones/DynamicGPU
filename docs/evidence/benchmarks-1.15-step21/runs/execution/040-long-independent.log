@@ -1,0 +1,11 @@
+2026-11-30T04:37:55.128191+00:00 independent32 set 1 opening one graph
+2026-11-30T04:43:04.427461+00:00 independent32 set 1 blinded block 1 complete
+2026-11-30T04:45:13.125873+00:00 independent32 set 1 blinded block 2 complete
+2026-11-30T04:47:21.497006+00:00 independent32 set 1 blinded block 3 complete
+2026-11-30T04:49:29.504454+00:00 independent32 set 1 blinded block 4 complete
+2026-11-30T04:49:29.572669+00:00 independent32 set 2 opening one graph
+2026-11-30T04:54:30.426150+00:00 independent32 set 2 blinded block 1 complete
+2026-11-30T04:56:37.617475+00:00 independent32 set 2 blinded block 2 complete
+2026-11-30T04:58:44.869498+00:00 independent32 set 2 blinded block 3 complete
+2026-11-30T05:00:56.612365+00:00 independent32 set 2 blinded block 4 complete
+2026-11-30T05:00:56.705816+00:00 independent32 decision True {'stock_ms': 32.22627149283854, 'exact_ms': 31.453956217773438, 'stock_tps': 31.030583237723427, 'exact_tps': 31.79250308216993, 'mean_saved_ms': 0.7723152750651034, 'median_saved_ms': 0.9007622747395843, 'fork_saved_ms': [1.1870391529947897, 0.3575913971354172], 'wins': 7, 'pooled_ratio': 0.976034606571327, 'fork_ratios': [0.9631764814494601, 0.9889004150884114], 'order_saved_ms': [1.1948728984374979, 0.349757651692709]}

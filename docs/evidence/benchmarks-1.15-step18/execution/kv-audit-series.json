@@ -1,0 +1,12 @@
+{
+  "stage": "kv-audit",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18-kv/experiment.py",
+    "audit"
+  ],
+  "started": "2026-11-29T21:40:53.572120+00:00",
+  "finished": "2026-11-29T21:41:55.723104+00:00",
+  "exit": 0
+}

@@ -1,0 +1,18 @@
+{
+  "stage": "065-mixed-both",
+  "command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "-B",
+    "/private/tmp/step21-short/run.py",
+    "mixed",
+    "--package",
+    "/private/tmp/step21-kernels/packages/both"
+  ],
+  "script_sha256": "79dfa1dc66b826e3cb8ed7fd0b983f28a96ff3be7c0689ea781217383826bc7a",
+  "start": "2026-11-30T05:06:58.058339+00:00",
+  "ticket_sha256": "917358d33e8bfa1f058318ff36230e0dc84612a3798dae2bc411d90a4b93cfb8",
+  "shared_lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "end": "2026-11-30T05:15:51.017340+00:00",
+  "exit": 0,
+  "log_sha256": "6c13d8c5461723dc210270c9556c39dcbab32a007e48721756aef06d536150b1"
+}

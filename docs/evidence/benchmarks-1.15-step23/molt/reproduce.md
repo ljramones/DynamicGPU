@@ -1,0 +1,5 @@
+# Reproduction
+
+The working experiment directory used /private/tmp/step23-molt. The ready manifest pins the official PyTorch implementation and BlaGPT utilities under sources/MoLT, coqpit 0.0.17 under vendor, the arXiv PDF and the original pg1661.txt bytes. To restore on another machine, clone the source revision in ready.json, install PyTorch 2.11.0 and NumPy plus coqpit 0.0.17, and obtain pg1661.txt from the tagged public-domain text source in ready.json. Correct file hashes before running. The paths in the recorded ready.json refer to the actual machine.
+
+Run correctness.py on CPU to verify the schedule and perturbation tests. Train and time run.py under DynamisGPU’s scripts/with-benchmark-lock.py. It uses /opt/homebrew/bin/python3.14 in the original environment. One thread and deterministic PyTorch algorithms are enabled. The last model state, all holdout byte IDs, 24 raw FP32 vocabulary arrays, and per-trajectory ledgers are written under results/attempt-N. review.py recomputes each CE and top-byte accuracy with NumPy and generates a compact archive. No upstream model weights, CUDA or Metal runtime are required for the local CPU control.

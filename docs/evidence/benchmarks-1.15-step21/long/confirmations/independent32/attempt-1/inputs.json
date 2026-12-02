@@ -1,0 +1,12 @@
+{
+  "scope": "independent32",
+  "seal": "af2dd24f8a22e6ffcc24dd5c384e8d5f0bd28581a903f9775f1a3ef182107cc5",
+  "package": "/private/tmp/step21-kernels/packages/both",
+  "primitives_sha256": "6c914846fbc8859531cbe30902a0cf64570284b08dc85cb824ef34cae42af8fc",
+  "stock_sha256": "7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5",
+  "package_arms_sha256": "28519bc56633694e51175620938d58c50d34260c846d39510eec82efc4ade402",
+  "initial_decisions": {
+    "legacy32": "96b1e7c13bd87e81519e6ec4d9c671751497ab5ee6cbe48346778f404880b99f",
+    "independent32": "643fca3d9e90b9f4dd6a7098219bcc2f12502e07ea50a8d7a58ff42b8cd8700a"
+  }
+}

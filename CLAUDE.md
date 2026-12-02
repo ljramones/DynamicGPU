@@ -2,6 +2,12 @@
 
 @AGENTS.md
 
+## 1.15 performance branch
+
+The KV copy-on-write lifetime correction is integrated and requalified at `f379e1e`. The NNJava real-checkpoint experiment reached 700 tok/s prefill and 47.2 tok/s advancing decode on the 40-core M4 Max with its explicit prefill precision option. The measured residual gap is in decode. Refer to the Step 10 report for the paired llama.cpp results, accuracy gates and local NNJava branch. [Step 10](docs/benchmarks-1.15-step10.md)
+
+Step 8 validates two M4 Max Q6K AUTO cutoffs for 14–16-row products. Use `algorithm(shape, weights)` to query the selected fixed-order kernel. The four-batch extension failed independent validation. The same run measures ordinary Metal submission during fixed-4K decode and shows how to compare replay while preserving all 64 RoPE error reports. The checked replay harness is experimental. [Step 8 decisions and remaining work](docs/benchmarks-1.15-step8.md) · [Raw rounds and reproduction](docs/evidence/benchmarks-1.15-step8/README.md)
+
 ## 1.14.1 handoff
 
 NNJava can use fused attention for padded batches by passing GPU-resident valid key lengths to both

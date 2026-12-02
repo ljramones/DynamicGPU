@@ -1,0 +1,46 @@
+{
+  "step10_checkpoint_revision": "380b92cd2beba95ff66ddf876e688cc44dacc950",
+  "step10_gpu_revision": "f379e1e2e85745d181ae29c7be1c371f5ba35511",
+  "llama_cpp_revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+  "step21_gpu_revision": "102dea77528b16c2d7e69235a6b7fa4507eeec62",
+  "cp10": [
+    "/private/tmp/step22-pinned/history-jars/0-model.jar",
+    "/private/tmp/step22-pinned/history-jars/1-api.jar",
+    "/private/tmp/step22-pinned/history-jars/2-metal.jar",
+    "/private/tmp/step22-pinned/history-jars/3-primitives.jar",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar"
+  ],
+  "cp21": [
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+    "/private/tmp/step21-kernels/packages/both/dynamis-gpu-primitives-step21-both.jar",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+  ],
+  "model": "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "compile_commands": [
+    [
+      "javac",
+      "--release",
+      "25",
+      "-cp",
+      "/private/tmp/step22-pinned/history-jars/0-model.jar:/private/tmp/step22-pinned/history-jars/1-api.jar:/private/tmp/step22-pinned/history-jars/2-metal.jar:/private/tmp/step22-pinned/history-jars/3-primitives.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar",
+      "-d",
+      "/private/tmp/step22-pinned/classes10",
+      "/private/tmp/step22-pinned/Legacy22.java"
+    ],
+    [
+      "javac",
+      "--release",
+      "25",
+      "-cp",
+      "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar:/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar:/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar:/private/tmp/step21-kernels/packages/both/dynamis-gpu-primitives-step21-both.jar:/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar:/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar",
+      "-d",
+      "/private/tmp/step22-pinned/classes21",
+      "/private/tmp/step22-pinned/Resident20.java"
+    ]
+  ],
+  "native": "/private/tmp/step20-model/build/native"
+}

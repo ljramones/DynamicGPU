@@ -1,0 +1,391 @@
+[
+  {
+    "name": "public4k",
+    "depth": 4096,
+    "precision": "direct",
+    "revision": "b5940ae2b1a443f2a796d066ecbebe470cf56d98",
+    "jar_sha256": "e40b4089b393df5c2bfadf13c265b158d61d370923706feaa7bfed82491803f7",
+    "model_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "token_sha256": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+    "startup_ms": {
+      "total_ready": 13632.7255,
+      "gguf_open_validate": 33.417708,
+      "repack": 12383.489462,
+      "upload_wait": 835.15237,
+      "range_check": 93.151867,
+      "first_token": 90.115209,
+      "other_open": 287.5140930000016
+    },
+    "eligible_reconstruction_weights": 224,
+    "validation": {
+      "positions": [
+        4095,
+        4096,
+        4159,
+        4160,
+        4223
+      ],
+      "native_checks": 5,
+      "bit_identical_runner": 5,
+      "top_one_matches": 5,
+      "min_top_ten_overlap": 10,
+      "worst_kl": 0.0001356510437046295,
+      "worst_rms": 0.03351225465944576,
+      "worst_max_abs": 0.1618814468383789,
+      "nine_position_supplement": {
+        "worst_kl": 0.00026108534909674574,
+        "positions": 9,
+        "native_build": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28"
+      }
+    },
+    "prefix": {
+      "tokens": 4096,
+      "seconds": 6.168511708,
+      "tok_s": 664.0175448946396
+    },
+    "teacher": {
+      "cycles": 4,
+      "tokens": 512,
+      "seconds": 10.018379335,
+      "tok_s": 51.10607044108298,
+      "step_ms": {
+        "mean": 19.56683048828125,
+        "median": 19.5868755,
+        "p10": 18.918674399999997,
+        "p90": 20.169971399999998
+      }
+    },
+    "sampled": {
+      "cycles": 206,
+      "tokens": 26368,
+      "eog_stops": 0,
+      "eog_by_id": {},
+      "cap_128": 206,
+      "whole_seconds": 600.608453334,
+      "whole_tok_s": 43.902145988172904,
+      "trajectory_seconds": 600.58014021,
+      "trajectory_tok_s": 43.90421566517354,
+      "outside_trajectory_ms": 28.313124,
+      "first_select_ms": {
+        "mean": 0.535002427184466,
+        "median": 0.517979,
+        "p10": 0.4975625,
+        "p90": 0.5528965
+      },
+      "first_complete_ms": {
+        "mean": 22.764245339805825,
+        "median": 22.9344375,
+        "p10": 21.099021,
+        "p90": 23.9156245
+      },
+      "cpu_select_ms": {
+        "mean": 0.5567490631067962,
+        "median": 0.527041,
+        "p10": 0.495875,
+        "p90": 0.6824373999999999
+      },
+      "step_ms": {
+        "mean": 22.77620234989381,
+        "median": 22.9211875,
+        "p10": 20.9307414,
+        "p90": 24.0124538
+      },
+      "cpu_select_share_of_wall": 0.024442478647293053,
+      "per_minute": [
+        {
+          "start_s": 0.0,
+          "end_s": 60.0,
+          "seconds": 60.0,
+          "tokens": 2949,
+          "tok_s": 49.15
+        },
+        {
+          "start_s": 60.0,
+          "end_s": 120.0,
+          "seconds": 60.0,
+          "tokens": 2679,
+          "tok_s": 44.65
+        },
+        {
+          "start_s": 120.0,
+          "end_s": 180.0,
+          "seconds": 60.0,
+          "tokens": 2487,
+          "tok_s": 41.45
+        },
+        {
+          "start_s": 180.0,
+          "end_s": 240.0,
+          "seconds": 60.0,
+          "tokens": 2527,
+          "tok_s": 42.11666666666667
+        },
+        {
+          "start_s": 240.0,
+          "end_s": 300.0,
+          "seconds": 60.0,
+          "tokens": 2591,
+          "tok_s": 43.18333333333333
+        },
+        {
+          "start_s": 300.0,
+          "end_s": 360.0,
+          "seconds": 60.0,
+          "tokens": 2637,
+          "tok_s": 43.95
+        },
+        {
+          "start_s": 360.0,
+          "end_s": 420.0,
+          "seconds": 60.0,
+          "tokens": 2636,
+          "tok_s": 43.93333333333333
+        },
+        {
+          "start_s": 420.0,
+          "end_s": 480.0,
+          "seconds": 60.0,
+          "tokens": 2611,
+          "tok_s": 43.516666666666666
+        },
+        {
+          "start_s": 480.0,
+          "end_s": 540.0,
+          "seconds": 60.0,
+          "tokens": 2612,
+          "tok_s": 43.53333333333333
+        },
+        {
+          "start_s": 540.0,
+          "end_s": 600.0,
+          "seconds": 60.0,
+          "tokens": 2612,
+          "tok_s": 43.53333333333333
+        },
+        {
+          "start_s": 600.0,
+          "end_s": 600.608453334,
+          "seconds": 0.608453334,
+          "tokens": 27,
+          "tok_s": 44.37480820838102
+        }
+      ],
+      "last_minutes": {
+        "1": {
+          "start_s": 540.608453334,
+          "end_s": 600.608453334,
+          "seconds": 60.0,
+          "tokens": 2613,
+          "tok_s": 43.55
+        },
+        "3": {
+          "start_s": 420.608453334,
+          "end_s": 600.608453334,
+          "seconds": 180.0,
+          "tokens": 7835,
+          "tok_s": 43.52777777777778
+        },
+        "5": {
+          "start_s": 300.608453334,
+          "end_s": 600.608453334,
+          "seconds": 300.0,
+          "tokens": 13108,
+          "tok_s": 43.693333333333335
+        }
+      }
+    },
+    "smoke": "prompt=The largest planet in our solar system is\ngreedy_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\ngreedy_text= Jupiter, which has a diameter of about\nsampled_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\nsampled_text= Jupiter, which has a diameter of about\nseed=117\ntemperature=0.7"
+  },
+  {
+    "name": "public32k",
+    "depth": 32768,
+    "precision": "direct",
+    "revision": "b5940ae2b1a443f2a796d066ecbebe470cf56d98",
+    "jar_sha256": "e40b4089b393df5c2bfadf13c265b158d61d370923706feaa7bfed82491803f7",
+    "model_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "token_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+    "startup_ms": {
+      "total_ready": 13659.252792,
+      "gguf_open_validate": 30.651042,
+      "repack": 12403.608747,
+      "upload_wait": 822.665331,
+      "range_check": 92.998121,
+      "first_token": 183.538958,
+      "other_open": 309.3295509999989
+    },
+    "eligible_reconstruction_weights": 224,
+    "validation": {
+      "positions": [
+        32767,
+        32768,
+        32831,
+        32832,
+        32895
+      ],
+      "native_checks": 5,
+      "bit_identical_runner": 5,
+      "top_one_matches": 5,
+      "min_top_ten_overlap": 10,
+      "worst_kl": 2.138101259937769e-07,
+      "worst_rms": 0.04794174494005081,
+      "worst_max_abs": 0.24688005447387695
+    },
+    "prefix": {
+      "tokens": 32768,
+      "seconds": 99.469615458,
+      "tok_s": 329.4272311109511
+    },
+    "teacher": {
+      "cycles": 4,
+      "tokens": 512,
+      "seconds": 18.689854458,
+      "tok_s": 27.394541843574586,
+      "step_ms": {
+        "mean": 36.50300454882812,
+        "median": 36.4069585,
+        "p10": 34.7379417,
+        "p90": 38.7021994
+      }
+    },
+    "sampled": {
+      "cycles": 125,
+      "tokens": 16000,
+      "eog_stops": 0,
+      "eog_by_id": {},
+      "cap_128": 125,
+      "whole_seconds": 600.526753416,
+      "whole_tok_s": 26.64327593897619,
+      "trajectory_seconds": 600.509055292,
+      "trajectory_tok_s": 26.644061166105036,
+      "outside_trajectory_ms": 17.698124,
+      "first_select_ms": {
+        "mean": 0.533018368,
+        "median": 0.509709,
+        "p10": 0.49253359999999996,
+        "p90": 0.5550164000000001
+      },
+      "first_complete_ms": {
+        "mean": 37.633854016,
+        "median": 37.280209,
+        "p10": 35.704074799999994,
+        "p90": 39.5834166
+      },
+      "cpu_select_ms": {
+        "mean": 0.56043988625,
+        "median": 0.520916,
+        "p10": 0.490375,
+        "p90": 0.7110208
+      },
+      "step_ms": {
+        "mean": 37.5307298484375,
+        "median": 37.2062085,
+        "p10": 35.6770962,
+        "p90": 39.6141584
+      },
+      "cpu_select_share_of_wall": 0.014931954536567177,
+      "per_minute": [
+        {
+          "start_s": 0.0,
+          "end_s": 60.0,
+          "seconds": 60.0,
+          "tokens": 1531,
+          "tok_s": 25.516666666666666
+        },
+        {
+          "start_s": 60.0,
+          "end_s": 120.0,
+          "seconds": 60.0,
+          "tokens": 1522,
+          "tok_s": 25.366666666666667
+        },
+        {
+          "start_s": 120.0,
+          "end_s": 180.0,
+          "seconds": 60.0,
+          "tokens": 1561,
+          "tok_s": 26.016666666666666
+        },
+        {
+          "start_s": 180.0,
+          "end_s": 240.0,
+          "seconds": 60.0,
+          "tokens": 1610,
+          "tok_s": 26.833333333333332
+        },
+        {
+          "start_s": 240.0,
+          "end_s": 300.0,
+          "seconds": 60.0,
+          "tokens": 1630,
+          "tok_s": 27.166666666666668
+        },
+        {
+          "start_s": 300.0,
+          "end_s": 360.0,
+          "seconds": 60.0,
+          "tokens": 1632,
+          "tok_s": 27.2
+        },
+        {
+          "start_s": 360.0,
+          "end_s": 420.0,
+          "seconds": 60.0,
+          "tokens": 1620,
+          "tok_s": 27.0
+        },
+        {
+          "start_s": 420.0,
+          "end_s": 480.0,
+          "seconds": 60.0,
+          "tokens": 1630,
+          "tok_s": 27.166666666666668
+        },
+        {
+          "start_s": 480.0,
+          "end_s": 540.0,
+          "seconds": 60.0,
+          "tokens": 1625,
+          "tok_s": 27.083333333333332
+        },
+        {
+          "start_s": 540.0,
+          "end_s": 600.0,
+          "seconds": 60.0,
+          "tokens": 1624,
+          "tok_s": 27.066666666666666
+        },
+        {
+          "start_s": 600.0,
+          "end_s": 600.526753416,
+          "seconds": 0.526753416,
+          "tokens": 15,
+          "tok_s": 28.47632221145387
+        }
+      ],
+      "last_minutes": {
+        "1": {
+          "start_s": 540.526753416,
+          "end_s": 600.526753416,
+          "seconds": 60.0,
+          "tokens": 1625,
+          "tok_s": 27.083333333333332
+        },
+        "3": {
+          "start_s": 420.526753416,
+          "end_s": 600.526753416,
+          "seconds": 180.0,
+          "tokens": 4879,
+          "tok_s": 27.105555555555554
+        },
+        "5": {
+          "start_s": 300.526753416,
+          "end_s": 600.526753416,
+          "seconds": 300.0,
+          "tokens": 8132,
+          "tok_s": 27.106666666666666
+        }
+      }
+    },
+    "smoke": "prompt=The largest planet in our solar system is\ngreedy_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\ngreedy_text= Jupiter, which has a diameter of about\nsampled_tokens=[50789, 11, 902, 706, 264, 23899, 315, 922]\nsampled_text= Jupiter, which has a diameter of about\nseed=117\ntemperature=0.7"
+  }
+]

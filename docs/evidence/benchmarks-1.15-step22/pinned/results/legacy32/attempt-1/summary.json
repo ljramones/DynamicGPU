@@ -1,0 +1,330 @@
+{
+  "complete": true,
+  "seal": "41889f19cde0d9bd95f79bd098d69ab02b061296c13daa01afddaadffa05eab5",
+  "scope": "legacy32",
+  "utc": "2026-11-30T15:10:52.556470+00:00",
+  "attempt": "/private/tmp/step22-pinned/results/legacy32/attempt-1",
+  "errors": [],
+  "process_exits": {
+    "step21": 0,
+    "step10": 0,
+    "native": 0
+  },
+  "scores": {
+    "frozen_checked": 1026,
+    "frozen_failed": 0,
+    "failed_frozen_positions": [],
+    "checks": {
+      "step21": {
+        "compared": 513,
+        "pass_count": 513,
+        "max_kl": 3.105977359939917e-05,
+        "top1_equal": 513
+      },
+      "step10": {
+        "compared": 513,
+        "pass_count": 513,
+        "max_kl": 3.105977359939917e-05,
+        "top1_equal": 513
+      }
+    }
+  },
+  "timing": {
+    "response": {
+      "arms": {
+        "native": {
+          "ms_token": 29.080935967122397,
+          "tok_s": 34.38678868969538,
+          "native_share": 1.0
+        },
+        "step10": {
+          "ms_token": 36.97014295768229,
+          "tok_s": 27.04885402105817,
+          "native_share": 0.7866059917704338
+        },
+        "step21": {
+          "ms_token": 32.37717811360677,
+          "tok_s": 30.885952953995766,
+          "native_share": 0.8981924201387057
+        }
+      },
+      "contrasts": {
+        "step10-minus-step21": {
+          "ms_saved_per_token": 4.592964844075521,
+          "pair_savings_ms_token": [
+            6.096529296875,
+            4.151935384765625,
+            4.943964923828125,
+            4.43594710546875,
+            4.041974365234375,
+            3.88743798828125
+          ],
+          "faster_after": 6
+        },
+        "step10-minus-native": {
+          "ms_saved_per_token": 7.889206990559896,
+          "pair_savings_ms_token": [
+            6.721954751953125,
+            8.290352458984374,
+            8.137637693359375,
+            8.278212322265626,
+            8.029043865234375,
+            7.8780408515625
+          ],
+          "faster_after": 6
+        },
+        "step21-minus-native": {
+          "ms_saved_per_token": 3.296242146484375,
+          "pair_savings_ms_token": [
+            0.625425455078125,
+            4.13841707421875,
+            3.19367276953125,
+            3.842265216796875,
+            3.9870695,
+            3.99060286328125
+          ],
+          "faster_after": 6
+        }
+      }
+    },
+    "windows": {
+      "1-128": {
+        "arms": {
+          "native": {
+            "ms_token": 29.028424483072918,
+            "tok_s": 34.44899328184762,
+            "native_share": 1.0
+          },
+          "step10": {
+            "ms_token": 36.74113905078125,
+            "tok_s": 27.21744686842354,
+            "native_share": 0.7900796010420823
+          },
+          "step21": {
+            "ms_token": 32.12223319401042,
+            "tok_s": 31.13108587314727,
+            "native_share": 0.9036863753447137
+          }
+        },
+        "contrasts": {
+          "step10-minus-step21": {
+            "ms_saved_per_token": 4.618905856770834,
+            "pair_savings_ms_token": [
+              6.4881855859375,
+              3.8898189921875,
+              4.5981438984375,
+              4.3322590703125,
+              3.931363546875,
+              4.473664046875
+            ],
+            "faster_after": 6
+          },
+          "step10-minus-native": {
+            "ms_saved_per_token": 7.712714567708334,
+            "pair_savings_ms_token": [
+              5.9437324453125,
+              8.25194471875,
+              7.7589508671875,
+              8.0475276640625,
+              7.9861115234375,
+              8.2880201875
+            ],
+            "faster_after": 6
+          },
+          "step21-minus-native": {
+            "ms_saved_per_token": 3.0938087109375,
+            "pair_savings_ms_token": [
+              -0.544453140625,
+              4.3621257265625,
+              3.16080696875,
+              3.71526859375,
+              4.0547479765625,
+              3.814356140625
+            ],
+            "faster_after": 5
+          }
+        }
+      },
+      "129-256": {
+        "arms": {
+          "native": {
+            "ms_token": 29.50830394140625,
+            "tok_s": 33.888765751690435,
+            "native_share": 1.0
+          },
+          "step10": {
+            "ms_token": 36.958053225260414,
+            "tok_s": 27.057702252469056,
+            "native_share": 0.7984269020219295
+          },
+          "step21": {
+            "ms_token": 32.32103006901042,
+            "tok_s": 30.939607984796424,
+            "native_share": 0.9129753562433326
+          }
+        },
+        "contrasts": {
+          "step10-minus-step21": {
+            "ms_saved_per_token": 4.63702315625,
+            "pair_savings_ms_token": [
+              5.908793921875,
+              3.8160442421875,
+              5.29752503125,
+              4.8452025234375,
+              4.142927375,
+              3.81164584375
+            ],
+            "faster_after": 6
+          },
+          "step10-minus-native": {
+            "ms_saved_per_token": 7.449749283854167,
+            "pair_savings_ms_token": [
+              5.1471269453125,
+              8.1517314609375,
+              8.2658332734375,
+              7.8809742578125,
+              7.8892971953125,
+              7.3635325703125
+            ],
+            "faster_after": 6
+          },
+          "step21-minus-native": {
+            "ms_saved_per_token": 2.812726127604167,
+            "pair_savings_ms_token": [
+              -0.7616669765625,
+              4.33568721875,
+              2.9683082421875,
+              3.035771734375,
+              3.7463698203125,
+              3.5518867265625
+            ],
+            "faster_after": 5
+          }
+        }
+      },
+      "257-384": {
+        "arms": {
+          "native": {
+            "ms_token": 29.097960126302084,
+            "tok_s": 34.36667022909572,
+            "native_share": 1.0
+          },
+          "step10": {
+            "ms_token": 37.312715026041666,
+            "tok_s": 26.800515569614003,
+            "native_share": 0.7798403334089664
+          },
+          "step21": {
+            "ms_token": 32.425590328125,
+            "tok_s": 30.83983945645022,
+            "native_share": 0.8973764188053461
+          }
+        },
+        "contrasts": {
+          "step10-minus-step21": {
+            "ms_saved_per_token": 4.887124697916667,
+            "pair_savings_ms_token": [
+              6.61994334375,
+              4.2665256953125,
+              5.75850521875,
+              5.085233078125,
+              3.9373605859375,
+              3.655180265625
+            ],
+            "faster_after": 6
+          },
+          "step10-minus-native": {
+            "ms_saved_per_token": 8.214754899739583,
+            "pair_savings_ms_token": [
+              7.5175354609375,
+              8.12172028125,
+              8.2732893828125,
+              9.142325203125,
+              8.05948109375,
+              8.1741779765625
+            ],
+            "faster_after": 6
+          },
+          "step21-minus-native": {
+            "ms_saved_per_token": 3.3276302018229167,
+            "pair_savings_ms_token": [
+              0.8975921171875,
+              3.8551945859375,
+              2.5147841640625,
+              4.057092125,
+              4.1221205078125,
+              4.5189977109375
+            ],
+            "faster_after": 6
+          }
+        }
+      },
+      "385-512": {
+        "arms": {
+          "native": {
+            "ms_token": 28.6888335,
+            "tok_s": 34.85676752942918,
+            "native_share": 1.0
+          },
+          "step10": {
+            "ms_token": 36.86344986328125,
+            "tok_s": 27.127140940655007,
+            "native_share": 0.7782460297774849
+          },
+          "step21": {
+            "ms_token": 32.6312103046875,
+            "tok_s": 30.64550749612708,
+            "native_share": 0.8791838620793917
+          }
+        },
+        "contrasts": {
+          "step10-minus-step21": {
+            "ms_saved_per_token": 4.23223955859375,
+            "pair_savings_ms_token": [
+              5.372267765625,
+              4.6379029453125,
+              4.1246628046875,
+              3.4844766015625,
+              4.160131203125,
+              3.61399603125
+            ],
+            "faster_after": 6
+          },
+          "step10-minus-native": {
+            "ms_saved_per_token": 8.17461636328125,
+            "pair_savings_ms_token": [
+              8.274020765625,
+              8.6311605078125,
+              8.248057265625,
+              8.0363802265625,
+              8.176385765625,
+              7.6816936484375
+            ],
+            "faster_after": 6
+          },
+          "step21-minus-native": {
+            "ms_saved_per_token": 3.9423768046875,
+            "pair_savings_ms_token": [
+              2.901753,
+              3.9932575625,
+              4.1233944609375,
+              4.551903625,
+              4.0162545625,
+              4.0676976171875
+            ],
+            "faster_after": 6
+          }
+        }
+      }
+    }
+  },
+  "ledgers": {
+    "conditions.csv": "785a4fb1499e13fa5946d8d5df2888f47288cb366ed57bb43f6a5c40a7a4428e",
+    "hashes.csv": "192534607f31c4ca0f5c957ee90e0ba2830ea8c942056e3ad6f88f4610ec6ecd",
+    "prefix.csv": "233de01c469045ed052d41c60b2c3c01f2ecabe9bc59a4f0f57609105843622e",
+    "step10-agreement.csv": "672c423e7df97d7fca5fb76bec388c7f4265f2944b3e14662d3177295fcba691",
+    "step21-agreement.csv": "c78fc3e6e4e497395319e2806e6ecfe8664ef3784abe7aad1f4e2f3558afe856",
+    "tokens.csv": "beaa468ed6b7c4292b912a3cac9d920258e87a1059222cf4d20652cb86135389",
+    "trajectories.csv": "71dceea63e8030f44641c58ad959377e9c1b763dbfa42ed9c9b5aee4785c2f13"
+  }
+}

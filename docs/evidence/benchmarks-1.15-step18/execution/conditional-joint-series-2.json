@@ -1,0 +1,11 @@
+{
+  "stage": "conditional-joint",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18-joint/experiment.py"
+  ],
+  "started": "2026-11-29T22:22:48.233858+00:00",
+  "finished": "2026-11-29T22:22:48.289609+00:00",
+  "exit": 1
+}

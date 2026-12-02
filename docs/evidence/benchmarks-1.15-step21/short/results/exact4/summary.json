@@ -1,0 +1,51 @@
+{
+  "stage": "exact4",
+  "package": "/private/tmp/step21-kernels/packages/bench",
+  "attempts": [
+    "/private/tmp/step21-short/results/exact4/set-1/attempt-1",
+    "/private/tmp/step21-short/results/exact4/set-2/attempt-1"
+  ],
+  "timings": {
+    "4096": {
+      "pairs": 8,
+      "wins": 7,
+      "ms": {
+        "stock": 16.225810546875,
+        "candidate": 16.168317501953126,
+        "native": 13.348160073242187
+      },
+      "tps": {
+        "stock": 61.63020313290878,
+        "candidate": 61.849354447622666,
+        "native": 74.91669222671422
+      },
+      "native_share": 0.825575083593561,
+      "ms_to_90": 1.3370285316840302,
+      "mean_saved_ms": 0.057493044921875125,
+      "median_saved_ms": 0.0695527382812493,
+      "fork_savings": [
+        0.0418070507812498,
+        0.07317903906250045
+      ],
+      "page_maps_equal": true,
+      "timing_pass": true
+    }
+  },
+  "fail_hashes": [],
+  "fail_agreement": [],
+  "checked": 774,
+  "agreement_count": 516,
+  "numeric_pass": true,
+  "maps_pass": true,
+  "passed": true,
+  "ledgers": {
+    "pairs.csv": "86a51398314cf8986d3b8c2fab6ee54e68c9d392f25f1a0159bc0f1ec8ea913d",
+    "trajectories.csv": "38318e69c2a7a03c90f6966326ae780892b001621c2bb15815a71fabc2106526",
+    "agreement.csv": "b16d2e5b6a9c124e1d0230a090dbe1be621932e27ae5cff7635c05f5f5ffd24b",
+    "hashes.csv": "d14f041c131ca1ded4277b128c860a3e06899f9ad7f69c89c0ec76f9be27e894",
+    "pages.csv": "f4a76c3754473da5b819a88dc642051addcd0a2ed42a813447b2fa5d3d1a83c3",
+    "conditions.csv": "7ea83c4f6dad232714bb933d67a43c2c168e8b46c77e78422aafb6546dd9da90",
+    "prefix.csv": "09929153db877808b3cb9c638739eace083786f9e3ccb66554a7c4739092d1bd",
+    "tokens.csv": "9c24bfcb6e4b40ebf0dc335f3c12335d4155571b6a998bb895dbe4834f3c576a"
+  }
+}

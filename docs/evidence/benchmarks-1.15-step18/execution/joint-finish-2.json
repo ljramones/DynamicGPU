@@ -1,0 +1,15 @@
+{
+  "stage": "joint-finish",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/series.py",
+    "conditional-joint",
+    "joint-conformance"
+  ],
+  "started": "2026-11-29T22:23:25.410080+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T22:37:08.539184+00:00",
+  "exit": 0
+}

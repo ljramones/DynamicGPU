@@ -1,0 +1,11 @@
+{
+  "stage": "lava-receipt",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/lava_recovery.py"
+  ],
+  "started": "2026-11-29T22:20:37.784134+00:00",
+  "finished": "2026-11-29T22:22:48.233620+00:00",
+  "exit": 1
+}

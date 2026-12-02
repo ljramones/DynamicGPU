@@ -1,0 +1,37 @@
+{
+  "groups": {
+    "pythia_family": {
+      "arms": [
+        "pythia",
+        "loom",
+        "mhc"
+      ],
+      "direct_best": 32,
+      "two_hop": [
+        0,
+        29,
+        2
+      ],
+      "replicate": true
+    },
+    "loop_budget": {
+      "arms": [
+        "loop2",
+        "loop4",
+        "loop8"
+      ],
+      "direct_best": 0,
+      "two_hop": [
+        0,
+        0,
+        0
+      ],
+      "replicate": false
+    }
+  },
+  "selected": [
+    "pythia",
+    "loom",
+    "mhc"
+  ]
+}

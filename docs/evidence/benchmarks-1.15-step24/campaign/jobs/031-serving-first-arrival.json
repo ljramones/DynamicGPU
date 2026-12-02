@@ -1,0 +1,8 @@
+{
+  "kind": "serving",
+  "args": [
+    "solo"
+  ],
+  "sha256": "38d57baf212251dd1a06844bc45dcfe66f2f2aaacbc1d0eede7f283b5de5bd2a",
+  "submitted": "2026-11-30T18:19:15.583670+00:00"
+}

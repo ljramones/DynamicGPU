@@ -55,11 +55,16 @@ public final class KernelErrors {
 
     /** Parses the bytes of an error buffer, as read back. */
     public static Report parse(byte[] bytes) {
-        if (bytes.length < BYTES) throw new IllegalArgumentException("an error buffer has " + BYTES + " bytes, got " + bytes.length);
+        return parse(bytes, 0);
+    }
+
+    /** Parses one slot from a readback containing multiple aligned reports. */
+    public static Report parse(byte[] bytes, int offset) {
+        if (offset < 0 || offset > bytes.length - BYTES) throw new IllegalArgumentException("invalid error report offset " + offset);
         var b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
-        int codes = b.getInt(0);
-        int notIndex = b.getInt(4);
-        long count = Integer.toUnsignedLong(b.getInt(8));
+        int codes = b.getInt(offset);
+        int notIndex = b.getInt(offset + 4);
+        long count = Integer.toUnsignedLong(b.getInt(offset + 8));
         return new Report(codes, notIndex == 0 ? -1 : Integer.toUnsignedLong(~notIndex), count);
     }
 }

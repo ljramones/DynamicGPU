@@ -1,0 +1,41 @@
+{
+  "attempt": "/private/tmp/step23-arch/results/held/pythia/attempt-1",
+  "summary": {
+    "scope": "held",
+    "model": "pythia",
+    "begin": "2026-11-30T17:05:31.203252+00:00",
+    "loaded": "2026-11-30T17:05:34.005731+00:00",
+    "finish": "2026-11-30T17:05:39.443100+00:00",
+    "torch": "2.11.0",
+    "transformers": "5.19.0",
+    "tokenizers": "0.23.3",
+    "safetensors": "0.8.0",
+    "architecture": "GPTNeoXForCausalLM",
+    "parameters": 2775208960,
+    "output_device": "mps",
+    "parameter_dtype": "torch.bfloat16",
+    "fixture_sha256": "85b128e168366cd463b74058dc0a13766717991d2443b57476e988b152e815bf",
+    "token_sha256": "6e4404fad25add11f1555da106c98be42762bc69fad67da67408e5317f765ff2",
+    "scores": {
+      "pythia": {
+        "direct": {
+          "items": 48,
+          "correct": 34,
+          "pairs": 24,
+          "both_correct": 15,
+          "tied_max": 2,
+          "unrestricted_gold": 34
+        },
+        "two_hop": {
+          "items": 48,
+          "correct": 22,
+          "pairs": 24,
+          "both_correct": 5,
+          "tied_max": 0,
+          "unrestricted_gold": 16
+        }
+      }
+    }
+  },
+  "sha256": "b15047a74ad8675651ddc4b64430cd69f7f71191e3e64ecc3e075c711757135c"
+}

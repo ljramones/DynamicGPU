@@ -1,0 +1,315 @@
+{
+  "records": [
+    {
+      "depth": 128,
+      "offset": 0,
+      "ms": 166.83525,
+      "mps_allocated": 5646710528,
+      "driver_allocated": 6680444928,
+      "sha256": "9ed709c372a74eff09b928a4443f9a10d75a65ebdb245a034027ca6e84050589",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 41943040,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 47185920,
+          "backing_bytes": 47185920,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 47513600,
+          "backing_bytes": 89128960,
+          "unique_storages": 96
+        }
+      }
+    },
+    {
+      "depth": 128,
+      "offset": 1,
+      "ms": 177.15175,
+      "mps_allocated": 5607835904,
+      "driver_allocated": 6697353216,
+      "sha256": "d244c7d9bae95689be04ff085d704cd0a5545e5b6aeabfaf1533836d23e59255",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 327680,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 47554560,
+          "backing_bytes": 47554560,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 47882240,
+          "backing_bytes": 47882240,
+          "unique_storages": 96
+        }
+      }
+    },
+    {
+      "depth": 128,
+      "offset": 2,
+      "ms": 113.02075,
+      "mps_allocated": 5608400128,
+      "driver_allocated": 6714245120,
+      "sha256": "fe02acb1134e1b8c536e995a52d45458c5658b4a1001eb245e655874f5181011"
+    },
+    {
+      "depth": 128,
+      "offset": 3,
+      "ms": 115.500667,
+      "mps_allocated": 5608410624,
+      "driver_allocated": 6731137024,
+      "sha256": "8ba4bf1039a5568f2b4bfb1a12c0076681fc74e8ef5fe19574020b6fe1382e85"
+    },
+    {
+      "depth": 128,
+      "offset": 4,
+      "ms": 113.711625,
+      "mps_allocated": 5608967168,
+      "driver_allocated": 6748028928,
+      "sha256": "bd502b7fce1a646910509cb421f5a131ee82ea02ed0616e2950d8312643f2998"
+    },
+    {
+      "depth": 128,
+      "offset": 5,
+      "ms": 114.010958,
+      "mps_allocated": 5608969984,
+      "driver_allocated": 6764920832,
+      "sha256": "664965be670543efbade49ffe83b0dd11bde850b7be94e4fb10393ff1d5ec08e"
+    },
+    {
+      "depth": 128,
+      "offset": 6,
+      "ms": 112.272792,
+      "mps_allocated": 5609518848,
+      "driver_allocated": 6781812736,
+      "sha256": "422ee94e284772888abe9b5f53d252b84d472eb3e2fdb7d6b3cfdefbfe23569c"
+    },
+    {
+      "depth": 128,
+      "offset": 7,
+      "ms": 113.130541,
+      "mps_allocated": 5609513984,
+      "driver_allocated": 6790316032,
+      "sha256": "0e47a16a0cc8747ea77372b183c8b94e8b6895b096db5a227856c2e943f7c382"
+    },
+    {
+      "depth": 128,
+      "offset": 8,
+      "ms": 118.57,
+      "mps_allocated": 5610055168,
+      "driver_allocated": 6807207936,
+      "sha256": "5b3b42d37db3f468a072579ef44add3dd15e47f3a1c77ed142463fb12350190c"
+    },
+    {
+      "depth": 128,
+      "offset": 9,
+      "ms": 115.950042,
+      "mps_allocated": 5610042624,
+      "driver_allocated": 6824099840,
+      "sha256": "0c0dd5f46c5143434503ade20dd7c36d903d4e332a4cec130962dbb630ae3ea0"
+    },
+    {
+      "depth": 128,
+      "offset": 10,
+      "ms": 114.430958,
+      "mps_allocated": 5610576128,
+      "driver_allocated": 6832603136,
+      "sha256": "24a1f6d5dac8f1ea2c479b7b5bd927345cfb807efdb9bc88ae851ed995203317"
+    },
+    {
+      "depth": 128,
+      "offset": 11,
+      "ms": 112.490583,
+      "mps_allocated": 5610555904,
+      "driver_allocated": 6849495040,
+      "sha256": "5daed54588f0ad7758e8bc7188b0523312dfd520a578f440229c2fcfdb97c198"
+    },
+    {
+      "depth": 128,
+      "offset": 12,
+      "ms": 111.715625,
+      "mps_allocated": 5611081728,
+      "driver_allocated": 6857998336,
+      "sha256": "5f6966c4263b8fd2b2630dcc54774e784ec47fc371b22b34aa62bb81646c190e"
+    },
+    {
+      "depth": 128,
+      "offset": 13,
+      "ms": 111.237417,
+      "mps_allocated": 5611053824,
+      "driver_allocated": 6866501632,
+      "sha256": "aecac528798928e789272511c910dbecd41e440a07c6677c20c13d493255b454"
+    },
+    {
+      "depth": 128,
+      "offset": 14,
+      "ms": 111.752875,
+      "mps_allocated": 5611250432,
+      "driver_allocated": 6875004928,
+      "sha256": "350ffd971c7fa82866c0f4567bfa0bc1748ab18fc1bc689de4785bd7dc934268"
+    },
+    {
+      "depth": 128,
+      "offset": 15,
+      "ms": 111.976583,
+      "mps_allocated": 5610903552,
+      "driver_allocated": 6891896832,
+      "sha256": "d0bd34356cab1b534f18c7ab829ae35c7093a810e20f937d5f59d3596efcda9a"
+    },
+    {
+      "depth": 128,
+      "offset": 16,
+      "ms": 111.96675,
+      "mps_allocated": 5611557632,
+      "driver_allocated": 6900400128,
+      "sha256": "52fa9c864765d1fb272bcf556ff3fc2f4062ec8afbd234824200c4abdb598eef",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 327680,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 53084160,
+          "backing_bytes": 53084160,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 53411840,
+          "backing_bytes": 53411840,
+          "unique_storages": 96
+        }
+      }
+    },
+    {
+      "depth": 2040,
+      "offset": 0,
+      "ms": 1863.678209,
+      "mps_allocated": 7151674112,
+      "driver_allocated": 10716397568,
+      "sha256": "e45c9e3534c25f0c0adc7f7c8d98c8ffb316785fed620440fe51c1b5fb161be7",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 668467200,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 752025600,
+          "backing_bytes": 752025600,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 752353280,
+          "backing_bytes": 1420492800,
+          "unique_storages": 96
+        }
+      }
+    },
+    {
+      "depth": 2040,
+      "offset": 1,
+      "ms": 150.441792,
+      "mps_allocated": 6584575488,
+      "driver_allocated": 10716987392,
+      "sha256": "419a1ad4de696bed155b965b64b4e40942d9f3c3f15ecdc2f5713a6a7541126b",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 327680,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 752394240,
+          "backing_bytes": 752394240,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 752721920,
+          "backing_bytes": 752721920,
+          "unique_storages": 96
+        }
+      }
+    },
+    {
+      "depth": 2040,
+      "offset": 2,
+      "ms": 130.184,
+      "mps_allocated": 6704346112,
+      "driver_allocated": 10717577216,
+      "sha256": "f1821c74ee4c3334f7583a45e41ea8011ee781254d09cc33b2ea59656bf4d435"
+    },
+    {
+      "depth": 2040,
+      "offset": 3,
+      "ms": 132.779792,
+      "mps_allocated": 6707726848,
+      "driver_allocated": 10718167040,
+      "sha256": "f3045cdf2ebd4052bd22691b3a900124faec83e57f3a19b171174252be65068d"
+    },
+    {
+      "depth": 2040,
+      "offset": 4,
+      "ms": 134.036375,
+      "mps_allocated": 6707995392,
+      "driver_allocated": 10718756864,
+      "sha256": "096eff780f62f3eacea4a4fd609d20ae64d75b6379e24767846f4707e1a76833"
+    },
+    {
+      "depth": 2040,
+      "offset": 5,
+      "ms": 132.275375,
+      "mps_allocated": 6699893248,
+      "driver_allocated": 10719346688,
+      "sha256": "76016ab7d54e71be3c7a0f2cde0b847659bd5a6e4047da7a80eb89f310662068"
+    },
+    {
+      "depth": 2040,
+      "offset": 6,
+      "ms": 133.188042,
+      "mps_allocated": 6700168192,
+      "driver_allocated": 10719936512,
+      "sha256": "d01075365b097b0c02a010f7bb31ee76532892cadf81ca9220e2d3a22734d542"
+    },
+    {
+      "depth": 2040,
+      "offset": 7,
+      "ms": 131.015667,
+      "mps_allocated": 6704071168,
+      "driver_allocated": 10720542720,
+      "sha256": "22fdb28ae80a2906f417018d47cc98ca866298d939cb05d6d85a8fbd5cfb1a76"
+    },
+    {
+      "depth": 2040,
+      "offset": 8,
+      "ms": 133.688458,
+      "mps_allocated": 6700168192,
+      "driver_allocated": 10721148928,
+      "sha256": "5a81248520a506f92f0cc90ab2eebc991a821686f908fecbcf2b10a0ecf6f49a",
+      "cache_storage": {
+        "previous_matrices": {
+          "logical": 327680,
+          "backing_bytes": 327680,
+          "unique_storages": 32
+        },
+        "kv": {
+          "logical": 754974720,
+          "backing_bytes": 754974720,
+          "unique_storages": 64
+        },
+        "all": {
+          "logical": 755302400,
+          "backing_bytes": 755302400,
+          "unique_storages": 96
+        }
+      }
+    }
+  ],
+  "peak_rss": 703758336
+}

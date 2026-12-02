@@ -1,0 +1,70 @@
+{
+  "ms_token": {
+    "stock": 19.491866048828125,
+    "down": 18.920518472656248,
+    "native": 12.681912395507812,
+    "kv": 18.40938887402344
+  },
+  "tokens_per_second": {
+    "stock": 51.3034512701323,
+    "down": 52.85267427767322,
+    "native": 78.852460797176,
+    "kv": 54.320108442657194
+  },
+  "comparisons": {
+    "kv_vs_down": {
+      "mean_saved_ms": 0.5111295986328126,
+      "median_saved_ms": 0.5039742812500005,
+      "wins": 8,
+      "fork_means_ms": [
+        0.5308863925781244,
+        0.4913728046875008
+      ],
+      "generic_or_baseline_first_ms": 0.3712637539062502,
+      "fixed_or_candidate_first_ms": 0.650995443359375,
+      "early_saved_ms": 0.5139327063492067,
+      "late_saved_ms": 0.5096070859375001,
+      "passed": true,
+      "leave_one_out_range": [
+        0.45797126116071446,
+        0.5657560926339288
+      ]
+    },
+    "down_vs_stock": {
+      "mean_saved_ms": 0.5713475761718754,
+      "median_saved_ms": 0.5882965507812514,
+      "wins": 8,
+      "fork_means_ms": [
+        0.4568159199218753,
+        0.6858792324218754
+      ],
+      "generic_or_baseline_first_ms": 0.5508987636718752,
+      "fixed_or_candidate_first_ms": 0.5917963886718756,
+      "early_saved_ms": 0.6527801230158738,
+      "late_saved_ms": 0.48812434765625,
+      "passed": true,
+      "leave_one_out_range": [
+        0.5374725647321432,
+        0.6122156819196428
+      ]
+    },
+    "kv_vs_stock": {
+      "mean_saved_ms": 1.082477174804688,
+      "median_saved_ms": 1.1445594101562513,
+      "wins": 8,
+      "fork_means_ms": [
+        0.9877023124999997,
+        1.1772520371093762
+      ],
+      "generic_or_baseline_first_ms": 0.9742898749999993,
+      "fixed_or_candidate_first_ms": 1.1906644746093766,
+      "early_saved_ms": 1.1667128293650806,
+      "late_saved_ms": 0.9977314335937502,
+      "passed": true,
+      "leave_one_out_range": [
+        1.0357008482142862,
+        1.1743691428571437
+      ]
+    }
+  }
+}

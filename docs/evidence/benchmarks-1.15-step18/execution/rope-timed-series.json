@@ -1,0 +1,12 @@
+{
+  "stage": "rope-timed",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/rope_trials.py",
+    "rope-timed"
+  ],
+  "started": "2026-11-29T22:00:53.193084+00:00",
+  "finished": "2026-11-29T22:05:58.325889+00:00",
+  "exit": 0
+}

@@ -1,0 +1,4 @@
+2026-11-27T17:58:08.972406+00:00 load model thermal=0
+2026-11-27T17:58:22.700498+00:00 warm thermal=0
+2026-11-27T17:58:32.126032+00:00 roles thermal=0
+2026-11-27T17:58:49.781017+00:00 completed profile thermal=0

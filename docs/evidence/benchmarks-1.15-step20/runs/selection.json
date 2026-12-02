@@ -1,0 +1,296 @@
+{
+  "confirmations": [
+    {
+      "stage": "confirm-combined-legacy32",
+      "scope": "legacy32",
+      "package": "/private/tmp/step20-kernels/package",
+      "attempt": "/private/tmp/step20-model/confirmations/legacy32/attempt-1",
+      "accepted": false,
+      "summary": {
+        "inputs": {
+          "stage": "legacy32",
+          "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+          "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+          "model_gate_sha256": "fdbb3da8b42edfc3f2b04b7e3648c02317d8426ec02d05f44a2ed8ae555959ad",
+          "cp": {
+            "stock": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ],
+            "exact": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step20-kernels/package/dynamis-gpu-primitives-step20-exact.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ]
+          },
+          "package": "5958a50688d3de77ae0fc6d9c15b325780ea39050615b2bdc37a3133c1dacc0f",
+          "artifacts_sha256": "aab187908e9d295f5de34f70a61f5067a51b18609f59da8cd1758bbc99736257",
+          "initial_v2_hashes": "1a63b7b8b35c63efe45e280b94a63a00628f0393f90103e197ff23a1fcd39b31"
+        },
+        "attempt": "/private/tmp/step20-model/confirmations/legacy32/attempt-1",
+        "windows": {
+          "response": {
+            "wins": 2,
+            "saved_ms": -0.29043666552734315
+          },
+          "1-128": {
+            "wins": 1,
+            "saved_ms": -1.2841382050781247
+          },
+          "129-512": {
+            "wins": 2,
+            "saved_ms": 0.04136829492187655
+          },
+          "129-256": {
+            "wins": 2,
+            "saved_ms": 0.13429251367187334
+          },
+          "257-384": {
+            "wins": 2,
+            "saved_ms": -0.48036788867187497
+          },
+          "385-512": {
+            "wins": 3,
+            "saved_ms": 0.47018025976562505
+          }
+        },
+        "accuracy_pass": true,
+        "identical": 1026,
+        "vectors": 1026,
+        "timing_pass": false,
+        "accepted": false,
+        "ledgers": {
+          "pairs.csv": "89491fe361fc2f180074c8b314edb69c15deeaee365bcf6ac73c737a7dcff390",
+          "trajectories.csv": "e6964df0e97da5b278cc488c7f6361c4022ce7f25060970704ad59672f08228e",
+          "hashes.csv": "87a2addc232283fc8fb2c5cabffa629631113ad6aedeba0cd440f2b54b137393",
+          "tokens.csv": "77ba7f1fec3982c876288aa04d8bf801accabaaba8ef6fbadc2cf5cb55bacb73"
+        }
+      }
+    },
+    {
+      "stage": "confirm-combined-independent32",
+      "scope": "independent32",
+      "package": "/private/tmp/step20-kernels/package",
+      "attempt": "/private/tmp/step20-model/confirmations/independent32/attempt-1",
+      "accepted": true,
+      "summary": {
+        "inputs": {
+          "stage": "independent32",
+          "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+          "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+          "model_gate_sha256": "9f46a37c8b38d857420f7eca492732c12ed36423bf0f705c1726b3faa0576c61",
+          "cp": {
+            "stock": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ],
+            "exact": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step20-kernels/package/dynamis-gpu-primitives-step20-exact.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ]
+          },
+          "package": "5958a50688d3de77ae0fc6d9c15b325780ea39050615b2bdc37a3133c1dacc0f",
+          "artifacts_sha256": "aab187908e9d295f5de34f70a61f5067a51b18609f59da8cd1758bbc99736257",
+          "initial_v2_hashes": "2bf54e26dd947a728def08f8c9d9cf791422684be3788fc34c2930947166e37b"
+        },
+        "attempt": "/private/tmp/step20-model/confirmations/independent32/attempt-1",
+        "windows": {
+          "response": {
+            "wins": 4,
+            "saved_ms": 1.366114848144531
+          },
+          "1-128": {
+            "wins": 3,
+            "saved_ms": 0.7968016386718757
+          },
+          "129-512": {
+            "wins": 4,
+            "saved_ms": 1.5555437473958351
+          },
+          "129-256": {
+            "wins": 3,
+            "saved_ms": 0.9499920019531265
+          },
+          "257-384": {
+            "wins": 4,
+            "saved_ms": 1.5904622402343742
+          },
+          "385-512": {
+            "wins": 4,
+            "saved_ms": 2.1261769999999993
+          }
+        },
+        "accuracy_pass": true,
+        "identical": 1026,
+        "vectors": 1026,
+        "timing_pass": true,
+        "accepted": true,
+        "ledgers": {
+          "pairs.csv": "b0af171927201f8d163193ad3a833c99e8a624983c900d5fb4b222719fa3712d",
+          "trajectories.csv": "c0ae65321ba8768b53e2094aae0ec73623ff0408e77a98eb34e904056c6e51c7",
+          "hashes.csv": "feb088016d188efd29e8b42b503eb973098c7f745fff4a694dae1901720229a3",
+          "tokens.csv": "282a4b7b7286f1f18ae0a4d1483fae36bf46397da1a1a83a63877ecf511d0d42"
+        }
+      }
+    },
+    {
+      "stage": "confirm-combined-seam24",
+      "scope": "seam24",
+      "package": "/private/tmp/step20-kernels/package",
+      "attempt": "/private/tmp/step20-model/confirmations/seam24/attempt-1",
+      "accepted": true,
+      "summary": {
+        "inputs": {
+          "stage": "seam24",
+          "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+          "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+          "model_gate_sha256": "23439f400f77e374e80e6abe7e0c51db40c768de2b50a3f98082bc773c9a6441",
+          "cp": {
+            "stock": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ],
+            "exact": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step20-kernels/package/dynamis-gpu-primitives-step20-exact.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ]
+          },
+          "package": "5958a50688d3de77ae0fc6d9c15b325780ea39050615b2bdc37a3133c1dacc0f",
+          "artifacts_sha256": "aab187908e9d295f5de34f70a61f5067a51b18609f59da8cd1758bbc99736257",
+          "initial_v2_hashes": "6352b0b70a5b055b59b6cd75a69dab51662fbecf64713775e5df877cb620b350"
+        },
+        "attempt": "/private/tmp/step20-model/confirmations/seam24/attempt-1",
+        "windows": {
+          "response": {
+            "wins": 4,
+            "saved_ms": 1.2148448945312493
+          },
+          "1-128": {
+            "wins": 4,
+            "saved_ms": 1.2145109824218752
+          }
+        },
+        "accuracy_pass": true,
+        "identical": 258,
+        "vectors": 258,
+        "timing_pass": true,
+        "accepted": true,
+        "ledgers": {
+          "pairs.csv": "05fc7a6cce043e663109ba9a4367c1b095408e4a1e1334796eb333017c55add8",
+          "trajectories.csv": "3bb5f605e3b0a9cad1775fb119e3a8b75e9b2603b81c50c421ec32b5442a9122",
+          "hashes.csv": "d34ff71829381040d5717427e85bd3489d736010a773afaae2023a3e2e8701b1",
+          "tokens.csv": "c9c2195967e03d0fffb7a176f3d2a4fc47b626645eb8cd9ff2917dc343ac9b88"
+        }
+      }
+    },
+    {
+      "stage": "confirm-only24-seam24",
+      "scope": "seam24",
+      "package": "/private/tmp/step20-kernels/subsets/only24/package",
+      "attempt": "/private/tmp/step20-model/confirmations/seam24/attempt-2",
+      "accepted": true,
+      "summary": {
+        "inputs": {
+          "stage": "seam24",
+          "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+          "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+          "model_gate_sha256": "23439f400f77e374e80e6abe7e0c51db40c768de2b50a3f98082bc773c9a6441",
+          "cp": {
+            "stock": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ],
+            "exact": [
+              "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+              "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+              "/private/tmp/step20-kernels/subsets/only24/package/dynamis-gpu-primitives-step20-exact.jar",
+              "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+              "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+            ]
+          },
+          "package": "dce08eebb981dd1883ecd7bccf164fd2628318ed9947c4dd57b66980d24740c8",
+          "artifacts_sha256": "de38c7c7892d111f246649e7603872f4849db28bc0299c194a24329953445426",
+          "initial_v2_hashes": "6352b0b70a5b055b59b6cd75a69dab51662fbecf64713775e5df877cb620b350"
+        },
+        "attempt": "/private/tmp/step20-model/confirmations/seam24/attempt-2",
+        "windows": {
+          "response": {
+            "wins": 4,
+            "saved_ms": 1.2428696289062504
+          },
+          "1-128": {
+            "wins": 4,
+            "saved_ms": 1.2424112265624991
+          }
+        },
+        "accuracy_pass": true,
+        "identical": 258,
+        "vectors": 258,
+        "timing_pass": true,
+        "accepted": true,
+        "ledgers": {
+          "pairs.csv": "7a5f8ddcd1598f6905b8e31d3ae4f10062b8e08ccfb86dd45184b2be18ee7e5d",
+          "trajectories.csv": "5e914be543307212063afcd87157e38534df49e0049da9547e48dcefa8897a70",
+          "hashes.csv": "d34ff71829381040d5717427e85bd3489d736010a773afaae2023a3e2e8701b1",
+          "tokens.csv": "a0a199b72ade9118b8a7d15aad5a206a412b3107aa3a7a43e017462de438f570"
+        }
+      }
+    }
+  ],
+  "initial": {
+    "legacy32": true,
+    "independent32": true,
+    "seam24": true
+  },
+  "selected_package": "/private/tmp/step20-kernels/subsets/only24/package",
+  "source": {
+    "sources": {
+      "exact": {
+        "repo": "/private/tmp/step20-kernels/subsets/only24/candidate",
+        "revision": "e07420a8fe44177602cf5a7faede20a10187a8f2",
+        "base": "3cfeabf0cd3150154c2de06ff394d6712ed7c849",
+        "patch_sha256": "5d669917e620bb82d297858955715a76eb8fa7f00c01c01663913b970ff5dc91"
+      }
+    },
+    "step19_control_primitive_sha256": "bf6cf8397cb35eedf747266f567589ad1b7b1d9013d36c343ffd3eaabde80ab1",
+    "step20_primitive_sha256": "7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5",
+    "step19_entry_changes": [
+      "org/dynamisengine/gpu/primitives/AttentionF16.class"
+    ],
+    "shader_manifest_and_resources_byte_identical_to_step19": true,
+    "abi_test": "b051fa04d5040a5c9f8b563bd86f7974df048d79c3d856e9d1de5f147ab1fe20",
+    "selector_test": "d706d2f1d6962f60181f3e8c0ae520acd208a0138f7313ec8845ab7ab54709f4",
+    "step19_negative_control": "b9d831b69c97d20234bb86d3125886e67fba7dae518f807151ce595f848aa3ac"
+  },
+  "qualified_profiles": "/private/tmp/step20-kernels/subsets/only24/qualification/exact/profile-exits.json",
+  "adopt24": true,
+  "adopt32": false
+}

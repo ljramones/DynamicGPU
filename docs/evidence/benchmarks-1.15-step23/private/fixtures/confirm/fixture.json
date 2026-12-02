@@ -1,0 +1,54 @@
+{
+  "users": [
+    {
+      "user": 0,
+      "key": "Beacon-241",
+      "codeword": "olive",
+      "codeword_id": 33213,
+      "record_first_token": 192,
+      "record_tokens": 27,
+      "private_question_tokens": 18
+    },
+    {
+      "user": 1,
+      "key": "Estuary-673",
+      "codeword": "marble",
+      "codeword_id": 42390,
+      "record_first_token": 9984,
+      "record_tokens": 29,
+      "private_question_tokens": 32
+    },
+    {
+      "user": 2,
+      "key": "Juniper-526",
+      "codeword": "amber",
+      "codeword_id": 68705,
+      "record_first_token": 20416,
+      "record_tokens": 29,
+      "private_question_tokens": 47
+    },
+    {
+      "user": 3,
+      "key": "Vale-839",
+      "codeword": "silk",
+      "codeword_id": 41044,
+      "record_first_token": 31040,
+      "record_tokens": 27,
+      "private_question_tokens": 72
+    }
+  ],
+  "source": "Deterministic original field-inspection register",
+  "seed": 230073,
+  "source_sha256": "262609ba447e2b8aabad432cc7c32c576432dcb2a681a8eb621d1fb8cffce495",
+  "model": "sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "tokenizer": "Pinned NNJava LlamaTokenizer, addBos=false, explicit BOS at 0",
+  "private_sum": 165,
+  "ledger_hashes": {
+    "prefix.csv": "ead0c6cfea062df2f9f4aa7bb2c51d948d07cb5ea0064b1c99f3f18b72a1d00d",
+    "question-0.csv": "43d68799449d0412908e620b6f0a560ab6a811abf3f2e4d68277b8fdf6ca226c",
+    "question-1.csv": "093c0a8118be044045187202a769711fab5945f679cf06660634e360e13d395e",
+    "question-2.csv": "3e935d30897dd18a616d814b25903a4e6a201d817b38a1519d7e91b749c6ff3d",
+    "question-3.csv": "a9d34ea03f2c286aba59f1a1b2b3cf5fe52a8d89ff4587c43abefdca1bb37c2c",
+    "steps.csv": "8e61e7259f43a684f6fd979cdba27e290d85c9ab3b607d8fb8064ce4ebf217f8"
+  }
+}

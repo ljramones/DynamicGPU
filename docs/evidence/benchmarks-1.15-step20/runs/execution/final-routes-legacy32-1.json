@@ -1,0 +1,19 @@
+{
+  "stage": "final-routes-legacy32",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step20/dispatch/run.py",
+    "legacy32",
+    "--final"
+  ],
+  "start": "2026-11-30T03:42:09.468939+00:00",
+  "ready": [
+    "/private/tmp/step20/results/selection.json"
+  ],
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "script_sha256": "19d4f8fcde35697546b0280df6c9d5fea0a343fb02ea6a41f49ae477f14b2feb",
+  "end": "2026-11-30T03:44:09.462812+00:00",
+  "exit": 0,
+  "log_sha256": "ffba483b81519b088594f1722d2b552bc6cc7af6885db62e4d47c4fe13db06b2"
+}

@@ -1,0 +1,30 @@
+{
+  "short4": "exact4",
+  "long32": true,
+  "package": "both",
+  "policy": "exact4-late32",
+  "initial": {
+    "short4": "exact4",
+    "long32": true
+  },
+  "confirmations": [
+    {
+      "stage": "065-mixed-both",
+      "package": "both",
+      "scope": "short4",
+      "accepted": true
+    },
+    {
+      "stage": "068-confirm-both-legacy32",
+      "package": "both",
+      "scope": "legacy32",
+      "accepted": true
+    },
+    {
+      "stage": "068-confirm-both-independent32",
+      "package": "both",
+      "scope": "independent32",
+      "accepted": true
+    }
+  ]
+}

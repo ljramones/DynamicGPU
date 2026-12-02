@@ -1,0 +1,2 @@
+run,backend,context,layers,upload_bytes,dispatches,cycles,tokens,quartets,elapsed_s,replay_record_once_ms,equivalence_checks,outputs_per_check,output_hash,deliberate_faults_mapped_fresh,deliberate_faults_mapped_replay
+metal-host,METAL,4096,32,8192,448,379,12128,3032,600.645062542,4.554,8,4096,13f871e04e7a39602b326f544485fc473f28fc0008ba96f0ded8aff4a7aa958c,64,64

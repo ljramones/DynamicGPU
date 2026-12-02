@@ -1,0 +1,14 @@
+{
+  "stage": "replay",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/replay-smoke.py",
+    "replay"
+  ],
+  "started": "2026-11-29T23:42:41.979028+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T23:42:42.720772+00:00",
+  "exit": 0
+}

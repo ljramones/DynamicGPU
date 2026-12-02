@@ -1,0 +1,51 @@
+{
+  "inputs": {
+    "stage": "seam24",
+    "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+    "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+    "model_gate_sha256": "23439f400f77e374e80e6abe7e0c51db40c768de2b50a3f98082bc773c9a6441",
+    "cp": {
+      "stock": [
+        "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+        "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+        "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+        "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+      ],
+      "exact": [
+        "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+        "/private/tmp/step20-kernels/subsets/only24/package/dynamis-gpu-primitives-step20-exact.jar",
+        "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+        "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+      ]
+    },
+    "package": "dce08eebb981dd1883ecd7bccf164fd2628318ed9947c4dd57b66980d24740c8",
+    "artifacts_sha256": "de38c7c7892d111f246649e7603872f4849db28bc0299c194a24329953445426",
+    "initial_v2_hashes": "6352b0b70a5b055b59b6cd75a69dab51662fbecf64713775e5df877cb620b350"
+  },
+  "attempt": "/private/tmp/step20-model/confirmations/seam24/attempt-2",
+  "windows": {
+    "response": {
+      "wins": 4,
+      "saved_ms": 1.2428696289062504
+    },
+    "1-128": {
+      "wins": 4,
+      "saved_ms": 1.2424112265624991
+    }
+  },
+  "accuracy_pass": true,
+  "identical": 258,
+  "vectors": 258,
+  "timing_pass": true,
+  "accepted": true,
+  "ledgers": {
+    "pairs.csv": "7a5f8ddcd1598f6905b8e31d3ae4f10062b8e08ccfb86dd45184b2be18ee7e5d",
+    "trajectories.csv": "5e914be543307212063afcd87157e38534df49e0049da9547e48dcefa8897a70",
+    "hashes.csv": "d34ff71829381040d5717427e85bd3489d736010a773afaae2023a3e2e8701b1",
+    "tokens.csv": "a0a199b72ade9118b8a7d15aad5a206a412b3107aa3a7a43e017462de438f570"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "stage": "legacy32",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step20-model/run.py",
+    "legacy32"
+  ],
+  "start": "2026-11-30T02:13:23.959045+00:00",
+  "ready": [
+    "/private/tmp/step20-model/ready.json"
+  ],
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "script_sha256": "74b74134cfd67edcbb0668de8b9b9380ac6c6275478970decd199509ef437036",
+  "end": "2026-11-30T02:38:04.652825+00:00",
+  "exit": 0,
+  "log_sha256": "364395f1fe104affa2a44a6c559bfb5a81b3c7bdc9fd995021f9b1a6b8696698"
+}

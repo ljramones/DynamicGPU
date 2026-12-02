@@ -1,0 +1,13 @@
+{
+  "checkpoint": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "binary": "7097f299ee526ae27ad5f1da077bc298552922a6b1abde5a81b5327b5f81c2ae",
+  "ggml_base": "33e6ee23bd424ce57bb73c7fba715802d8b234c5007cd36dd2d779b2cd014135",
+  "residuals": "949e410f67a02db6ae6374edda08a28cdcfadad7a814e4d3587a8d846f8b0e4c",
+  "input_sha256": {
+    "legal-native.f32": "e993a9b811632a11bef9f717c29924d01f96fc9e77e2305be9dfc7a609c775bb",
+    "legal-packed.f32": "27670bf342a3e27646e29afa385edf4e466c349d6b32bfa62fec0dff64477fcd",
+    "technical-native.f32": "1c5d86e203913ea1dc928dd0a86e15679017be44e1ab415514e7bd4890550ab9",
+    "technical-packed.f32": "8b0088bbefdcbee76289d30ab076c28debc43c414e9878a688508ffe6c1f1d81"
+  },
+  "revision": "270cfc5f9011f2d5ebd508cdb4d02f9a97727350"
+}

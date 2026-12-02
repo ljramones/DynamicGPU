@@ -1,0 +1,156 @@
+{
+  "agreement": {
+    "by_arm": {
+      "stock": {
+        "top1_matches": 9,
+        "top10_set_matches": 9,
+        "max_kl": 0.00026108534909674574,
+        "worst_logit_rms": 0.03351225465944576,
+        "max_abs_logit": 0.21208655834197998
+      },
+      "fused": {
+        "top1_matches": 9,
+        "top10_set_matches": 9,
+        "max_kl": 0.00026108534909674574,
+        "worst_logit_rms": 0.03351225465944576,
+        "max_abs_logit": 0.21208655834197998
+      }
+    },
+    "identical_retained_vectors": 9,
+    "identical_advancing_vectors": 128
+  },
+  "model_dispatches": [
+    {
+      "position": 4096,
+      "stock_dispatches": 450,
+      "fused_dispatches": 418
+    },
+    {
+      "position": 4159,
+      "stock_dispatches": 450,
+      "fused_dispatches": 418
+    },
+    {
+      "position": 4160,
+      "stock_dispatches": 450,
+      "fused_dispatches": 418
+    },
+    {
+      "position": 4223,
+      "stock_dispatches": 450,
+      "fused_dispatches": 418
+    }
+  ],
+  "gated_fp16_elements_checked_per_arm": 458752,
+  "micro": {
+    "gpu_ns": {
+      "mean_us_per_layer_pair": {
+        "fused": 140.41634114583334,
+        "stock": 174.81390885416667
+      },
+      "paired_saved_us_per_layer": [
+        34.5390625,
+        34.40234375,
+        36.510437499999995,
+        36.76821874999999,
+        30.790343750000005,
+        33.81771875000001,
+        35.50390625,
+        31.78774999999999,
+        33.76043750000002,
+        35.60024999999999,
+        32.8671875,
+        36.423156250000005
+      ],
+      "mean_saved_us_per_layer": 34.397567708333334,
+      "fused_wins": 12,
+      "by_first_arm_saved_us": {
+        "stock": 34.783640625,
+        "fused": 34.01149479166667
+      }
+    },
+    "wall_ns": {
+      "mean_us_per_layer_pair": {
+        "fused": 149.5150859375,
+        "stock": 185.30143489583332
+      },
+      "paired_saved_us_per_layer": [
+        22.434874999999977,
+        38.03646875000001,
+        39.412781249999995,
+        42.35809375000002,
+        33.73046875,
+        35.54165624999999,
+        36.77734375,
+        35.04296875,
+        34.07681249999999,
+        38.43228125000002,
+        35.296875,
+        38.29556249999999
+      ],
+      "mean_saved_us_per_layer": 35.786348958333335,
+      "fused_wins": 12,
+      "by_first_arm_saved_us": {
+        "stock": 37.24956770833334,
+        "fused": 34.32313020833333
+      }
+    }
+  },
+  "model": {
+    "by_arm": {
+      "stock": {
+        "mean_ms_per_token": 21.715785236328124,
+        "decode_tok_s": 46.04945154491166,
+        "prefill_tok_s": 647.2057084413167,
+        "p10_ms": 20.3263663,
+        "median_ms": 21.2456665,
+        "p90_ms": 24.021766
+      },
+      "fused": {
+        "mean_ms_per_token": 20.412436279296877,
+        "decode_tok_s": 48.98974264107028,
+        "prefill_tok_s": 645.5787756472871,
+        "p10_ms": 19.386304099999997,
+        "median_ms": 20.2386665,
+        "p90_ms": 21.671541100000002
+      }
+    },
+    "paired_trajectories": [
+      {
+        "round": 1,
+        "first_arm": "fused",
+        "stock_ms": 20.811903640625,
+        "fused_ms": 19.66428125,
+        "saved_ms_per_token": 1.147622390625
+      },
+      {
+        "round": 2,
+        "first_arm": "stock",
+        "stock_ms": 20.9117477265625,
+        "fused_ms": 19.95262271875,
+        "saved_ms_per_token": 0.9591250078125
+      },
+      {
+        "round": 3,
+        "first_arm": "stock",
+        "stock_ms": 21.34130403125,
+        "fused_ms": 20.51133203125,
+        "saved_ms_per_token": 0.829972
+      },
+      {
+        "round": 4,
+        "first_arm": "fused",
+        "stock_ms": 23.798185546875,
+        "fused_ms": 21.5215091171875,
+        "saved_ms_per_token": 2.2766764296875
+      }
+    ],
+    "mean_saved_ms_per_token": 1.30334895703125,
+    "fused_wins": 4,
+    "by_first_arm_saved_ms": {
+      "stock": 0.89454850390625,
+      "fused": 1.71214941015625
+    }
+  },
+  "implied_gpu_saving_ms_per_token": 1.1007221666666667
+}

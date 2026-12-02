@@ -1,0 +1,87 @@
+{
+  "isolated": {
+    "paired_cells": [
+      {
+        "layout": "fragmented",
+        "occupied": 24574,
+        "median_ratio": 0.9164972290925888,
+        "wins": 11,
+        "pairs": 12
+      },
+      {
+        "layout": "fragmented",
+        "occupied": 32768,
+        "median_ratio": 0.99938683923406,
+        "wins": 6,
+        "pairs": 12
+      },
+      {
+        "layout": "fragmented",
+        "occupied": 32896,
+        "median_ratio": 0.9138825081163269,
+        "wins": 12,
+        "pairs": 12
+      },
+      {
+        "layout": "fragmented",
+        "occupied": 33024,
+        "median_ratio": 0.9099094858952935,
+        "wins": 12,
+        "pairs": 12
+      },
+      {
+        "layout": "fragmented",
+        "occupied": 33152,
+        "median_ratio": 0.9148527451271808,
+        "wins": 12,
+        "pairs": 12
+      },
+      {
+        "layout": "linear",
+        "occupied": 24574,
+        "median_ratio": 0.9190399486266716,
+        "wins": 10,
+        "pairs": 12
+      },
+      {
+        "layout": "linear",
+        "occupied": 32768,
+        "median_ratio": 0.9967802714243617,
+        "wins": 7,
+        "pairs": 12
+      },
+      {
+        "layout": "linear",
+        "occupied": 32896,
+        "median_ratio": 0.909667274235784,
+        "wins": 12,
+        "pairs": 12
+      },
+      {
+        "layout": "linear",
+        "occupied": 33024,
+        "median_ratio": 0.9063944228193848,
+        "wins": 12,
+        "pairs": 12
+      },
+      {
+        "layout": "linear",
+        "occupied": 33152,
+        "median_ratio": 0.9071014711058879,
+        "wins": 12,
+        "pairs": 12
+      }
+    ],
+    "positions_per_layout_seed": 644,
+    "output_halves_per_arm": 10551296,
+    "native_grid_dispatches_checked": 5152,
+    "equal_between_layouts_and_packages": true,
+    "worst_cpu_error": 3.040246037e-05
+  },
+  "replay": {
+    "full_public_updates": 56,
+    "fp16_values": 229376,
+    "cross_package_and_layout_equal": true,
+    "raw_mutated_fp32_partial_cases": 6
+  }
+}

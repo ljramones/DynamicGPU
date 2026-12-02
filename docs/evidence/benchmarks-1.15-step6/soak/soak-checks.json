@@ -1,0 +1,36 @@
+{
+ "stability": {
+  "prefill": {
+   "last_two_windows_change": 0.06574755473839296,
+   "theil_sen_slope_tok_s_per_min": 2.1908959011481057,
+   "projected_20min_change": 0.07093852122659793,
+   "windows_ok": false,
+   "trend_ok": false
+  },
+  "decode": {
+   "last_two_windows_change": 0.056363679595465704,
+   "theil_sen_slope_tok_s_per_min": 0.18302612949343802,
+   "projected_20min_change": 0.07595111763669748,
+   "windows_ok": false,
+   "trend_ok": false
+  },
+  "stable": false
+ },
+ "integrity": {
+  "cycles": 2441,
+  "total_line": "block-sustained-total|METAL|Q4K|cycles=2441|prefill tokens=1249792 wall=1997.999s tok/s=625.5|decode tokens=78112 wall=1602.940s tok/s=48.73",
+  "max_cycle_gap_s": 1.6859999999999786,
+  "median_cycle_s": 1.4669999999999845,
+  "gaps_over_5s": 0,
+  "minutes_present": 60,
+  "memory_used_bytes": [
+   "929220864"
+  ],
+  "memory_reserved_bytes": [
+   "1021837312"
+  ],
+  "memory_high_water": 929220864,
+  "memory_samples": 61,
+  "reconciled": true
+ }
+}

@@ -1,0 +1,209 @@
+{
+  "complete": true,
+  "attempt": "/private/tmp/step22-four/fact-test/results/attempt-1",
+  "timing": {
+    "stock": {
+      "output_tokens_s": 26.104073379988534,
+      "mean_response_ms": 3677.5869651666667,
+      "median_hot_ttft_ms": 1608.395125,
+      "p95_user_interval_ms": 93.542875,
+      "median_private_ingest_ms": 1513.008208,
+      "post_first_output_tokens_s": 44.43681499393864
+    },
+    "candidate": {
+      "output_tokens_s": 30.327158169178272,
+      "mean_response_ms": 3165.4795831666665,
+      "median_hot_ttft_ms": 1574.180479,
+      "p95_user_interval_ms": 72.861292,
+      "median_private_ingest_ms": 1502.207104,
+      "post_first_output_tokens_s": 57.90809903988693
+    }
+  },
+  "quality": {
+    "solo-vs-stock": {
+      "passed": 96,
+      "total": 96,
+      "top1_equal": 96,
+      "max_kl": 1.5280564277571395e-05,
+      "max_abs": 0.03653717041015625,
+      "max_rms": 0.005980260599639046,
+      "bit_identical": 0
+    },
+    "stock-vs-candidate": {
+      "passed": 96,
+      "total": 96,
+      "top1_equal": 96,
+      "max_kl": 1.15366504964509e-05,
+      "max_abs": 0.028081893920898438,
+      "max_rms": 0.005416708125823241,
+      "bit_identical": 0
+    },
+    "solo-vs-candidate": {
+      "passed": 96,
+      "total": 96,
+      "top1_equal": 96,
+      "max_kl": 1.5777827828918067e-05,
+      "max_abs": 0.046296119689941406,
+      "max_rms": 0.007095238391376612,
+      "bit_identical": 0
+    }
+  },
+  "retrieval": [
+    {
+      "user": 0,
+      "mode": "solo",
+      "record": "Orchid-417",
+      "position": 512,
+      "question_tokens": 30,
+      "expected": "copper",
+      "expected_id": 24166,
+      "rank": 1,
+      "top1_id": 24166,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 0,
+      "mode": "stock",
+      "record": "Orchid-417",
+      "position": 512,
+      "question_tokens": 30,
+      "expected": "copper",
+      "expected_id": 24166,
+      "rank": 1,
+      "top1_id": 24166,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 0,
+      "mode": "candidate",
+      "record": "Orchid-417",
+      "position": 512,
+      "question_tokens": 30,
+      "expected": "copper",
+      "expected_id": 24166,
+      "rank": 1,
+      "top1_id": 24166,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 1,
+      "mode": "solo",
+      "record": "Falcon-238",
+      "position": 8192,
+      "question_tokens": 28,
+      "expected": "velvet",
+      "expected_id": 72426,
+      "rank": 1,
+      "top1_id": 72426,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 1,
+      "mode": "stock",
+      "record": "Falcon-238",
+      "position": 8192,
+      "question_tokens": 28,
+      "expected": "velvet",
+      "expected_id": 72426,
+      "rank": 1,
+      "top1_id": 72426,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 1,
+      "mode": "candidate",
+      "record": "Falcon-238",
+      "position": 8192,
+      "question_tokens": 28,
+      "expected": "velvet",
+      "expected_id": 72426,
+      "rank": 1,
+      "top1_id": 72426,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 2,
+      "mode": "solo",
+      "record": "Willow-692",
+      "position": 17920,
+      "question_tokens": 28,
+      "expected": "maple",
+      "expected_id": 55480,
+      "rank": 1,
+      "top1_id": 55480,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 2,
+      "mode": "stock",
+      "record": "Willow-692",
+      "position": 17920,
+      "question_tokens": 28,
+      "expected": "maple",
+      "expected_id": 55480,
+      "rank": 1,
+      "top1_id": 55480,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 2,
+      "mode": "candidate",
+      "record": "Willow-692",
+      "position": 17920,
+      "question_tokens": 28,
+      "expected": "maple",
+      "expected_id": 55480,
+      "rank": 1,
+      "top1_id": 55480,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 3,
+      "mode": "solo",
+      "record": "Harbor-853",
+      "position": 28672,
+      "question_tokens": 28,
+      "expected": "silver",
+      "expected_id": 15310,
+      "rank": 1,
+      "top1_id": 15310,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 3,
+      "mode": "stock",
+      "record": "Harbor-853",
+      "position": 28672,
+      "question_tokens": 28,
+      "expected": "silver",
+      "expected_id": 15310,
+      "rank": 1,
+      "top1_id": 15310,
+      "gap_to_top1_logit": 0.0
+    },
+    {
+      "user": 3,
+      "mode": "candidate",
+      "record": "Harbor-853",
+      "position": 28672,
+      "question_tokens": 28,
+      "expected": "silver",
+      "expected_id": 15310,
+      "rank": 1,
+      "top1_id": 15310,
+      "gap_to_top1_logit": 0.0
+    }
+  ],
+  "response_savings_ms": [
+    527.393917,
+    506.72675,
+    566.166126,
+    486.213083,
+    510.117542,
+    476.026874
+  ],
+  "faster_pairs": 6,
+  "cold_prefix_s": 97.508903542,
+  "timing_gate": true,
+  "quality_gate": true
+}

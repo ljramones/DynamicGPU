@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "kv": [
+    true,
+    true
+  ],
+  "rope_timing": true,
+  "conformance": {
+    "fault-metal": true,
+    "fault-moltenvk": true,
+    "fault-lavapipe": true,
+    "portable": true,
+    "metal": true,
+    "moltenvk": true,
+    "lavapipe": true,
+    "cross": true
+  },
+  "input_sha256": {
+    "/private/tmp/step18-kv/results/crossover/summary.json": "e2644f496966574c401d960274d587dd5de8a3f5787abe989fc6a38cf4d38ea3",
+    "/private/tmp/step18-kv/results/packaged/summary.json": "d11057d986b323ce38114ebec300872b8f583d2436c33fec1b5b04d90c3c9465",
+    "/private/tmp/step18/results/rope-timed/summary.json": "ae602695bb446ba987cb3c2b70f17babb2b541d4a8e45b182af9cb79bae80d73",
+    "/private/tmp/step18-rope/fault-exits.json": "1f8f530901986358eb0f5c1eabc2eea94070d215cf043616639b08c275231ce1",
+    "/private/tmp/step18-rope/conformance/fault-metal/1/result.json": "9191eb7753ccec1dc3280f01efb43c24c6413c8bfffa2378bfbac0e5228f2c21",
+    "/private/tmp/step18-rope/conformance/fault-moltenvk/1/result.json": "1d7ed89c53cae8f8de8d745b431b374ff6265f7f5aa0b545630c02f58e5f7a49",
+    "/private/tmp/step18-rope/conformance/fault-lavapipe/1/result.json": "8235a87bfac4d5f9a050ea950f9eb8345faa0acde2bc024d6b8ed77891a4c0e9",
+    "/private/tmp/step18-rope/profile-exits.json": "7138caf422da87b30dd60705ccf73a2005498dfe97e66cdcb3914a37a2fe3976",
+    "/private/tmp/step18-rope/conformance/portable/1/result.json": "80cd899f132bd2df8e5304f67087c5fac2537e30971525492d9f92e486cc1163",
+    "/private/tmp/step18-rope/conformance/metal/1/result.json": "faf287e30d9c2b468ee16962dd93db5b61f2c920852e7633a09cf39018a5bbf5",
+    "/private/tmp/step18-rope/conformance/moltenvk/1/result.json": "5682c5e721ec9e2c3e302e413ae9af23d7214802b45d4b1bd915968b478728c2",
+    "/private/tmp/step18-rope/conformance/lavapipe/3/result.json": "87de489c17dd3effa60270097c7043b37d62d8a31992b0d5dd4718638b468230",
+    "/private/tmp/step18-rope/conformance/cross/1/result.json": "cea91129ac3902cada3faa5091c23e942734741c8404cb71dece4524cda2bae1",
+    "/private/tmp/step18/rope-frozen.json": "f759d433974ad9825b7e9e4a90174be4c3df4f0f0493765ecfc7883259996083",
+    "/private/tmp/step18/results/rope-timed/provenance.json": "92cb54b979cc95365da77988f7bd87bcbeb81ca2b5da4db100ba85401746c4d8"
+  }
+}

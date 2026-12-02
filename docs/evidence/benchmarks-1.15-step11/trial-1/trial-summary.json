@@ -1,0 +1,657 @@
+{
+  "quantile_method": "linear interpolation at (n-1)*p",
+  "arm_pairs": [
+    "stock/shared",
+    "shared/stock",
+    "shared/stock",
+    "stock/shared"
+  ],
+  "agreement": {
+    "by_arm": {
+      "stock": {
+        "pass_count": 9,
+        "top1_matches": 9,
+        "top10_set_matches": 9,
+        "worst_kl_nats": 0.00026108534909674574,
+        "worst_logit_rms": 0.03351225465944576,
+        "worst_abs_logit": 0.21208655834197998
+      },
+      "shared": {
+        "pass_count": 9,
+        "top1_matches": 9,
+        "top10_set_matches": 9,
+        "worst_kl_nats": 0.00026108534909674574,
+        "worst_logit_rms": 0.03351225465944576,
+        "worst_abs_logit": 0.21208655834197998
+      }
+    },
+    "identical_full_logit_vectors_retained": 9,
+    "identical_advancing_full_logit_sha256": 128,
+    "ffn_bitchecked_outputs_per_role_per_arm": 458752,
+    "confirmed_role_dispatches_per_arm": 256
+  },
+  "full_model": {
+    "paired_trajectories": [
+      {
+        "round": 1,
+        "order": "stock/shared",
+        "stock_ms_per_token": 21.4649254609375,
+        "shared_ms_per_token": 22.1090843125,
+        "stock_tok_s": 46.58762975067532,
+        "shared_tok_s": 45.23027665305078,
+        "saved_ms_per_token": -0.6441588515624979
+      },
+      {
+        "round": 2,
+        "order": "shared/stock",
+        "stock_ms_per_token": 23.86901009375,
+        "shared_ms_per_token": 23.177470703125,
+        "stock_tok_s": 41.895327710378986,
+        "shared_tok_s": 43.14534630671201,
+        "saved_ms_per_token": 0.6915393906249996
+      },
+      {
+        "round": 3,
+        "order": "shared/stock",
+        "stock_ms_per_token": 24.9145029296875,
+        "shared_ms_per_token": 25.110569984375,
+        "stock_tok_s": 40.13726474183135,
+        "shared_tok_s": 39.82386702580817,
+        "saved_ms_per_token": -0.19606705468750008
+      },
+      {
+        "round": 4,
+        "order": "stock/shared",
+        "stock_ms_per_token": 25.1545514296875,
+        "shared_ms_per_token": 29.409880203125,
+        "stock_tok_s": 39.75423703321523,
+        "shared_tok_s": 34.00217862477873,
+        "saved_ms_per_token": -4.255328773437498
+      }
+    ],
+    "by_arm": {
+      "stock": {
+        "aggregate_decode_tok_s": 41.92740713475685,
+        "aggregate_prefill_tok_s": 457.39295573137866,
+        "whole_trajectory_mean_ms_per_token": 23.850747478515625,
+        "excess_ms_above_20": 3.8507474785156255,
+        "isolated_token_wall_ms": {
+          "mean": 23.849942919921876,
+          "median": 23.2996045,
+          "p10": 21.2494006,
+          "p90": 27.2269378,
+          "min": 20.03475,
+          "max": 32.105459
+        }
+      },
+      "shared": {
+        "aggregate_decode_tok_s": 40.077347194811516,
+        "aggregate_prefill_tok_s": 460.8793275522708,
+        "whole_trajectory_mean_ms_per_token": 24.95175130078125,
+        "excess_ms_above_20": 4.95175130078125,
+        "isolated_token_wall_ms": {
+          "mean": 24.950795849609374,
+          "median": 23.73225,
+          "p10": 21.646175,
+          "p90": 29.9142164,
+          "min": 20.601458,
+          "max": 34.201292
+        }
+      }
+    },
+    "shared_trajectory_wins": 1,
+    "saved_ms_per_token": {
+      "mean": -1.101003822265624,
+      "median": -0.42011295312499897,
+      "p10": -3.1719777968749976,
+      "p90": 0.42525745703124984,
+      "min": -4.255328773437498,
+      "max": 0.6915393906249996
+    },
+    "saved_ms_per_token_by_order": {
+      "stock/shared": -2.4497438124999977,
+      "shared/stock": 0.24773616796874975
+    },
+    "aggregate_decode_speedup": 0.9558746875522461,
+    "required_us_per_call_from_stock_to_50": 60.16792935180665
+  },
+  "micro": {
+    "up": {
+      "gpu": {
+        "pairs": [
+          {
+            "round": 1,
+            "order": "stock/shared",
+            "stock_us_per_call": 88.5,
+            "shared_us_per_call": 87.02475,
+            "saved_us_per_call": 1.4752500000000026
+          },
+          {
+            "round": 2,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.6236875,
+            "shared_us_per_call": 88.37109375,
+            "saved_us_per_call": -0.7474062499999974
+          },
+          {
+            "round": 3,
+            "order": "shared/stock",
+            "stock_us_per_call": 86.3359375,
+            "shared_us_per_call": 94.1171875,
+            "saved_us_per_call": -7.78125
+          },
+          {
+            "round": 4,
+            "order": "stock/shared",
+            "stock_us_per_call": 85.6731875,
+            "shared_us_per_call": 88.74740625,
+            "saved_us_per_call": -3.07421875
+          },
+          {
+            "round": 5,
+            "order": "stock/shared",
+            "stock_us_per_call": 87.9609375,
+            "shared_us_per_call": 88.55078125,
+            "saved_us_per_call": -0.58984375
+          },
+          {
+            "round": 6,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.37109375,
+            "shared_us_per_call": 89.03125,
+            "saved_us_per_call": -1.66015625
+          },
+          {
+            "round": 7,
+            "order": "shared/stock",
+            "stock_us_per_call": 86.821625,
+            "shared_us_per_call": 92.578125,
+            "saved_us_per_call": -5.756500000000003
+          },
+          {
+            "round": 8,
+            "order": "stock/shared",
+            "stock_us_per_call": 87.45834375,
+            "shared_us_per_call": 89.02865625,
+            "saved_us_per_call": -1.5703125
+          },
+          {
+            "round": 9,
+            "order": "stock/shared",
+            "stock_us_per_call": 87.81121875,
+            "shared_us_per_call": 89.19140625,
+            "saved_us_per_call": -1.3801875000000052
+          },
+          {
+            "round": 10,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.3203125,
+            "shared_us_per_call": 88.07290625,
+            "saved_us_per_call": -0.7525937500000026
+          },
+          {
+            "round": 11,
+            "order": "shared/stock",
+            "stock_us_per_call": 85.9544375,
+            "shared_us_per_call": 93.7200625,
+            "saved_us_per_call": -7.765625
+          },
+          {
+            "round": 12,
+            "order": "stock/shared",
+            "stock_us_per_call": 86.078125,
+            "shared_us_per_call": 88.2734375,
+            "saved_us_per_call": -2.1953125
+          }
+        ],
+        "by_arm_us_per_call": {
+          "stock": {
+            "mean": 87.0757421875,
+            "median": 87.345703125,
+            "p10": 85.96680625,
+            "p90": 87.945965625,
+            "min": 85.6731875,
+            "max": 88.5
+          },
+          "shared": {
+            "mean": 89.72558854166667,
+            "median": 88.88803125,
+            "p10": 88.092959375,
+            "p90": 93.60586875,
+            "min": 87.02475,
+            "max": 94.1171875
+          }
+        },
+        "shared_wins": 1,
+        "saved_us_per_call": {
+          "mean": -2.6498463541666673,
+          "median": -1.615234375,
+          "p10": -7.5647125,
+          "p90": -0.6055999999999997,
+          "min": -7.78125,
+          "max": 1.4752500000000026
+        },
+        "saved_us_per_call_by_order": {
+          "stock/shared": {
+            "mean": -1.2224375000000005,
+            "median": -1.4752500000000026,
+            "p10": -2.634765625,
+            "p90": 0.4427031250000013,
+            "min": -3.07421875,
+            "max": 1.4752500000000026
+          },
+          "shared/stock": {
+            "mean": -4.077255208333334,
+            "median": -3.7083281250000013,
+            "p10": -7.7734375,
+            "p90": -0.75,
+            "min": -7.78125,
+            "max": -0.7474062499999974
+          }
+        }
+      },
+      "wall": {
+        "pairs": [
+          {
+            "round": 1,
+            "order": "stock/shared",
+            "stock_us_per_call": 113.58071875,
+            "shared_us_per_call": 96.5325625,
+            "saved_us_per_call": 17.048156250000005
+          },
+          {
+            "round": 2,
+            "order": "shared/stock",
+            "stock_us_per_call": 96.42578125,
+            "shared_us_per_call": 96.20053125,
+            "saved_us_per_call": 0.22525000000000261
+          },
+          {
+            "round": 3,
+            "order": "shared/stock",
+            "stock_us_per_call": 93.88409375,
+            "shared_us_per_call": 117.0208125,
+            "saved_us_per_call": -23.13671875
+          },
+          {
+            "round": 4,
+            "order": "stock/shared",
+            "stock_us_per_call": 94.6106875,
+            "shared_us_per_call": 98.14321875,
+            "saved_us_per_call": -3.5325312500000052
+          },
+          {
+            "round": 5,
+            "order": "stock/shared",
+            "stock_us_per_call": 118.5859375,
+            "shared_us_per_call": 97.70834375,
+            "saved_us_per_call": 20.877593750000003
+          },
+          {
+            "round": 6,
+            "order": "shared/stock",
+            "stock_us_per_call": 97.59115625,
+            "shared_us_per_call": 97.56771875,
+            "saved_us_per_call": 0.0234375
+          },
+          {
+            "round": 7,
+            "order": "shared/stock",
+            "stock_us_per_call": 95.809875,
+            "shared_us_per_call": 118.602875,
+            "saved_us_per_call": -22.792999999999992
+          },
+          {
+            "round": 8,
+            "order": "stock/shared",
+            "stock_us_per_call": 95.80078125,
+            "shared_us_per_call": 97.70571875,
+            "saved_us_per_call": -1.9049375000000026
+          },
+          {
+            "round": 9,
+            "order": "stock/shared",
+            "stock_us_per_call": 97.63671875,
+            "shared_us_per_call": 97.91275,
+            "saved_us_per_call": -0.2760312500000026
+          },
+          {
+            "round": 10,
+            "order": "shared/stock",
+            "stock_us_per_call": 96.1015625,
+            "shared_us_per_call": 96.5299375,
+            "saved_us_per_call": -0.4283750000000026
+          },
+          {
+            "round": 11,
+            "order": "shared/stock",
+            "stock_us_per_call": 95.78646875,
+            "shared_us_per_call": 117.73046875,
+            "saved_us_per_call": -21.944000000000003
+          },
+          {
+            "round": 12,
+            "order": "stock/shared",
+            "stock_us_per_call": 94.23178125,
+            "shared_us_per_call": 96.4830625,
+            "saved_us_per_call": -2.2512812500000052
+          }
+        ],
+        "by_arm_us_per_call": {
+          "stock": {
+            "mean": 99.17046354166666,
+            "median": 95.95571875,
+            "p10": 94.269671875,
+            "p90": 111.98631875000001,
+            "min": 93.88409375,
+            "max": 118.5859375
+          },
+          "shared": {
+            "mean": 102.34483333333333,
+            "median": 97.70703125,
+            "p10": 96.48775,
+            "p90": 117.659503125,
+            "min": 96.20053125,
+            "max": 118.602875
+          }
+        },
+        "shared_wins": 4,
+        "saved_us_per_call": {
+          "mean": -3.174369791666667,
+          "median": -1.1666562500000026,
+          "p10": -22.708099999999995,
+          "p90": 15.36586562500001,
+          "min": -23.13671875,
+          "max": 20.877593750000003
+        },
+        "saved_us_per_call_by_order": {
+          "stock/shared": {
+            "mean": 4.993494791666666,
+            "median": -1.0904843750000026,
+            "p10": -2.8919062500000052,
+            "p90": 18.962875000000004,
+            "min": -3.5325312500000052,
+            "max": 20.877593750000003
+          },
+          "shared/stock": {
+            "mean": -11.342234374999999,
+            "median": -11.186187500000003,
+            "p10": -22.964859374999996,
+            "p90": 0.12434375000000131,
+            "min": -23.13671875,
+            "max": 0.22525000000000261
+          }
+        }
+      }
+    },
+    "gate": {
+      "gpu": {
+        "pairs": [
+          {
+            "round": 1,
+            "order": "stock/shared",
+            "stock_us_per_call": 87.49609375,
+            "shared_us_per_call": 90.31640625,
+            "saved_us_per_call": -2.8203125
+          },
+          {
+            "round": 2,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.80990625,
+            "shared_us_per_call": 94.3203125,
+            "saved_us_per_call": -6.510406250000003
+          },
+          {
+            "round": 3,
+            "order": "shared/stock",
+            "stock_us_per_call": 88.34896875,
+            "shared_us_per_call": 89.5703125,
+            "saved_us_per_call": -1.2213437500000026
+          },
+          {
+            "round": 4,
+            "order": "stock/shared",
+            "stock_us_per_call": 88.0455625,
+            "shared_us_per_call": 89.70571875,
+            "saved_us_per_call": -1.66015625
+          },
+          {
+            "round": 5,
+            "order": "stock/shared",
+            "stock_us_per_call": 88.2565,
+            "shared_us_per_call": 90.77475,
+            "saved_us_per_call": -2.5182499999999948
+          },
+          {
+            "round": 6,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.05340625,
+            "shared_us_per_call": 94.809875,
+            "saved_us_per_call": -7.7564687500000105
+          },
+          {
+            "round": 7,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.61328125,
+            "shared_us_per_call": 89.8424375,
+            "saved_us_per_call": -2.2291562500000026
+          },
+          {
+            "round": 8,
+            "order": "stock/shared",
+            "stock_us_per_call": 88.42709375,
+            "shared_us_per_call": 90.19140625,
+            "saved_us_per_call": -1.7643125000000026
+          },
+          {
+            "round": 9,
+            "order": "stock/shared",
+            "stock_us_per_call": 87.7578125,
+            "shared_us_per_call": 90.01821875,
+            "saved_us_per_call": -2.2604062500000026
+          },
+          {
+            "round": 10,
+            "order": "shared/stock",
+            "stock_us_per_call": 86.98046875,
+            "shared_us_per_call": 93.2734375,
+            "saved_us_per_call": -6.29296875
+          },
+          {
+            "round": 11,
+            "order": "shared/stock",
+            "stock_us_per_call": 87.46225,
+            "shared_us_per_call": 90.3359375,
+            "saved_us_per_call": -2.8736875000000026
+          },
+          {
+            "round": 12,
+            "order": "stock/shared",
+            "stock_us_per_call": 91.2734375,
+            "shared_us_per_call": 90.69921875,
+            "saved_us_per_call": 0.57421875
+          }
+        ],
+        "by_arm_us_per_call": {
+          "stock": {
+            "mean": 88.04373177083333,
+            "median": 87.78385937499999,
+            "p10": 87.094290625,
+            "p90": 88.41928125,
+            "min": 86.98046875,
+            "max": 91.2734375
+          },
+          "shared": {
+            "mean": 91.1548359375,
+            "median": 90.326171875,
+            "p10": 89.719390625,
+            "p90": 94.215625,
+            "min": 89.5703125,
+            "max": 94.809875
+          }
+        },
+        "shared_wins": 1,
+        "saved_us_per_call": {
+          "mean": -3.1111041666666686,
+          "median": -2.3893281249999987,
+          "p10": -6.488662500000002,
+          "p90": -1.2652250000000023,
+          "min": -7.7564687500000105,
+          "max": 0.57421875
+        },
+        "saved_us_per_call_by_order": {
+          "stock/shared": {
+            "mean": -1.7415364583333333,
+            "median": -2.0123593750000026,
+            "p10": -2.6692812499999974,
+            "p90": -0.54296875,
+            "min": -2.8203125,
+            "max": 0.57421875
+          },
+          "shared/stock": {
+            "mean": -4.480671875000003,
+            "median": -4.583328125000001,
+            "p10": -7.1334375000000065,
+            "p90": -1.7252500000000026,
+            "min": -7.7564687500000105,
+            "max": -1.2213437500000026
+          }
+        }
+      },
+      "wall": {
+        "pairs": [
+          {
+            "round": 1,
+            "order": "stock/shared",
+            "stock_us_per_call": 95.8255,
+            "shared_us_per_call": 99.04425,
+            "saved_us_per_call": -3.21875
+          },
+          {
+            "round": 2,
+            "order": "shared/stock",
+            "stock_us_per_call": 99.35678125,
+            "shared_us_per_call": 118.1484375,
+            "saved_us_per_call": -18.791656250000003
+          },
+          {
+            "round": 3,
+            "order": "shared/stock",
+            "stock_us_per_call": 96.46353125,
+            "shared_us_per_call": 98.609375,
+            "saved_us_per_call": -2.1458437499999974
+          },
+          {
+            "round": 4,
+            "order": "stock/shared",
+            "stock_us_per_call": 99.35284375,
+            "shared_us_per_call": 98.3893125,
+            "saved_us_per_call": 0.9635312500000026
+          },
+          {
+            "round": 5,
+            "order": "stock/shared",
+            "stock_us_per_call": 97.8294375,
+            "shared_us_per_call": 99.72265625,
+            "saved_us_per_call": -1.8932187500000026
+          },
+          {
+            "round": 6,
+            "order": "shared/stock",
+            "stock_us_per_call": 94.9921875,
+            "shared_us_per_call": 120.790375,
+            "saved_us_per_call": -25.798187499999997
+          },
+          {
+            "round": 7,
+            "order": "shared/stock",
+            "stock_us_per_call": 95.17840625,
+            "shared_us_per_call": 98.5625,
+            "saved_us_per_call": -3.3840937500000052
+          },
+          {
+            "round": 8,
+            "order": "stock/shared",
+            "stock_us_per_call": 101.06903125,
+            "shared_us_per_call": 99.1171875,
+            "saved_us_per_call": 1.9518437499999948
+          },
+          {
+            "round": 9,
+            "order": "stock/shared",
+            "stock_us_per_call": 96.08203125,
+            "shared_us_per_call": 98.48828125,
+            "saved_us_per_call": -2.40625
+          },
+          {
+            "round": 10,
+            "order": "shared/stock",
+            "stock_us_per_call": 94.0390625,
+            "shared_us_per_call": 117.22265625,
+            "saved_us_per_call": -23.18359375
+          },
+          {
+            "round": 11,
+            "order": "shared/stock",
+            "stock_us_per_call": 94.6770625,
+            "shared_us_per_call": 98.4388125,
+            "saved_us_per_call": -3.761749999999992
+          },
+          {
+            "round": 12,
+            "order": "stock/shared",
+            "stock_us_per_call": 115.47528125,
+            "shared_us_per_call": 98.76821875,
+            "saved_us_per_call": 16.707062499999992
+          }
+        ],
+        "by_arm_us_per_call": {
+          "stock": {
+            "mean": 98.36176302083334,
+            "median": 96.27278125000001,
+            "p10": 94.70857500000001,
+            "p90": 100.89780625,
+            "min": 94.0390625,
+            "max": 115.47528125
+          },
+          "shared": {
+            "mean": 103.775171875,
+            "median": 98.906234375,
+            "p10": 98.443759375,
+            "p90": 118.055859375,
+            "min": 98.3893125,
+            "max": 120.790375
+          }
+        },
+        "shared_wins": 3,
+        "saved_us_per_call": {
+          "mean": -5.413408854166668,
+          "median": -2.8125,
+          "p10": -22.7444,
+          "p90": 1.853012499999996,
+          "min": -25.798187499999997,
+          "max": 16.707062499999992
+        },
+        "saved_us_per_call_by_order": {
+          "stock/shared": {
+            "mean": 2.0173697916666646,
+            "median": -0.46484375,
+            "p10": -2.8125,
+            "p90": 9.329453124999993,
+            "min": -3.21875,
+            "max": 16.707062499999992
+          },
+          "shared/stock": {
+            "mean": -12.844187499999999,
+            "median": -11.276703124999997,
+            "p10": -24.490890625,
+            "p90": -2.7649687500000013,
+            "min": -25.798187499999997,
+            "max": -2.1458437499999974
+          }
+        }
+      }
+    }
+  },
+  "micro_implied_saved_gpu_ms_for_64_calls": -0.18435041666666674
+}

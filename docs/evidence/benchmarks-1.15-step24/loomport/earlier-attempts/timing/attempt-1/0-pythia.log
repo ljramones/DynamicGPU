@@ -1,0 +1,19 @@
+Loading weights:   0%|          | 0/388 [00:00<?, ?it/s]Loading weights:   0%|          | 1/388 [00:00<01:20,  4.79it/s]Loading weights:  18%|█▊        | 68/388 [00:00<00:01, 267.53it/s]Loading weights:  27%|██▋       | 106/388 [00:00<00:00, 298.45it/s]Loading weights:  37%|███▋      | 143/388 [00:00<00:00, 319.32it/s]Loading weights:  46%|████▋     | 180/388 [00:00<00:00, 312.12it/s]Loading weights:  56%|█████▌    | 216/388 [00:00<00:00, 319.59it/s]Loading weights:  65%|██████▍   | 252/388 [00:00<00:00, 326.29it/s]Loading weights:  74%|███████▍  | 288/388 [00:00<00:00, 324.28it/s]Loading weights:  84%|████████▎ | 324/388 [00:01<00:00, 331.28it/s]Loading weights:  93%|█████████▎| 360/388 [00:01<00:00, 329.86it/s]Loading weights: 100%|██████████| 388/388 [00:01<00:00, 308.26it/s]
+        8.71 real         3.58 user         4.65 sys
+         11481071616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              385020  page reclaims
+              345528  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                4190  voluntary context switches
+              203864  involuntary context switches
+         87215730844  instructions retired
+         31076299808  cycles elapsed
+         16020573712  peak memory footprint

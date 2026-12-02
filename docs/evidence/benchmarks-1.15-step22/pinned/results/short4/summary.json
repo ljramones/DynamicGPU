@@ -1,0 +1,159 @@
+{
+  "complete": true,
+  "seal": "41889f19cde0d9bd95f79bd098d69ab02b061296c13daa01afddaadffa05eab5",
+  "scope": "short4",
+  "utc": "2026-11-30T14:51:55.859757+00:00",
+  "attempt": "/private/tmp/step22-pinned/results/short4/attempt-1",
+  "errors": [],
+  "process_exits": {
+    "native": 0,
+    "step21": 0,
+    "step10": 0
+  },
+  "scores": {
+    "frozen_checked": 263,
+    "frozen_failed": 0,
+    "failed_frozen_positions": [],
+    "checks": {
+      "step21": {
+        "compared": 129,
+        "pass_count": 129,
+        "max_kl": 0.00063264667162094,
+        "top1_equal": 129
+      },
+      "step10": {
+        "compared": 129,
+        "pass_count": 129,
+        "max_kl": 0.00063264667162094,
+        "top1_equal": 129
+      }
+    }
+  },
+  "timing": {
+    "response": {
+      "arms": {
+        "native": {
+          "ms_token": 12.8458788515625,
+          "tok_s": 77.84597780776717,
+          "native_share": 1.0
+        },
+        "step10": {
+          "ms_token": 20.438878688802085,
+          "tok_s": 48.92636309583233,
+          "native_share": 0.6285021329766205
+        },
+        "step21": {
+          "ms_token": 16.125682345052084,
+          "tok_s": 62.01287974067246,
+          "native_share": 0.796609940385193
+        }
+      },
+      "contrasts": {
+        "step10-minus-step21": {
+          "ms_saved_per_token": 4.3131963437500005,
+          "pair_savings_ms_token": [
+            4.7766077421875,
+            4.1019668046875,
+            4.5137998046875,
+            4.514070640625,
+            3.87807975,
+            4.0946533203125
+          ],
+          "faster_after": 6
+        },
+        "step10-minus-native": {
+          "ms_saved_per_token": 7.592999837239583,
+          "pair_savings_ms_token": [
+            8.1633593671875,
+            7.5089108125,
+            7.865734375,
+            7.972564453125,
+            6.50418521875,
+            7.543244796875
+          ],
+          "faster_after": 6
+        },
+        "step21-minus-native": {
+          "ms_saved_per_token": 3.279803493489583,
+          "pair_savings_ms_token": [
+            3.386751625,
+            3.4069440078125,
+            3.3519345703125,
+            3.4584938125,
+            2.62610546875,
+            3.4485914765625
+          ],
+          "faster_after": 6
+        }
+      }
+    },
+    "windows": {
+      "1-128": {
+        "arms": {
+          "native": {
+            "ms_token": 12.845838055989583,
+            "tok_s": 77.84622502957163,
+            "native_share": 1.0
+          },
+          "step10": {
+            "ms_token": 20.437355667968752,
+            "tok_s": 48.930009158048236,
+            "native_share": 0.6285469737223749
+          },
+          "step21": {
+            "ms_token": 16.12313574609375,
+            "tok_s": 62.0226744814374,
+            "native_share": 0.7967332321879025
+          }
+        },
+        "contrasts": {
+          "step10-minus-step21": {
+            "ms_saved_per_token": 4.314219921875,
+            "pair_savings_ms_token": [
+              4.7779690703125,
+              4.1022939375,
+              4.51459371875,
+              4.5156846015625,
+              3.8785555703125,
+              4.0962226328125
+            ],
+            "faster_after": 6
+          },
+          "step10-minus-native": {
+            "ms_saved_per_token": 7.5915176119791665,
+            "pair_savings_ms_token": [
+              8.161741828125,
+              7.5074830234375,
+              7.8635585625,
+              7.9712080234375,
+              6.502667625,
+              7.542446609375
+            ],
+            "faster_after": 6
+          },
+          "step21-minus-native": {
+            "ms_saved_per_token": 3.2772976901041666,
+            "pair_savings_ms_token": [
+              3.3837727578125,
+              3.4051890859375,
+              3.34896484375,
+              3.455523421875,
+              2.6241120546875,
+              3.4462239765625
+            ],
+            "faster_after": 6
+          }
+        }
+      }
+    }
+  },
+  "ledgers": {
+    "conditions.csv": "c2e130db597ee25c230d3793e374af5f24ffe6831fe039585d11ee86ae106973",
+    "hashes.csv": "6addfa238b28aa2dd02236168dca1dca99bcacb248d53a9f18b4826adfaf1756",
+    "prefix.csv": "f21f534f9695da618003065558e656e2b9e4b2d039b7203d5e40b250591655c8",
+    "step10-agreement.csv": "4f014bdbfb9dfb87827d16a56371996fe105cad6696e0746f7e8dc71af238acc",
+    "step21-agreement.csv": "546504e2e6c1b0b962d77176c1bb7753f340d7032f467245c4110550cef78e75",
+    "tokens.csv": "4f62f143e8c31f1b6b8b66249a71b9cf934ee9f8b6d842f1552c8222edef0e7a",
+    "trajectories.csv": "404f398039ee6a1a34c3a4434b8f0c4ca2af49070b3384a868bd440082ad4b3c"
+  }
+}
