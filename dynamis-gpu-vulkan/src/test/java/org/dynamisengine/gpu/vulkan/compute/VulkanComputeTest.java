@@ -2,7 +2,12 @@ package org.dynamisengine.gpu.vulkan.compute;
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.test.compute.ComputeConformance;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 @EnabledIfSystemProperty(named = "compute.vulkan.required", matches = "true")
 class VulkanComputeTest extends org.dynamisengine.gpu.test.compute.CapabilityTierConformance {
     @org.junit.jupiter.api.Test void malformedShaderRejectedBeforeDriver() {
@@ -24,12 +29,22 @@ class VulkanComputeTest extends org.dynamisengine.gpu.test.compute.CapabilityTie
             return new KernelBundle("error-report", "1", Map.of(Backend.VULKAN, new KernelBundle.Executable(KernelBundle.Format.SPIRV, stream.readAllBytes())));
         } catch (java.io.IOException e) { throw new AssertionError(e); }
     }
-    /** MoltenVK on Apple GPUs (vendor 0x106B) fuses fma; Mesa's lavapipe (vendor 0x10005) rounds twice. */
+    /** Verify the reported FMA capability using a separate dispatch and host reference on this driver. */
     @Override protected Boolean expectedFusedFma() {
-        String id = device.adapter().id();
-        if (id.contains(":" + 0x106B + ":")) return true;
-        if (id.contains(":" + 0x10005 + ":")) return false;
-        return null;
+        var kernels = KernelLibrary.load(org.dynamisengine.gpu.api.compute.spi.ComputeDevice.class, "kernels");
+        var descriptor = kernels.pipeline("fma_probe", List.of(Access.WRITE), Set.of(GpuCapabilities.FP32), Set.of());
+        float x = 1f + 0x1p-13f;
+        float c = -(x * x);
+        var params = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putFloat(x).putFloat(c);
+        try (var pipeline = device.pipeline(descriptor); var result = buffer(4, Placement.PRIVATE); var encoder = device.encoder()) {
+            encoder.dispatch(pipeline, Map.of(0, result), params.array(), new Dimensions(1, 1, 1));
+            var readback = encoder.download(result);
+            try (var submission = device.queue().submit(encoder)) { await(submission); }
+            float actual = ByteBuffer.wrap(readback.bytes()).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+            float fused = Math.fma(x, x, c);
+            assertTrue(actual == fused || actual == x * x + c, "unexpected FMA residual " + actual);
+            return actual == fused;
+        }
     }
     /** MoltenVK on Apple GPUs and Mesa's lavapipe; lavapipe adds FP64 and 64-bit atomics. */
     @Override protected java.util.Set<String> expectedTiers() {
