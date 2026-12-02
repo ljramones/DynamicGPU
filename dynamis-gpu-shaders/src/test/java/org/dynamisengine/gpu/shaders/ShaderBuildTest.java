@@ -54,6 +54,30 @@ class ShaderBuildTest {
     assertTrue(manifest.contains("source.sha256=" + ShaderBuild.sourceHash(List.of(lib.src())) + "\n"));
   }
 
+  /**
+   * A parameter block with a nested struct used to build with exit 0, recording the struct field's type as null, and
+   * KernelLibrary then undersized the block. It must fail the build and name the field.
+   */
+  @Test
+  void rejectsANestedStructParameter(@TempDir Path dir) throws Exception {
+    var slangc = ShaderBuild.findSlangc();
+    Assumptions.assumeTrue(slangc.isPresent(), "slangc not available");
+    Path src = Files.createDirectories(dir.resolve("src"));
+    Files.writeString(src.resolve("nested.slang"), """
+        struct Inner { float a; uint b; };
+        struct NestedParams { Inner inner; uint count; };
+        [[vk::binding(0, 0)]] RWStructuredBuffer<float> o;
+        [[vk::push_constant]] ConstantBuffer<NestedParams> p;
+        [shader("compute")]
+        [numthreads(64, 1, 1)]
+        void nested(uint3 id : SV_DispatchThreadID) { if (id.x < p.count) o[id.x] = p.inner.a; }
+        """);
+    var kernels = List.of(new ShaderBuild.Kernel("nested", "nested.slang", "nested", true, true));
+    var e = assertThrows(IllegalArgumentException.class, () -> ShaderBuild.build(new ShaderBuild.Config(src,
+        Files.createDirectories(dir.resolve("out")), "kernels.properties", List.of(), List.of(src), kernels, slangc.get())));
+    assertTrue(e.getMessage().startsWith("nested: parameter block p field inner is struct;"), e.getMessage());
+  }
+
   @Test
   void readsTargets(@TempDir Path dir) throws Exception {
     Path list = dir.resolve("kernels.list");
