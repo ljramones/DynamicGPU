@@ -29,6 +29,13 @@ jobs:
           rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
           unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
           sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
+      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+        shell: bash
+        run: |
+          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
+          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
+          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
+          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
       - name: Verify
         run: mvn -B verify
 
@@ -56,6 +63,13 @@ jobs:
           rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
           unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
           sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
+      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+        shell: bash
+        run: |
+          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
+          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
+          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
+          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
       - name: Install lavapipe and the Vulkan loader
         run: |
           sudo apt-get update -qq
@@ -66,7 +80,7 @@ jobs:
       - name: Show the Vulkan device
         run: vulkaninfo --summary | grep -E 'deviceName|apiVersion|driverName'
       - name: Run the Vulkan hardware profile
-        run: mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
+        run: mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -101,18 +115,25 @@ jobs:
           rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
           unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
           sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
+      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+        shell: bash
+        run: |
+          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
+          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
+          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
+          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
       - name: Show the GPU and toolchain
         run: |
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
           java -version
           mvn -v | head -1
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
-        run: mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives -am -Pmetal-native,metal-hardware test
+        run: mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test
       - name: MoltenVK hardware suite
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
-          mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
+          mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
       - name: MoltenVK with a dedicated transfer family (MVK_CONFIG_SPECIALIZED_QUEUE_FAMILIES)
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
