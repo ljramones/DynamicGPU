@@ -27,6 +27,7 @@ exact GPU twins of Vectrix's kernels are vectrix-gpu.
 | `Cast` | conversions among FP32, FP16, BF16, INT32 and BOOL; bit for bit | 1.14.0 |
 | `Gather` | gather along any dimension by GPU-resident indices, and its gradient, a fixed-order scatter-add (the embedding's backward pass); bit for bit | 1.14.0 |
 | `GradientClip` | a fixed-order global squared norm over many tensors, and clipping by it on the GPU | 1.14.0 |
+| `GpuNoise` (module `dynamis-gpu-noise`) | FastNoiseLite 2D, 3D and domain-warped 2D noise grids, every noise, fractal, rotation, cellular and warp mode; see [GPU noise](#gpu-noise-dynamis-gpu-noise) | unreleased |
 
 Every primitive since 1.7.0 publishes its accuracy contract as data (`contract(...)`, a kit `AccuracyContract`):
 - **What it says:** the input types, the accumulation type, the output rounding, the order class and the bound.
@@ -1031,6 +1032,135 @@ subnormals included (devices flush subnormals in float arithmetic, not in intege
 `encodeBackward` rotates the gradient by the negated angle, the rotation's gradient (it is orthogonal), for both
 layouts and partial rotary dimensions. `b (-sin)` is `-(b sin)` exactly, so it is bit for bit
 `Rope.referenceBackward` on every device. `GradientReferenceTest` checks it against the forward rotation's columns.
+
+## GPU noise (`dynamis-gpu-noise`)
+
+`GpuNoise` (module `org.dynamisengine.gpu.noise`) fills grids of FastNoiseLite noise on the GPU. It runs FastNoiseLite
+Nouveau's Slang port of the `FastNoiseLite` facade, and supports every 2D and 3D mode of the facade:
+- **Noise:** OpenSimplex2, OpenSimplex2S, Perlin, Value, ValueCubic and Cellular (four distance functions, seven
+  return types, jitter).
+- **Fractals:** FBm, Ridged, PingPong, Billow and HybridMulti, with weighted strength.
+- **3D rotations.**
+- **Domain warp:** single, progressive and independent warps, for every warp type.
+
+It is the only module that depends on `com.cognitivedynamics:fastnoiselitenouveau` (1.3.0), as `dynamis-gpu-vectrix` is
+for Vectrix. The library's own docs describe the shader: `docs/SHADERS.md` in fastnoiselitenouveau.
+
+```java
+FastNoiseLite noise = new FastNoiseLite(1337);
+noise.SetFractalType(FastNoiseLite.FractalType.FBm);
+try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
+     GpuNoise gpu = GpuNoise.create(device, noise)) {              // snapshots the facade's settings
+    var grid = new GpuNoise.Grid2D(1024, 1024, 0f, 0f, 1f, 1f);     // width, height, origin, step
+    float[] heights = gpu.fill2D(grid);                             // run, wait, read back
+
+    GpuBuffer field = device.allocate(new BufferDescriptor(4 * grid.count(),
+            EnumSet.of(BufferUsage.STORAGE), Placement.PRIVATE));
+    try (var encoder = device.encoder()) {                          // or keep the result on the GPU
+        gpu.encode2D(encoder, grid, field, 0);
+        device.queue().submit(encoder).await(Duration.ofSeconds(10));
+    }
+}
+```
+
+- **Three kernels:**
+  - `noise_grid_2d` and `noise_grid_3d` (`encode2D`, `encode3D`);
+  - `noise_warp_grid_2d`, from `GpuNoise.createWarped(device, warpFacade, noiseFacade)`. It applies
+    `DomainWarp(Vector2)` with one facade's settings, then `GetNoise` with the other's.
+- **Grid points:** point `(x, y[, z])` is at `origin + float(index) * step` per axis, computed in float. Outputs are
+  FP32: 2D grids are row-major; 3D grids have x fastest, then y, then z.
+- **Convenience fills:** `fill2D`/`fill3D` encode into a shared buffer that the instance reuses, wait, and copy out
+  through a mapping.
+- **Parameter block:** the facade's 16 settings words (`NoiseShaders.settingsWords`), then the grid's dimensions,
+  output offset, origin and step, all flat 32-bit fields. The warp kernel adds 8 of the warp facade's words, so its
+  block is 124 bytes, inside the 128 bytes every Vulkan device accepts.
+- **Dispatch:** groups of 64 threads, `(ceil(width / 64), height, depth)` groups. The kernels guard the last partial
+  group.
+- **Specialization:** each instance compiles its pipeline on first use, with the noise type and fractal type (and the
+  warp's mode and type) as specialization constants. This is up to 1.24 times faster than one generic kernel on
+  Metal and up to 1.43 times faster on MoltenVK (see the
+  [benchmarks](benchmarks-noise.md#specialized-against-generic-kernels)).
+- **Limits** (checked on the host):
+  - each grid dimension is at most `2^24`, so every index is an exact float;
+  - `offset + count` fits 32-bit indices;
+  - the group counts fit the device;
+  - `2 |coordinate| frequency lacunarity^(octaves - 1) < 2^30`, because the GPU's lattice cells are 32-bit ints.
+- **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
+  argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
+
+### Where the shader comes from, and rebuilding it
+
+- **The source:** `dynamis-gpu-noise/src/main/slang/fastnoiselite.slang` is fastnoiselitenouveau 1.3.0's
+  `NoiseShaders.slangSource()`, copied byte for byte. `NoiseSlangSourceTest` fails, naming the first differing line,
+  when it differs from the library jar on the class path.
+- **The kernels:** `noise_common.slang` (the flattened settings and the specialization constants),
+  `noise_grid_2d.slang`, `noise_grid_3d.slang` and `noise_warp_grid_2d.slang`, listed in `kernels.list`. They
+  `#include` the module.
+- **After updating the library** (bump `fastnoiselitenouveau.version` in the root POM):
+
+  ```sh
+  unzip -p ~/.m2/repository/com/cognitivedynamics/fastnoiselitenouveau/<version>/fastnoiselitenouveau-<version>.jar \
+    com/cognitivedynamics/noisegen/shaders/fastnoiselite.slang > dynamis-gpu-noise/src/main/slang/fastnoiselite.slang
+  sh scripts/build-slang-kernels.sh          # all libraries; the noise kernels go to
+                                             # dynamis-gpu-noise/src/main/resources/org/dynamisengine/gpu/noise/kernels
+  mvn -pl dynamis-gpu-metal,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test
+  ```
+
+  Then commit the source and the regenerated kernels. `ShaderBuildTest` (dynamis-gpu-shaders) rebuilds them and
+  checks the manifest's source hash, so stale kernels fail.
+
+### Accuracy
+
+The GPU computes in float. The Java facade keeps world coordinates in double until it reaches the lattice. The
+contract is `GpuNoise.contract()`, with two statements for every element:
+
+1. **The float pipeline, exact up to the device's division and square root.**
+   - **The reference:** `GpuNoiseReference` replays the kernels' coordinate pipeline in Java float arithmetic: grid
+     point, frequency, 2D skew, 3D rotation, octave scaling and the 2D warp. It evaluates the facade's own generator
+     classes on the result.
+   - **The bound:** `|gpu - reference| <= 2^-100 + k (8 + 4 octaves) 2^-24 (1 + |v|)`, where `k = 1` if a device
+     division or `sqrt` is evaluated (fractal bounding, the warp, Euclidean cellular, `Distance2Div`) and `k = 0`
+     otherwise. The `2^-100` term allows for subnormals that Apple GPUs flush to zero.
+   - **Measured on the M4 Max:** about 9.0 million elements per backend, on native Metal and MoltenVK. All are bit for
+     bit; the worst error / bound is 0. Ninety-four OpenSimplex2 3D outputs are -0 where the reference is +0, with
+     equal values; that is consistent with Slang folding `0.0f + v`.
+   - **Checking the reference:** where no coordinate rounds (power-of-two frequency and lacunarity, exactly
+     representable points, no skew or rotation), the reference equals the facade bit for bit
+     (`GpuNoiseReferenceTest`, 80 configurations and the BasicGrid warp).
+2. **Against the facade:** `FastNoiseLite.fillGrid2D/3D`, or `DomainWarp` followed by `GetNoise`.
+   - **What differs:** the float coordinate rounding, times the field's slope. The tests check
+     `|gpu - facade| <= |reference - facade| + bound` for every element.
+   - **Measured maximum `|gpu - facade|`:**
+
+     | Field | \|x\| <= 1e3 | \|x\| <= 1e4 |
+     |---|---|---|
+     | OpenSimplex2 | 0.0114 | 0.00357 |
+     | OpenSimplex2S | 1.1e-4 | 1.4e-3 |
+     | Cellular | 3.9e-5 | 4.5e-4 |
+     | Perlin | 2.7e-5 | 3.2e-4 |
+     | ValueCubic | 1.2e-5 | 2.5e-4 |
+     | Value | 2.4e-5 | 3.2e-4 |
+
+     The settings are f = 0.0231 with 5 octaves, lacunarity 1.87, gain 0.6, weighted strength 0.35 and ping-pong
+     strength 2.5, over None, FBm, Ridged and PingPong, on 100² and 22³ grids. Most points fall within
+     fastnoiselitenouveau's documented 5.2e-5 (1e3) and 4.2e-4 (1e4).
+   - **The OpenSimplex2 outliers:** they are single points on a **discontinuity of the facade's own 3D OpenSimplex2
+     field**. On the CPU, octave 0 jumps by 0.003 between facade samples 1e-7 apart, and PingPong amplifies the
+     jump. The float and double pipelines land on opposite sides of it.
+   - **Cellular `CellValue`** is discontinuous at cell borders in the same way.
+   - **Large worlds:** rebase coordinates near the origin; the difference grows with `|coordinate * frequency|`.
+
+### Measured
+
+[docs/benchmarks-noise.md](benchmarks-noise.md) compares GPU kernel time, GPU-resident and read-back wall time with
+FastNoiseLite's scalar, SIMD and parallel CPU fills, on the same grids. It gives the crossover sizes, the machine and
+the commands to reproduce. On an M4 Max with native Metal:
+- **Single-octave fields** run at 29 to 40 Gsamples/s of GPU time. OpenSimplex2 FBm 8 runs at 7.4 Gsamples/s in 2D
+  and 3.5 in 3D.
+- **Against the best CPU fill** (SIMD on 16 cores), that is 6 to 61 times faster in kernel time, and 1.4 to 31 times
+  faster with read-back into a `float[]`.
+- **A submission costs about 0.1 ms,** so the CPU wins end to end below about 1024² for the simple 2D fields, and
+  below 64² to 128² for the heavy ones.
 
 ## Planned
 

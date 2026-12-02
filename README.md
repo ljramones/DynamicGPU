@@ -32,6 +32,10 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
 - `dynamis-gpu-primitives`: throughput kernels (`GemmF16`, `Softmax`, `AttentionF16`), accuracy-bounded;
   see [Throughput primitives](docs/primitives.md)
+- `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: 2D, 3D and domain-warped 2D fills), from
+  fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
+  [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in
+  [Noise benchmarks](docs/benchmarks-noise.md)
 - `dynamis-gpu-shaders`: the shader build, which compiles Slang kernels to SPIR-V and Metal with every rounding kept
   and records their ABI for `KernelLibrary` (build-time tool)
 - `dynamis-gpu-vulkan`: LWJGL/Vulkan graphics and headless compute backend
@@ -219,6 +223,7 @@ vulkaninfo | head -40
 ```
 
 ## Docs
+- [GPU noise benchmarks: GPU against the CPU fills](docs/benchmarks-noise.md)
 - [Baseline ingestion note](docs/dynamisgpu-ingestion-baseline.md)
 - [Phase 2 upload optimization note](docs/dynamisgpu-phase2-upload-optimization.md)
 - [Phase 3 deferred upload note](docs/dynamisgpu-phase3-deferred-upload.md)

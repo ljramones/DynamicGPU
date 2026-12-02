@@ -27,6 +27,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | `dynamis-gpu-shaders` | `org.dynamisengine.gpu.shaders` | `ShaderBuild`: Slang to SPIR-V + Metal with the rounding rules, plus a manifest (build-time tool) |
 | `dynamis-gpu-primitives` | `org.dynamisengine.gpu.primitives` | the throughput kernels (`GemmF16`, `AttentionF16`, `Softmax`, `Norms`, the kit primitives, `Logic`, `Cast`, `Gather`, `GradientClip`, ...); list in [docs/primitives.md](docs/primitives.md) |
 | `dynamis-gpu-vectrix` | `org.dynamisengine.gpu.vectrix` | GPU data written from Vectrix types (the only module depending on Vectrix) |
+| `dynamis-gpu-noise` | `org.dynamisengine.gpu.noise` | `GpuNoise` (FastNoiseLite 2D, 3D and domain-warped 2D grids on the GPU) and `GpuNoiseReference` (its CPU twin); the only module depending on fastnoiselitenouveau, as `dynamis-gpu-vectrix` is for Vectrix. See [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) |
 | `dynamis-gpu-test` | `org.dynamisengine.gpu.test` | the mock backend, and the conformance suites every backend inherits (`ComputeConformance`, `CapabilityTierConformance`) |
 | `dynamis-gpu-bench` | | JMH benchmarks of the legacy upload paths |
 
@@ -40,6 +41,11 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
     [Vectrix GitHub release](https://github.com/ljramones/vectrix/releases). Vectrix 4 is not on Maven Central; its
     release is a Maven repository ZIP whose `install.sh` CI runs. `QuantizedMatrix`'s quantization math is Vectrix's
     `BlockQuant`: change it there, not here.
+- **FastNoiseLite Nouveau:** `dynamis-gpu-noise` needs `com.cognitivedynamics:fastnoiselitenouveau`
+  (`fastnoiselitenouveau.version` in the parent POM, 1.3.0). It is not on Maven Central: install it from its
+  [GitHub tag](https://github.com/ljramones/fastnoiselitenouveau) (`mvn -pl noisegen-lib -am -DskipTests install` in a
+  checkout of `v1.3.0`), as CI does. The module's `src/main/slang/fastnoiselite.slang` is that release's
+  `NoiseShaders.slangSource()`, copied verbatim; `NoiseSlangSourceTest` fails when the two differ.
 - **Vulkan SDK:** it lives in `~/VulkanSDK/<version>/macOS` (1.4.341.0 at the time of writing).
   - **What it provides:** the MoltenVK driver, the loader, `spirv-val`, `spirv-dis` and `slangc` 2026.1.
   - **Which slangc:** use the SDK's `slangc`. `/usr/local/bin/slangc` on the development machine is broken, because
@@ -54,8 +60,10 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | What | Command |
 |---|---|
 | Portable build (mock backend; hardware tests skip) | `mvn clean verify` |
-| Native Metal hardware suites | `mvn -pl dynamis-gpu-metal,dynamis-gpu-primitives -am -Pmetal-native,metal-hardware test` |
-| MoltenVK hardware suites | `SDK=~/VulkanSDK/1.4.341.0/macOS; VK_DRIVER_FILES=$SDK/share/vulkan/icd.d/MoltenVK_icd.json mvn -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader=$SDK/lib/libvulkan.1.dylib test` |
+| Native Metal hardware suites | `mvn -pl dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test` |
+| MoltenVK hardware suites | `SDK=~/VulkanSDK/1.4.341.0/macOS; VK_DRIVER_FILES=$SDK/share/vulkan/icd.d/MoltenVK_icd.json mvn -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader=$SDK/lib/libvulkan.1.dylib test` |
+| GPU noise only (Metal; MoltenVK as above with `VulkanGpuNoiseTest`) | `mvn -pl dynamis-gpu-metal,dynamis-gpu-noise -am -Pmetal-native,metal-hardware -Dtest=MetalGpuNoiseTest -Dsurefire.failIfNoSpecifiedTests=false test` |
+| GPU noise benchmark (GPU and CPU baselines; see [docs/benchmarks-noise.md](docs/benchmarks-noise.md)) | add `-Dnoise.benchmark=true` to a noise hardware run, with `-Dtest='MetalGpuNoiseBenchmarkTest'`, `'VulkanGpuNoiseBenchmarkTest'` or `'CpuNoiseBenchmarkTest'`; CSVs land in `dynamis-gpu-noise/target/noise-benchmark` |
 | Mesa lavapipe (Linux, CPU Vulkan; what CI runs) | `sh scripts/test-lavapipe.sh` (Docker) |
 | One test class | add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` |
 | Benchmarks | add `-Dgemm.benchmark=true` (GEMM, attention) or `-Dcompute.benchmark=true` (allocation, dispatch overhead, replay) to a hardware run; results print to the test report XML |
