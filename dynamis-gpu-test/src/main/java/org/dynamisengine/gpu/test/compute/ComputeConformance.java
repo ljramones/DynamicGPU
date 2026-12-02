@@ -798,7 +798,8 @@ public abstract class ComputeConformance {
     @Test void reportsFusedFmaAsMeasured() {
         boolean reported = device.capabilities().shaderFeatures().contains(GpuCapabilities.FUSED_FMA);
         System.out.println("fused fma=" + reported + " on " + device.adapter().name());
-        if (expectedFusedFma() != null) assertEquals(expectedFusedFma(), reported, "FUSED_FMA reported");
+        Boolean expected = expectedFusedFma();
+        if (expected != null) assertEquals(expected, reported, "FUSED_FMA reported");
         assertEquals(reported, device.capabilities().shaderFeatures().contains(GpuCapabilities.FUSED_FMA), "measured once, stable");
         PipelineDescriptor plain; try (var p = pipeline(64)) { plain = p.descriptor(); }
         var requiring = new PipelineDescriptor(plain.kernel(), plain.entryPoint(), plain.layout(), plain.localSize(), Map.of(),

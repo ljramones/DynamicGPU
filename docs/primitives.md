@@ -123,7 +123,7 @@ var gradient = GemmF16.Shape.ofTransposedA(out, in, tokens, 1f, 0f);    // dW = 
 - **FP32:** products round, so each step is one fused multiply-add.
   - **The references** use `Math.fma`, and are bit for bit where the device reports `FUSED_FMA` (native Metal and
     MoltenVK).
-  - **On lavapipe,** which rounds `fma` twice, results are within the bound.
+  - **On lavapipe drivers that round `fma` twice,** results are within the bound. The runtime measures fusion on each device.
 - **References:** `reference(algorithm, Elements a, Elements b, ...)` reads A and B through `GemmF16.Elements`
   (`fp16`, `bf16`, `fp32`). `bf16ToFloat` and `floatToBf16` (ties to even) convert.
 - **The matrix kernel** takes FP16 and FP32. FP32 SIMD-group matrices ran at only 2.7 to 3.0 TFLOP/s at 4096^3,
