@@ -13,6 +13,8 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   `moltenvk`). This job runs only on pushes, never for pull requests, so code from forks cannot reach that machine.
   It waits in the queue while the runner is offline.
 
+[Graphics pipeline ownership and native Metal/Vulkan parity](docs/adr/0002-graphics-pipeline-ownership.md) describes the boundary between GPU execution, shared math and feature passes.
+
 ## Roadmap
 
 [docs/roadmap.md](docs/roadmap.md) lays out the plan, layer by layer:

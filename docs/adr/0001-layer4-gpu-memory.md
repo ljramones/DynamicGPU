@@ -6,7 +6,7 @@
 
 **D2.** DynamisGPU owns image, sampler and buffer allocation, transfer, synchronization and retirement. Expose image and sampler resources alongside the existing buffer API in `dynamis-gpu-api`. Terrain owns height, normal and splat semantics. Sky owns LUT dimensions, formats and update schedules. Both retain ownership of their rendering passes. This follows the engine's `docs/architecture/subsystem-authority.md` assignment of staging and GPU resources to DynamisGPU.
 
-**D3.** Terrain, Sky and VFX may continue to use Vulkan-specific helpers inside their Vulkan modules. The proposed API admits a native Metal backend. A Metal port of any Layer 4 renderer requires a separate use case and review. VFX has no migration in this decision. Keep the existing Terrain-to-Sky Vulkan dependency for separate review (D5).
+**D3 update.** Native Metal and Vulkan are first-class targets. Terrain now consumes the Sky API. See the [graphics pipeline ownership decision](0002-graphics-pipeline-ownership.md) for feature-pass parity and verification.
 
 ## Requirements from today's clients
 
