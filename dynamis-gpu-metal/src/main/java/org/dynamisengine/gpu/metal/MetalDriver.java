@@ -99,6 +99,32 @@ final class MetalDriver implements ComputeDriver {
         MemorySegment.copy(data, 0, contents(stage, 0, data.length), JAVA_BYTE, 0, data.length);
         return stage;
     }
+    @Override public boolean supportsImage(ImageDescriptor d) {
+        int limit = d.shape() == ImageDescriptor.Shape.D3 ? 2048 : 8192;
+        return d.width() <= limit && d.height() <= limit && d.depth() <= limit;
+    }
+    @Override public boolean supportsSampling(ImageDescriptor image, SamplerDescriptor sampler) {
+        if (!ComputeDriver.super.supportsSampling(image, sampler)) return false;
+        if (sampler.min() == SamplerDescriptor.Filter.NEAREST && sampler.mag() == SamplerDescriptor.Filter.NEAREST) return true;
+        return image.format() != ImageDescriptor.Format.R32_FLOAT || n.integer("dg_float32_filter", device) != 0;
+    }
+    @Override public Object createImage(ImageDescriptor d) {
+        return n.pointer("dg_image_create", device, d.shape() == ImageDescriptor.Shape.D3 ? 1 : 0,
+                d.width(), d.height(), d.depth(), d.format().ordinal(),
+                d.usages().contains(ImageDescriptor.Usage.SAMPLED) ? 1 : 0,
+                d.usages().contains(ImageDescriptor.Usage.STORAGE) ? 1 : 0);
+    }
+    @Override public Object createSampler(SamplerDescriptor s) {
+        return n.pointer("dg_sampler_create", device, s.min().ordinal(), s.mag().ordinal(),
+                s.u().ordinal(), s.v().ordinal(), s.w().ordinal());
+    }
+    @Override public void releaseImage(Object image) { n.release("dg_resource_release", (MemorySegment) image); }
+    @Override public void releaseSampler(Object sampler) { n.release("dg_resource_release", (MemorySegment) sampler); }
+    @Override public GpuInterop.NativeImage nativeImage(Object image) {
+        long texture = ((MemorySegment) image).address();
+        return new GpuInterop.NativeImage(Backend.METAL, texture, texture);
+    }
+    @Override public long nativeSampler(Object sampler) { return ((MemorySegment) sampler).address(); }
     @Override public Job submit(List<Command> commands) { return submit(commands, false); }
     @Override public Job submit(List<Command> commands, boolean profile) {
         int dispatches = (int) commands.stream().filter(c -> c instanceof Dispatch).count();
@@ -144,6 +170,13 @@ final class MetalDriver implements ComputeDriver {
         try (var arena = Arena.ofConfined()) {
             for (var command : commands) {
                 switch (command) {
+                    case InitializeImage ignored -> { }
+                    case ImageCopy c -> {
+                        var r = c.region();
+                        n.check("dg_image_copy", batch, (MemorySegment) c.image(), buffer(c.buffer()),
+                                offset(c.buffer()) + r.offset(), r.rowPitch(), r.slicePitch(), r.x(), r.y(), r.z(),
+                                r.width(), r.height(), r.depth(), c.toImage() ? 1 : 0);
+                    }
                     case Upload u -> {
                         var stage = stage(stages, u.data());
                         n.check("dg_copy", batch, stage.handle(), stage.base(), buffer(u.destination()), offset(u.destination()), (long) u.data().length);

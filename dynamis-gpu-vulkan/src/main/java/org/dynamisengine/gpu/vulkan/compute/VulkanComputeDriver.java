@@ -54,7 +54,34 @@ final class VulkanComputeDriver implements ComputeDriver {
     private final int timestampBits;
     private final double timestampPeriod;
 
+    private final boolean ownsDevice;
+
+    VulkanComputeDriver(VkQueue rendererQueue, int family, VulkanFeatures baseline) {
+        ownsDevice = false;
+        queue = rendererQueue; device = queue.getDevice(); physical = device.getPhysicalDevice(); instance = physical.getInstance();
+        computeFamily = family; features = baseline; transferFamily = -1; transferOnly = false;
+        transfer = null; transferPool = 0; transferTimestampBits = 0;
+        memoryBudget = false; debugLabels = false; pipelineCacheFile = null; pipelineCache = VK_NULL_HANDLE;
+        try (var stack = MemoryStack.stackPush()) {
+            var properties = VkPhysicalDeviceProperties.calloc(stack);
+            vkGetPhysicalDeviceProperties(physical, properties);
+            var limits = properties.limits();
+            alignment = poolAlignment(limits);
+            timestampPeriod = limits.timestampPeriod();
+            timestampBits = timestampPeriod > 0 ? VulkanProvider.timestampBits(physical, family) : 0;
+            var info = VkCommandPoolCreateInfo.calloc(stack).sType$Default().queueFamilyIndex(family)
+                    .flags(VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
+            var out = stack.mallocLong(1);
+            check(vkCreateCommandPool(device, info, null, out), "create renderer resource command pool");
+            pool = out.get(0);
+        }
+    }
+    private static long poolAlignment(VkPhysicalDeviceLimits limits) {
+        return Math.max(256, Math.max(limits.minStorageBufferOffsetAlignment(), limits.minUniformBufferOffsetAlignment()));
+    }
+
     VulkanComputeDriver(int index) {
+        ownsDevice = true;
         instance = VulkanProvider.instance(); VkDevice created = null; long createdPool = 0;
         try (var stack = MemoryStack.stackPush()) {
             var devices = VulkanProvider.physicals(instance);
@@ -85,8 +112,7 @@ final class VulkanComputeDriver implements ComputeDriver {
             features = VulkanFeatures.query(physical);
             var limits = VkPhysicalDeviceProperties.calloc(stack); vkGetPhysicalDeviceProperties(physical, limits);
             timestampPeriod = limits.limits().timestampPeriod();
-            long align = Math.max(256, Math.max(limits.limits().minStorageBufferOffsetAlignment(), limits.limits().minUniformBufferOffsetAlignment()));
-            alignment = Long.highestOneBit(align) == align ? align : Long.highestOneBit(align) << 1;
+            alignment = poolAlignment(limits.limits());
             timestampBits = timestampPeriod > 0 ? VulkanProvider.timestampBits(physical, family) : 0;
             transferTimestampBits = timestampPeriod > 0 && tf >= 0 ? VulkanProvider.timestampBits(physical, tf) : 0;
             var info = VkDeviceCreateInfo.calloc(stack).sType$Default().pQueueCreateInfos(qi).pNext(features.enableChain(stack));
@@ -422,6 +448,8 @@ final class VulkanComputeDriver implements ComputeDriver {
                         barrier(cmd, false, transferStages, local);
                         switch (commands.get(i)) {
                             case Fill f -> vkCmdFillBuffer(cmd, buffer(f.destination()), offset(f.destination()), f.destination().bytes(), f.pattern());
+                            case InitializeImage init -> imageBarrier(cmd, (Image) init.image(), true, local);
+                            case ImageCopy c -> imageCopy(cmd, c, local);
                             case Copy c -> copy(cmd, buffer(c.source()), offset(c.source()), buffer(c.destination()), offset(c.destination()), c.source().bytes(), local);
                             case Upload u -> copy(cmd, stages[i].buffer(), stages[i].base(), buffer(u.destination()), offset(u.destination()), u.destination().bytes(), local);
                             case Download d -> copy(cmd, buffer(d.source()), offset(d.source()), stages[i].buffer(), stages[i].base(), stages[i].bytes(), local);
@@ -524,6 +552,127 @@ final class VulkanComputeDriver implements ComputeDriver {
         }
     }
 
+    private record Image(long handle, long memory, long view) { }
+    private static int imageFormat(ImageDescriptor.Format format) {
+        return switch (format) {
+            case R8_UNORM -> VK_FORMAT_R8_UNORM;
+            case R8_UINT -> VK_FORMAT_R8_UINT;
+            case R32_FLOAT -> VK_FORMAT_R32_SFLOAT;
+            case RG16_SNORM -> VK_FORMAT_R16G16_SNORM;
+            case RGBA8_UNORM -> VK_FORMAT_R8G8B8A8_UNORM;
+            case RGBA16_FLOAT -> VK_FORMAT_R16G16B16A16_SFLOAT;
+
+        };
+    }
+    private static int imageUsage(ImageDescriptor d) {
+        int flags = 0;
+        for (var usage : d.usages()) flags |= switch (usage) {
+            case SAMPLED -> VK_IMAGE_USAGE_SAMPLED_BIT;
+            case STORAGE -> VK_IMAGE_USAGE_STORAGE_BIT;
+            case TRANSFER_SOURCE -> VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+            case TRANSFER_DESTINATION -> VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        };
+        return flags;
+    }
+    private static int imageType(ImageDescriptor d) {
+        return d.shape() == ImageDescriptor.Shape.D3 ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
+    }
+    @Override public boolean supportsImage(ImageDescriptor d) {
+        try (var stack = MemoryStack.stackPush()) {
+            var limits = VkImageFormatProperties.calloc(stack);
+            int result = vkGetPhysicalDeviceImageFormatProperties(physical, imageFormat(d.format()), imageType(d),
+                    VK_IMAGE_TILING_OPTIMAL, imageUsage(d), 0, limits);
+            if (result == VK_ERROR_FORMAT_NOT_SUPPORTED) return false;
+            check(result, "query image format limits");
+            return d.width() <= limits.maxExtent().width() && d.height() <= limits.maxExtent().height()
+                    && d.depth() <= limits.maxExtent().depth() && d.bytes() <= limits.maxResourceSize();
+        }
+    }
+    @Override public boolean supportsSampling(ImageDescriptor image, SamplerDescriptor sampler) {
+        if (!ComputeDriver.super.supportsSampling(image, sampler)) return false;
+        if (sampler.min() == SamplerDescriptor.Filter.NEAREST && sampler.mag() == SamplerDescriptor.Filter.NEAREST) return true;
+        try (var stack = MemoryStack.stackPush()) {
+            var properties = VkFormatProperties.calloc(stack);
+            vkGetPhysicalDeviceFormatProperties(physical, imageFormat(image.format()), properties);
+            return (properties.optimalTilingFeatures() & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0;
+        }
+    }
+    @Override public boolean needsImageInitialization() { return true; }
+    @Override public Object createImage(ImageDescriptor d) {
+        try (var stack = MemoryStack.stackPush()) {
+            var allocation = org.dynamisengine.gpu.vulkan.memory.VulkanImageOps.createImage(device, physical, stack,
+                    imageType(d), d.width(), d.height(), d.depth(), imageFormat(d.format()), VK_IMAGE_TILING_OPTIMAL,
+                    imageUsage(d), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 1, 1, 0);
+            try {
+                long view = 0;
+                if (d.usages().contains(ImageDescriptor.Usage.SAMPLED) || d.usages().contains(ImageDescriptor.Usage.STORAGE)) {
+                    var info = VkImageViewCreateInfo.calloc(stack).sType$Default().image(allocation.image())
+                            .viewType(d.shape() == ImageDescriptor.Shape.D3 ? VK_IMAGE_VIEW_TYPE_3D : VK_IMAGE_VIEW_TYPE_2D)
+                            .format(imageFormat(d.format()));
+                    info.subresourceRange().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).levelCount(1).layerCount(1);
+                    var out = stack.mallocLong(1);
+                    check(vkCreateImageView(device, info, null, out), "create image view");
+                    view = out.get(0);
+                }
+                return new Image(allocation.image(), allocation.memory(), view);
+            } catch (RuntimeException | Error failure) {
+                vkDestroyImage(device, allocation.image(), null);
+                vkFreeMemory(device, allocation.memory(), null);
+                throw failure;
+            }
+        } catch (org.dynamisengine.gpu.api.error.GpuException failure) {
+            throw new ComputeException(ComputeException.Code.NATIVE_ERROR, "Vulkan image allocation failed", failure);
+        }
+    }
+    @Override public void releaseImage(Object value) {
+        Image image = (Image) value;
+        vkDestroyImageView(device, image.view(), null);
+        vkDestroyImage(device, image.handle(), null);
+        vkFreeMemory(device, image.memory(), null);
+    }
+    private static int address(SamplerDescriptor.Address mode) {
+        return mode == SamplerDescriptor.Address.CLAMP ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    }
+    @Override public Object createSampler(SamplerDescriptor d) {
+        try (var stack = MemoryStack.stackPush()) {
+            var info = VkSamplerCreateInfo.calloc(stack).sType$Default()
+                    .minFilter(d.min() == SamplerDescriptor.Filter.LINEAR ? VK_FILTER_LINEAR : VK_FILTER_NEAREST)
+                    .magFilter(d.mag() == SamplerDescriptor.Filter.LINEAR ? VK_FILTER_LINEAR : VK_FILTER_NEAREST)
+                    .addressModeU(address(d.u())).addressModeV(address(d.v())).addressModeW(address(d.w()));
+            var out = stack.mallocLong(1);
+            check(vkCreateSampler(device, info, null, out), "create sampler");
+            return out.get(0);
+        }
+    }
+    @Override public long nativeSampler(Object sampler) { return (long) sampler; }
+    @Override public void releaseSampler(Object sampler) { vkDestroySampler(device, (long) sampler, null); }
+    @Override public GpuInterop.NativeImage nativeImage(Object value) {
+        Image image = (Image) value;
+        return new GpuInterop.NativeImage(Backend.VULKAN, image.handle(), image.view());
+    }
+    private static void imageBarrier(VkCommandBuffer cmd, Image image, boolean initialize, MemoryStack stack) {
+        var b = VkImageMemoryBarrier.calloc(1, stack);
+        b.get(0).sType$Default().image(image.handle()).oldLayout(initialize ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_GENERAL)
+                .newLayout(VK_IMAGE_LAYOUT_GENERAL).srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+                .srcAccessMask(initialize ? 0 : VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT)
+                .dstAccessMask(VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT);
+        b.get(0).subresourceRange().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).levelCount(1).layerCount(1);
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, b);
+    }
+    private static void imageCopy(VkCommandBuffer cmd, ImageCopy c, MemoryStack stack) {
+        var r = c.region();
+        Image image = (Image) c.image();
+        var copy = VkBufferImageCopy.calloc(1, stack);
+        copy.get(0).bufferOffset(offset(c.buffer()) + r.offset()).bufferRowLength(r.rowPitch() / c.descriptor().format().bytes())
+                .bufferImageHeight(r.slicePitch() / r.rowPitch());
+        copy.get(0).imageSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
+        copy.get(0).imageOffset().set(r.x(), r.y(), r.z());
+        copy.get(0).imageExtent().set(r.width(), r.height(), r.depth());
+        imageBarrier(cmd, image, false, stack);
+        if (c.toImage()) vkCmdCopyBufferToImage(cmd, buffer(c.buffer()), image.handle(), VK_IMAGE_LAYOUT_GENERAL, copy);
+        else vkCmdCopyImageToBuffer(cmd, image.handle(), VK_IMAGE_LAYOUT_GENERAL, buffer(c.buffer()), copy);
+        imageBarrier(cmd, image, false, stack);
+    }
     @Override public Job submit(List<Command> commands) { return submit(commands, false); }
     @Override public int transferQueue() { return transfer != null ? 1 : -1; }
     @Override public boolean indirectDispatch() { return true; }
@@ -584,9 +733,11 @@ final class VulkanComputeDriver implements ComputeDriver {
     @Override public Prepared prepare(List<Command> commands, boolean profile) { return new Batch(commands, profile); }
     @Override public Job submit(Prepared prepared, List<Command> commands) { return ((Batch) prepared).submit(commands, false); }
     @Override public void close() {
+        VulkanProvider.unregister(device.address());
         pools.values().forEach(MemoryPool::destroyAll);
         savePipelineCache(); vkDestroyPipelineCache(device, pipelineCache, null);
         if (transferPool != 0 && transferPool != pool) vkDestroyCommandPool(device, transferPool, null);
-        vkDestroyCommandPool(device, pool, null); vkDestroyDevice(device, null); vkDestroyInstance(instance, null);
+        vkDestroyCommandPool(device, pool, null);
+        if (ownsDevice) { vkDestroyDevice(device, null); vkDestroyInstance(instance, null); }
     }
 }

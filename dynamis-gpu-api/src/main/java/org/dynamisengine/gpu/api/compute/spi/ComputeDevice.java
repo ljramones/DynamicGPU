@@ -58,10 +58,66 @@ public final class ComputeDevice implements GpuDevice {
     }
     @Override public GpuBuffer allocate(BufferDescriptor descriptor) {
         check(); require(descriptor.bytes() <= limits().maxBufferBytes(), "Buffer exceeds device allocation limit");
-        var resource = new Resource(driver.allocate(descriptor), false);
+        var resource = new Resource(driver.allocate(descriptor), driver::releaseBuffer);
         resource.memoryClass = descriptor.label(); resource.bytes = descriptor.bytes();
         var use = memoryClasses.computeIfAbsent(descriptor.label(), k -> new long[2]); use[0]++; use[1] += descriptor.bytes();
         return new Buffer(resource, descriptor, 0, descriptor.bytes());
+    }
+    @Override public boolean supportsImage(ImageDescriptor descriptor) {
+        check(); return driver.supportsImage(descriptor);
+    }
+    @Override public boolean supportsSampling(ImageDescriptor descriptor, SamplerDescriptor sampler) {
+        check(); return driver.supportsSampling(descriptor, sampler);
+    }
+    @Override public GpuImage createImage(ImageDescriptor descriptor) {
+        if (!supportsImage(descriptor)) throw new ComputeException(UNSUPPORTED, "Unsupported image: " + descriptor);
+        progress();
+        Image image = new Image(new Resource(driver.createImage(descriptor), driver::releaseImage), descriptor);
+        if (driver.needsImageInitialization()) {
+            // Queue the initial layout transition before any use on the renderer's queue.
+            try (var encoder = new Encoder()) {
+                encoder.retain(image.resource);
+                encoder.add(new InitializeImage(image.resource.nativeObject), image.resource);
+                queue().submit(encoder);
+            } catch (RuntimeException | Error failure) { image.close(); throw failure; }
+        }
+        return image;
+    }
+    @Override public GpuSampler createSampler(SamplerDescriptor descriptor) {
+        check();
+        return new Sampler(new Resource(driver.createSampler(descriptor), driver::releaseSampler), descriptor);
+    }
+    private abstract class Owned<D> implements AutoCloseable {
+        final Resource resource;
+        final D descriptor;
+        boolean closed;
+        Owned(Resource resource, D descriptor) {
+            this.resource = resource;
+            this.descriptor = descriptor;
+            resource.retain();
+            handles.add(this);
+        }
+        public GpuDevice device() { return ComputeDevice.this; }
+        public D descriptor() { return descriptor; }
+        void valid() { check(); if (closed) throw new ComputeException(CLOSED, "Resource handle is closed"); }
+        @Override public void close() {
+            thread();
+            if (!closed) { closed = true; handles.remove(this); resource.release(); }
+        }
+    }
+    private final class Image extends Owned<ImageDescriptor> implements GpuImage {
+        Image(Resource resource, ImageDescriptor descriptor) { super(resource, descriptor); }
+        @Override public GpuImage retain() { valid(); return new Image(resource, descriptor); }
+    }
+    private final class Sampler extends Owned<SamplerDescriptor> implements GpuSampler {
+        Sampler(Resource resource, SamplerDescriptor descriptor) { super(resource, descriptor); }
+        @Override public GpuSampler retain() { valid(); return new Sampler(resource, descriptor); }
+    }
+    private Image image(GpuImage value) {
+        require(value instanceof Image && value.device() == this, "Foreign image");
+        Image image = (Image) value;
+        image.valid();
+        return image;
     }
     @Override public GpuComputePipeline pipeline(PipelineDescriptor descriptor) {
         check(); var caps = descriptor.requiredFeatures().isEmpty() ? limits() : capabilities(); var layout = descriptor.layout();
@@ -73,7 +129,7 @@ public final class ComputeDevice implements GpuDevice {
                 && layout.buffers().stream().allMatch(b -> b.slot() < caps.maxBufferBindings()), "Buffer binding slots exceed device limit");
         require(layout.parameterSlot() <= caps.maxBufferBindings(), "Parameter binding slot exceeds device limit");
         caps.validateGroups(descriptor.localSize(), new Dimensions(1, 1, 1));
-        return new Pipeline(new Resource(driver.pipeline(descriptor), true), descriptor);
+        return new Pipeline(new Resource(driver.pipeline(descriptor), driver::releasePipeline), descriptor);
     }
     @Override public GpuCommandEncoder encoder() { check(); return new Encoder(); }
     @Override public GpuFence fence() { check(); return new Fence(driver.fence()); }
@@ -81,6 +137,13 @@ public final class ComputeDevice implements GpuDevice {
         check(); driver.nativeDevice();   // UNSUPPORTED here, not on first use, for a backend without interop
         return new GpuInterop() {
             @Override public NativeDevice nativeDevice() { check(); return driver.nativeDevice(); }
+            @Override public NativeImage nativeImage(GpuImage value) { return driver.nativeImage(image(value).resource.nativeObject); }
+            @Override public long nativeSampler(GpuSampler value) {
+                require(value instanceof Sampler && value.device() == ComputeDevice.this, "Foreign sampler");
+                Sampler sampler = (Sampler) value;
+                sampler.valid();
+                return driver.nativeSampler(sampler.resource.nativeObject);
+            }
             @Override public NativeBuffer nativeBuffer(GpuBuffer buffer) { Buffer b = buffer(buffer); return driver.nativeBuffer(b.resource.nativeObject, b.offset, b.bytes); }
             @Override public long nativeFence(GpuFence fence) { return driver.nativeFence(fence(fence).nativeObject); }
             @Override public AutoCloseable recordInto(GpuCommandEncoder encoder, long commandBuffer) {
@@ -212,19 +275,19 @@ public final class ComputeDevice implements GpuDevice {
 
     private final class Resource {
         final Object nativeObject;
-        final boolean pipeline;
+        final java.util.function.Consumer<Object> destroy;
         int references;
         int recorded;
         boolean mapped;
         String memoryClass; long bytes;   // buffers only
         boolean arena;                    // an arena's backing buffer: compute queue only
-        Resource(Object nativeObject, boolean pipeline) {
-            this.nativeObject = nativeObject; this.pipeline = pipeline; resources.add(this);
+        Resource(Object nativeObject, java.util.function.Consumer<Object> destroy) {
+            this.nativeObject = nativeObject; this.destroy = destroy; resources.add(this);
         }
         void retain() { references++; }
         void release() {
             if (--references == 0) {
-                if (pipeline) driver.releasePipeline(nativeObject); else driver.releaseBuffer(nativeObject);
+                destroy.accept(nativeObject);
                 resources.remove(this);
                 if (memoryClass != null) {
                     var use = memoryClasses.get(memoryClass); use[0]--; use[1] -= bytes;
@@ -375,6 +438,26 @@ public final class ComputeDevice implements GpuDevice {
             require(b.bytes <= Integer.MAX_VALUE, "Host readback exceeds Java array size");
             Region region = b.region(); retain(b.resource); add(new Download(region, readback), b.resource); return readback;
         }
+        @Override public GpuCommandEncoder copyToImage(GpuBuffer source, GpuImage destination, ImageRegion region) {
+            return imageCopy(source, destination, region, true);
+        }
+        @Override public GpuCommandEncoder copyFromImage(GpuImage source, GpuBuffer destination, ImageRegion region) {
+            return imageCopy(destination, source, region, false);
+        }
+        private GpuCommandEncoder imageCopy(GpuBuffer staging, GpuImage value, ImageRegion region, boolean upload) {
+            valid();
+            Buffer buffer = buffer(staging);
+            Image image = image(value);
+            buffer.usage(upload ? BufferUsage.TRANSFER_SOURCE : BufferUsage.TRANSFER_DESTINATION);
+            require(image.descriptor.usages().contains(upload ? ImageDescriptor.Usage.TRANSFER_DESTINATION
+                    : ImageDescriptor.Usage.TRANSFER_SOURCE), "Image missing transfer usage");
+            region.validate(image.descriptor, buffer.offset, buffer.bytes);
+            Region range = buffer.region();
+            retain(buffer.resource);
+            retain(image.resource);
+            add(new ImageCopy(image.resource.nativeObject, image.descriptor, range, region, upload), buffer.resource, image.resource);
+            return this;
+        }
         @Override public GpuCommandEncoder copy(GpuBuffer source, GpuBuffer destination) {
             valid(); Buffer a = buffer(source), b = buffer(destination);
             a.usage(BufferUsage.TRANSFER_SOURCE); b.usage(BufferUsage.TRANSFER_DESTINATION); aligned(a); aligned(b);
@@ -467,6 +550,8 @@ public final class ComputeDevice implements GpuDevice {
         require(encoder instanceof ComputeDevice.Encoder && handles.contains(encoder), "Foreign or consumed encoder");
         Encoder e = (Encoder) encoder; e.valid();
         if (q.kind == QueueKind.TRANSFER) {
+            require(q.hardware == 0 || e.commands.stream().noneMatch(c -> c instanceof ImageCopy),
+                    "Images use the allocating device's compute queue family");
             require(e.commands.stream().noneMatch(c -> c instanceof Dispatch), "The transfer queue runs transfers and fills, not dispatches");
             require(e.used.stream().noneMatch(r -> r.arena), "Arena buffers are reused in queue order and run on the compute queue only");
         }

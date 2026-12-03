@@ -28,6 +28,14 @@ public final class MockComputeProvider implements GpuProvider {
         public long truncateDownloadOfSize = -1;
         public ComputeException nextFailure;
         @Override public Object allocate(BufferDescriptor d) { allocated++; return ByteBuffer.allocate(Math.toIntExact(d.bytes())).order(ByteOrder.nativeOrder()); }
+        public int imagesReleased, samplersReleased;
+        @Override public boolean supportsImage(ImageDescriptor d) {
+            return d.width() <= 4096 && d.height() <= 4096 && d.depth() <= 256 && d.bytes() <= 1L << 28;
+        }
+        @Override public Object createImage(ImageDescriptor d) { return ByteBuffer.allocate(Math.toIntExact(d.bytes())); }
+        @Override public Object createSampler(SamplerDescriptor d) { return d; }
+        @Override public void releaseImage(Object image) { imagesReleased++; }
+        @Override public void releaseSampler(Object sampler) { samplersReleased++; }
         @Override public void releaseBuffer(Object b) { released++; }
         private static ByteBuffer region(Region r) { return ((ByteBuffer) r.allocation()).slice(Math.toIntExact(r.offset()), Math.toIntExact(r.bytes())).order(ByteOrder.nativeOrder()); }
         @Override public ByteBuffer map(Object b, long offset, long bytes, Access a) { return region(new Region(b, offset, bytes)); }
@@ -64,6 +72,23 @@ public final class MockComputeProvider implements GpuProvider {
                     d.result().complete(result);
                 }
                 case Copy c -> region(c.destination()).put(region(c.source()));
+                case InitializeImage ignored -> { }
+                case ImageCopy c -> {
+                    var layout = c.region();
+                    var descriptor = c.descriptor();
+                    ByteBuffer bytes = region(c.buffer());
+                    ByteBuffer image = (ByteBuffer) c.image();
+                    int texel = descriptor.format().bytes();
+                    for (int z = 0; z < layout.depth(); z++) {
+                        for (int y = 0; y < layout.height(); y++) {
+                            int pixel = ((layout.z() + z) * descriptor.height() + layout.y() + y) * descriptor.width() + layout.x();
+                            int offset = Math.toIntExact(layout.offset() + (long)z * layout.slicePitch() + (long)y * layout.rowPitch());
+                            int count = layout.width() * texel;
+                            if (c.toImage()) image.put(pixel * texel, bytes, offset, count);
+                            else bytes.put(offset, image, pixel * texel, count);
+                        }
+                    }
+                }
                 case Fill f -> { var b = region(f.destination()); while (b.hasRemaining()) b.putInt(f.pattern()); }
                 case Dispatch d -> {
                     var buffers = new HashMap<Integer, ByteBuffer>(); for (var b : d.bindings()) buffers.put(b.slot(), region(b.region()));

@@ -26,7 +26,7 @@ static _Thread_local char deviceName[1024];
 static void error(NSString *message) { snprintf(errorText, sizeof(errorText), "%s", message.UTF8String ?: "Unknown Metal failure"); }
 #define START @autoreleasepool { @try { errorText[0] = 0;
 #define END(value) } @catch (NSException *e) { error(e.reason); return value; } }
-uint32_t dg_abi(void) { return 6; }
+uint32_t dg_abi(void) { return 7; }
 const char *dg_error(void) { return errorText; }
 int dg_device_count(void) { START NSArray *a = MTLCopyAllDevices(); int n = (int)a.count; [a release]; return n; END(-1) }
 DGDevice *dg_device_open(int index) { START
@@ -185,6 +185,55 @@ static void end_compute(DGBatch *b) { if (b->encoder) { [b->encoder endEncoding]
 // Waits are encoded before the batch's first command; signals just before commit.
 int dg_batch_wait_event(DGBatch *b, DGEvent *e, uint64_t value) { START end_compute(b); [b->command encodeWaitForEvent:e->event value:value]; return 0; END(-1) }
 int dg_batch_signal_event(DGBatch *b, DGEvent *e, uint64_t value) { START end_compute(b); [b->command encodeSignalEvent:e->event value:value]; return 0; END(-1) }
+void *dg_image_create(DGDevice *d, int volume, int width, int height, int depth, int format, int sampled, int storage) { START
+    static const MTLPixelFormat formats[] = { MTLPixelFormatR8Unorm, MTLPixelFormatR8Uint, MTLPixelFormatR32Float,
+        MTLPixelFormatRG16Snorm, MTLPixelFormatRGBA8Unorm, MTLPixelFormatRGBA16Float };
+    if (format < 0 || format >= sizeof(formats) / sizeof(formats[0])) { error(@"Unknown image format"); return NULL; }
+    MTLTextureDescriptor *desc = [[[MTLTextureDescriptor alloc] init] autorelease];
+    desc.textureType = volume ? MTLTextureType3D : MTLTextureType2D;
+    desc.pixelFormat = formats[format];
+    desc.width = width; desc.height = height; desc.depth = depth;
+    desc.storageMode = MTLStorageModePrivate;
+    desc.usage = (sampled || storage ? MTLTextureUsageShaderRead : 0) | (storage ? MTLTextureUsageShaderWrite : 0);
+    id<MTLTexture> texture = [d->device newTextureWithDescriptor:desc];
+    if (!texture) error(@"Metal texture allocation failed");
+    return texture;
+END(NULL) }
+
+void *dg_sampler_create(DGDevice *d, int min, int mag, int u, int v, int w) { START
+    MTLSamplerDescriptor *desc = [[[MTLSamplerDescriptor alloc] init] autorelease];
+    desc.minFilter = min ? MTLSamplerMinMagFilterLinear : MTLSamplerMinMagFilterNearest;
+    desc.magFilter = mag ? MTLSamplerMinMagFilterLinear : MTLSamplerMinMagFilterNearest;
+    desc.sAddressMode = u ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
+    desc.tAddressMode = v ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
+    desc.rAddressMode = w ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
+    id<MTLSamplerState> sampler = [d->device newSamplerStateWithDescriptor:desc];
+    if (!sampler) error(@"Metal sampler allocation failed");
+    return sampler;
+END(NULL) }
+int dg_float32_filter(DGDevice *d) { return d->device.supports32BitFloatFiltering; }
+void dg_resource_release(void *resource) { [(id)resource release]; }
+
+int dg_image_copy(DGBatch *b, void *image, DGBuffer *buffer, uint64_t offset, int row, int slice,
+                  int x, int y, int z, int width, int height, int depth, int upload) { START
+    end_compute(b);
+    id<MTLBlitCommandEncoder> blit = [b->command blitCommandEncoder];
+    if (!blit) { error(@"Image blit encoder unavailable"); return -1; }
+    id<MTLTexture> texture = (id<MTLTexture>)image;
+    NSUInteger imagePitch = texture.textureType == MTLTextureType3D ? slice : 0;
+    MTLSize size = MTLSizeMake(width, height, depth);
+    MTLOrigin origin = MTLOriginMake(x, y, z);
+    if (upload) {
+        [blit copyFromBuffer:buffer->buffer sourceOffset:offset sourceBytesPerRow:row sourceBytesPerImage:imagePitch
+                  sourceSize:size toTexture:texture destinationSlice:0 destinationLevel:0 destinationOrigin:origin];
+    } else {
+        [blit copyFromTexture:texture sourceSlice:0 sourceLevel:0 sourceOrigin:origin sourceSize:size
+                    toBuffer:buffer->buffer destinationOffset:offset destinationBytesPerRow:row destinationBytesPerImage:imagePitch];
+    }
+    [blit endEncoding];
+    return 0;
+END(-1) }
+
 int dg_copy(DGBatch *b, DGBuffer *src, uint64_t so, DGBuffer *dst, uint64_t off, uint64_t bytes) { START
     end_compute(b);
     id<MTLBlitCommandEncoder> e = [b->command blitCommandEncoder]; if (!e) { error(@"Blit encoder unavailable"); return -1; }

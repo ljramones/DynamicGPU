@@ -29,6 +29,72 @@ public abstract class ComputeConformance {
     }
     protected static byte[] scalar(int n) { return ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(n).array(); }
     protected void await(GpuSubmission s) { assertTrue(s.await(WAIT), "GPU completion timeout"); }
+    @Test void transfersDistinctDepthSlicesAndRetainsClosedHandles() {
+        var descriptor = new ImageDescriptor(ImageDescriptor.Shape.D3, 3, 2, 32, ImageDescriptor.Format.RGBA16_FLOAT,
+                EnumSet.allOf(ImageDescriptor.Usage.class));
+        assertTrue(device.supportsImage(descriptor));
+        int row = 256, slice = 3 * row, length = 32 * slice + 8;
+        var region = new ImageRegion(0, 0, 0, 3, 2, 32, 8, row, slice);
+        byte[] expected = new byte[length];
+        for (int z = 0; z < 32; z++) {
+            for (int y = 0; y < 2; y++) {
+                for (int x = 0; x < 24; x++) expected[8 + z * slice + y * row + x] = (byte)(1 + x + y + 3 * z);
+            }
+        }
+        try (var image = device.createImage(descriptor); var sampler = device.createSampler(SamplerDescriptor.linearClamp());
+             var src = buffer(length, Placement.SHARED); var dst = buffer(length, Placement.SHARED); var e = device.encoder()) {
+            try (var external = image.retain(); var sampling = sampler.retain()) {
+                if (device.adapter().backend() != Backend.MOCK) {
+                    var interop = device.interop();
+                    assertNotEquals(0, interop.nativeImage(external).view());
+                    assertNotEquals(0, interop.nativeSampler(sampling));
+                    assertEquals(interop.nativeImage(external), interop.sampledImage(external, sampling));
+                }
+            }
+            e.upload(src, expected).fill(dst, 0).copyToImage(src, image, region).copyFromImage(image, dst, region);
+            var read = e.download(dst);
+            try (var submission = device.queue().submit(e)) {
+                image.close();
+                src.close();
+                dst.close();
+                await(submission);
+                assertArrayEquals(expected, read.bytes());
+            }
+        }
+    }
+
+    @Test void validatesFilterCompatibilityAndRejectsUnsupportedExtents() {
+        var integer = new ImageDescriptor(ImageDescriptor.Shape.D2, 3, 2, 1, ImageDescriptor.Format.R8_UINT,
+                Set.of(ImageDescriptor.Usage.SAMPLED, ImageDescriptor.Usage.TRANSFER_SOURCE, ImageDescriptor.Usage.TRANSFER_DESTINATION));
+        var nearest = new SamplerDescriptor(SamplerDescriptor.Filter.NEAREST, SamplerDescriptor.Filter.NEAREST,
+                SamplerDescriptor.Address.CLAMP, SamplerDescriptor.Address.CLAMP, SamplerDescriptor.Address.CLAMP);
+        assertTrue(device.supportsSampling(integer, nearest));
+        assertFalse(device.supportsSampling(integer, SamplerDescriptor.linearClamp()));
+        var tooLarge = new ImageDescriptor(ImageDescriptor.Shape.D2, Integer.MAX_VALUE, 2, 1, integer.format(), integer.usages());
+        assertFalse(device.supportsImage(tooLarge));
+        assertEquals(ComputeException.Code.UNSUPPORTED, assertThrows(ComputeException.class,
+                () -> device.createImage(tooLarge)).code());
+        try (var image = device.createImage(integer); var encoder = device.encoder()) {
+            byte[] pixels = {1, 2, 3, 4, 5, 6};
+            GpuImages.upload(encoder, image, pixels);
+            try (var submitted = device.queue().submit(encoder)) {
+                await(submitted);
+                assertArrayEquals(pixels, GpuImages.readback(image, WAIT));
+            }
+        }
+    }
+    @Test void rejectsOutOfBoundsPitchesAndForeignImages() {
+        var descriptor = new ImageDescriptor(ImageDescriptor.Shape.D2, 4, 4, 1, ImageDescriptor.Format.RGBA8_UNORM,
+                EnumSet.allOf(ImageDescriptor.Usage.class));
+        try (var image = device.createImage(descriptor); var b = buffer(64, Placement.SHARED); var e = device.encoder();
+             var other = provider().adapters().getFirst().open(); var foreign = other.createImage(descriptor)) {
+            assertThrows(ComputeException.class, () -> e.copyToImage(b, image, new ImageRegion(0,0,0,4,4,1,0,12,48)));
+            assertThrows(ComputeException.class, () -> e.copyFromImage(image, b, new ImageRegion(0,0,0,4,4,1,4,16,64)));
+            assertThrows(ComputeException.class, () -> e.copyToImage(b, foreign, ImageRegion.full(descriptor)));
+            if (device.adapter().backend() != Backend.MOCK)
+                assertThrows(ComputeException.class, () -> device.interop().nativeImage(foreign));
+        }
+    }
     @Test void copyFillAndOrderedReadback() {
         try (var a = buffer(256, Placement.PRIVATE); var b = buffer(256, Placement.SHARED); var e = device.encoder()) {
             e.fill(a, 0x12345678); e.copy(a, b); var out = e.download(b); var s = device.queue().submit(e); await(s);

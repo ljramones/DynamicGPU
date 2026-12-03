@@ -6,6 +6,31 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 class MockComputeTest extends CapabilityTierConformance {
     @Override protected GpuProvider provider() { return new MockComputeProvider(); }
+    @Test void externalDrawAndPendingSubmissionReleaseEachOwnerExactlyOnce() {
+        var driver = new MockComputeProvider.MockDriver();
+        try (var local = new MockComputeProvider(driver).adapters().getFirst().open()) {
+            var d = new ImageDescriptor(ImageDescriptor.Shape.D2, 4, 4, 1, ImageDescriptor.Format.R32_FLOAT,
+                    Set.of(ImageDescriptor.Usage.TRANSFER_DESTINATION));
+            var draw = new GpuResourceLease();
+            try (var image = local.createImage(d); var sampler = local.createSampler(SamplerDescriptor.linearClamp());
+                 var e = local.encoder()) {
+                draw.retain(image);
+                draw.retain(sampler);
+                GpuImages.upload(e, image, new byte[64]);
+                try (var job = local.queue().submit(e)) {
+                    sampler.close(); image.close();
+                    assertEquals(0, driver.imagesReleased);
+                    assertEquals(0, driver.samplersReleased);
+                    draw.close(); draw.close();
+                    assertEquals(1, driver.samplersReleased);
+                    assertEquals(0, driver.imagesReleased);
+                    assertTrue(job.await(WAIT));
+                    assertEquals(1, driver.imagesReleased);
+                }
+            } finally { draw.close(); }
+        }
+        assertEquals(driver.allocated, driver.released);
+    }
     /** The mock has no probe executable, so it reports no measured features. */
     @Override protected Boolean expectedFusedFma() { return false; }
     @Override protected KernelBundle kernel() { return new KernelBundle("vector-add", "1", Map.of(Backend.MOCK, new KernelBundle.Executable(KernelBundle.Format.MOCK, new byte[0]))); }

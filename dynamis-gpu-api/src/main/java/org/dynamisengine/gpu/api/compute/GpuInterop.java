@@ -31,6 +31,17 @@ public interface GpuInterop {
     /** A buffer: its native buffer (VkBuffer or {@code id<MTLBuffer>}) and the range of it the GpuBuffer covers. */
     record NativeBuffer(Backend backend, long handle, long offset, long size) { }
 
+    /** Borrowed image and its view (the same texture on Metal). Vulkan images are in GENERAL layout. */
+    record NativeImage(Backend backend, long image, long view) { }
+    default NativeImage nativeImage(GpuImage image) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default long nativeSampler(GpuSampler sampler) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    /** Validate a texture/sampler pair before writing an external sampled-image binding. */
+    default NativeImage sampledImage(GpuImage image, GpuSampler sampler) {
+        if (image.device() != sampler.device() || !image.device().supportsSampling(image.descriptor(), sampler.descriptor()))
+            throw new ComputeException(ComputeException.Code.INVALID_ARGUMENT, "Incompatible image and sampler");
+        nativeSampler(sampler);
+        return nativeImage(image);
+    }
     NativeDevice nativeDevice();
     NativeBuffer nativeBuffer(GpuBuffer buffer);
     /** A fence's VkSemaphore (timeline) or {@code id<MTLSharedEvent>}. */

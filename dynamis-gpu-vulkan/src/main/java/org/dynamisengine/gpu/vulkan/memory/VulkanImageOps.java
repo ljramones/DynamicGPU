@@ -113,11 +113,18 @@ public final class VulkanImageOps {
             int mipLevels,
             int createFlags
     ) throws GpuException {
+        return createImage(device, physicalDevice, stack, VK10.VK_IMAGE_TYPE_2D, width, height, 1, format,
+                tiling, usage, properties, arrayLayers, mipLevels, createFlags);
+    }
+
+    public static VulkanImageAlloc createImage(VkDevice device, VkPhysicalDevice physicalDevice, MemoryStack stack,
+            int imageType, int width, int height, int depth, int format, int tiling, int usage,
+            int properties, int arrayLayers, int mipLevels, int createFlags) throws GpuException {
         VkImageCreateInfo imageInfo = VkImageCreateInfo.calloc(stack)
                 .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO)
                 .flags(createFlags)
-                .imageType(VK10.VK_IMAGE_TYPE_2D)
-                .extent(e -> e.width(width).height(height).depth(1))
+                .imageType(imageType)
+                .extent(e -> e.width(width).height(height).depth(depth))
                 .mipLevels(Math.max(1, mipLevels))
                 .arrayLayers(Math.max(1, arrayLayers))
                 .format(format)
@@ -137,10 +144,17 @@ public final class VulkanImageOps {
         VkMemoryRequirements memReq = VkMemoryRequirements.calloc(stack);
         VK10.vkGetImageMemoryRequirements(device, image, memReq);
 
+        int memoryType;
+        try {
+            memoryType = VulkanMemoryOps.findMemoryType(physicalDevice, memReq.memoryTypeBits(), properties);
+        } catch (GpuException | RuntimeException failure) {
+            VK10.vkDestroyImage(device, image, null);
+            throw failure;
+        }
         VkMemoryAllocateInfo allocInfo = VkMemoryAllocateInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
                 .allocationSize(memReq.size())
-                .memoryTypeIndex(VulkanMemoryOps.findMemoryType(physicalDevice, memReq.memoryTypeBits(), properties));
+                .memoryTypeIndex(memoryType);
 
         var pMemory = stack.longs(VK_NULL_HANDLE);
         int allocResult = vkAllocateMemory(device, allocInfo, null, pMemory);

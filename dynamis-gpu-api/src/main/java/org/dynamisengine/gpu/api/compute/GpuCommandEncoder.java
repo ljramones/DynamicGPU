@@ -4,6 +4,8 @@ import java.util.Map;
 public interface GpuCommandEncoder extends AutoCloseable {
     GpuCommandEncoder upload(GpuBuffer destination, byte[] data);
     GpuReadback download(GpuBuffer source);
+    default GpuCommandEncoder copyToImage(GpuBuffer source, GpuImage destination, ImageRegion region) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default GpuCommandEncoder copyFromImage(GpuImage source, GpuBuffer destination, ImageRegion region) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
     GpuCommandEncoder copy(GpuBuffer source, GpuBuffer destination);
     GpuCommandEncoder fill(GpuBuffer destination, int pattern);
     GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,

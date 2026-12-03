@@ -21,6 +21,11 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
     static final String ATOMIC_FLOAT = "VK_EXT_shader_atomic_float";
     private static final String SIZE_CONTROL = "VK_EXT_subgroup_size_control";
 
+    /** Optional host-device features cannot be inferred from physical support. Use core operations only. */
+    static VulkanFeatures baseline() {
+        return new VulkanFeatures(false, false, false, false, false, false, false, false, false, 0, 1, 1, false, false);
+    }
+
     /** The device's supported features, given the instance's API version. */
     static VulkanFeatures query(VkPhysicalDevice physical) {
         try (var stack = MemoryStack.stackPush()) {

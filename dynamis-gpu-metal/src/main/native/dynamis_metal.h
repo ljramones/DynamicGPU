@@ -10,6 +10,13 @@ typedef struct DGBuffer DGBuffer;
 typedef struct DGPipeline DGPipeline;
 typedef struct DGBatch DGBatch;
 uint32_t dg_abi(void);
+/* ABI 7. Image format codes follow ImageDescriptor.Format in declaration order. */
+void *dg_image_create(DGDevice *, int volume, int width, int height, int depth, int format, int sampled, int storage);
+void *dg_sampler_create(DGDevice *, int min, int mag, int u, int v, int w);
+int dg_float32_filter(DGDevice *);
+void dg_resource_release(void *);
+int dg_image_copy(DGBatch *, void *texture, DGBuffer *, uint64_t offset, int row, int slice,
+                  int x, int y, int z, int width, int height, int depth, int upload);
 const char *dg_error(void); /* Thread-local, copy before next native call. */
 int dg_device_count(void);
 DGDevice *dg_device_open(int index);
