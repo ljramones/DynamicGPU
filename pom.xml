@@ -35,6 +35,7 @@
     <module>dynamis-gpu-vulkan</module>
     <module>dynamis-gpu-metal</module>
     <module>dynamis-gpu-test</module>
+    <module>dynamis-gpu-meshforge</module>
     <module>dynamis-gpu-bench</module>
   </modules>
 
@@ -124,6 +125,11 @@
       <dependency>
         <groupId>org.dynamisengine</groupId>
         <artifactId>dynamis-gpu-metal</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.dynamisengine</groupId>
+        <artifactId>dynamis-gpu-meshforge</artifactId>
         <version>${project.version}</version>
       </dependency>
       <!-- JUnit -->

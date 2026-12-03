@@ -23,8 +23,7 @@ import org.lwjgl.vulkan.VkSubmitInfo;
 import org.lwjgl.vulkan.VK12;
 
 import static org.lwjgl.system.MemoryStack.stackPush;
-import static org.lwjgl.system.MemoryUtil.memAddress;
-import static org.lwjgl.system.MemoryUtil.memCopy;
+import static org.lwjgl.system.MemoryUtil.memByteBuffer;
 import static org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 import static org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 import static org.lwjgl.vulkan.VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -315,8 +314,12 @@ public final class VulkanBufferOps {
             if (mapResult != VK_SUCCESS) {
                 throw vkFailure.apply("vkMapMemory", mapResult);
             }
-            memCopy(memAddress(source), pData.get(0), source.remaining());
-            vkUnmapMemory(device, memory);
+            try {
+                int size = source.remaining();
+                memByteBuffer(pData.get(0), size).put(0, source, source.position(), size);
+            } finally {
+                vkUnmapMemory(device, memory);
+            }
         }
     }
 }

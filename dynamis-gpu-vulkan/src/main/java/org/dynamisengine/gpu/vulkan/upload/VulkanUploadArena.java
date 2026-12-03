@@ -12,9 +12,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 
-import static org.lwjgl.system.MemoryUtil.memAddress;
 import static org.lwjgl.system.MemoryUtil.memByteBuffer;
-import static org.lwjgl.system.MemoryUtil.memCopy;
 import static org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 import static org.lwjgl.vulkan.VK10.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 import static org.lwjgl.vulkan.VK10.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
@@ -73,7 +71,7 @@ final class VulkanUploadArena implements AutoCloseable {
               + size);
     }
     int endOffset = startOffset + size;
-    memCopy(memAddress(source), memAddress(mapped) + startOffset, size);
+    mapped.put(startOffset, source, source.position(), size);
     headBytes = endOffset;
     return new Slice(allocation.buffer(), startOffset, size);
   }

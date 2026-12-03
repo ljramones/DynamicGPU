@@ -88,16 +88,23 @@ and NeuralNetworks adapter handoff. See the [implementation record](docs/compute
 for actual hardware results and remaining validation.
 
 ## Runtime Geometry Upload Path
-Current canonical flow:
 
-```text
-RuntimeGeometryLoader
--> RuntimeGeometryPayload
--> MeshForgeGpuBridge
--> GpuGeometryUploadPlan
--> VulkanGpuUploadExecutor
--> GpuMeshResource
+Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry and
+`org.dynamisengine:dynamis-gpu-vulkan` for the graphics upload executor. MeshForge 1.1.0 supplies
+the packed bytes. This connector first appears in source after the 1.15.0 release.
+
+```java
+// executor is the renderer's GpuUploadExecutor. The renderer owns the returned GpuMeshResource.
+var payload = runtimeGeometryLoader.load(assetPath).payload();
+var plan = org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter.borrowPlan(payload);
+var meshResource = executor.upload(plan);
 ```
+
+`borrowPlan` retains the source bytes. Keep them stable until upload completion.
+`toApiPlan(payload)` snapshots the bytes for applications that immediately reuse their packing
+workspace. Both accept heap and direct buffers, preserve packed-layout order for shader locations,
+and emit each nonempty source draw range in order. The renderer keeps the source material bindings.
+[MeshForge upload measurements and reproduction](docs/meshforge-upload.md)
 
 `VulkanGpuUploadExecutor` supports three internal modes:
 - `SIMPLE`: baseline, per-upload staging/allocation path

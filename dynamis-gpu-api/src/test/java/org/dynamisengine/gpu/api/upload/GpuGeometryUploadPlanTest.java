@@ -36,16 +36,18 @@ class GpuGeometryUploadPlanTest {
   }
 
   @Test
-  void keepsReadOnlyCopiesOfPayloadBuffers() {
+  void preservesByteOrderInReadOnlyPayloadViews() {
     ByteBuffer vertex = ByteBuffer.allocate(12).put(new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
-    vertex.flip();
+    vertex.flip().order(java.nio.ByteOrder.LITTLE_ENDIAN);
     ByteBuffer index = ByteBuffer.allocate(6).put(new byte[] {0, 1, 2, 3, 4, 5});
-    index.flip();
+    index.flip().order(java.nio.ByteOrder.LITTLE_ENDIAN);
 
     VertexLayout layout = new VertexLayout(12, List.of(new VertexAttribute(0, 0, VertexFormat.FLOAT3)));
     GpuGeometryUploadPlan plan =
         new GpuGeometryUploadPlan(vertex, index, layout, IndexType.UINT16, List.of(new SubmeshRange(0, 3, 0)));
 
+    assertEquals(vertex.order(), plan.vertexData().order());
+    assertEquals(index.order(), plan.indexData().order());
     assertEquals(12, plan.vertexData().remaining());
     assertEquals(6, plan.indexData().remaining());
     assertThrows(java.nio.ReadOnlyBufferException.class, () -> plan.vertexData().put((byte) 0));

@@ -79,7 +79,6 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
   private final BiFunction<String, Integer, GpuException> vkFailure;
   private final ArrayDeque<PendingSubmission> pendingSubmissions = new ArrayDeque<>();
   private final AtomicLong nextSubmissionId = new AtomicLong(1L);
-  private ByteBuffer reusableDirectCopyBuffer;
   private final VulkanUploadValidator validator;
   private final VulkanUploadSyncOps syncOps;
 
@@ -317,7 +316,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
     VulkanGpuBuffer vertexBuffer = null;
     VulkanGpuBuffer indexBuffer = null;
     try (MemoryStack stack = MemoryStack.stackPush()) {
-      ByteBuffer vertexBytes = toReusableDirectCopy(plan.vertexData());
+      ByteBuffer vertexBytes = plan.vertexData();
       VulkanBufferAlloc vertexAlloc =
           VulkanBufferOps.createDeviceLocalBufferWithStaging(
               device,
@@ -338,7 +337,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
               GpuMemoryLocation.DEVICE_LOCAL);
 
       if (plan.indexData() != null) {
-        ByteBuffer indexBytes = toReusableDirectCopy(plan.indexData());
+        ByteBuffer indexBytes = plan.indexData();
         VulkanBufferAlloc indexAlloc =
             VulkanBufferOps.createDeviceLocalBufferWithStaging(
                 device,
@@ -375,7 +374,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
   private VulkanUploadValidator.PreparedPlan preparePlanForBatch(
       MemoryStack stack, PlanSizing sizing) throws GpuException {
     GpuGeometryUploadPlan plan = sizing.plan;
-    ByteBuffer vertexBytes = toReusableDirectCopy(plan.vertexData());
+    ByteBuffer vertexBytes = plan.vertexData();
     int vertexUsage = toVkBufferUsage(GpuBufferUsage.VERTEX) | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     VulkanDeviceLocalBufferPool.Lease vertexLease =
         deviceBufferPool.acquire(stack, sizing.vertexBytes, vertexUsage);
@@ -393,7 +392,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
     VulkanGpuBuffer indexBuffer = null;
     VulkanUploadValidator.CopyOp indexCopy = null;
     if (sizing.hasIndexData) {
-      ByteBuffer indexBytes = toReusableDirectCopy(plan.indexData());
+      ByteBuffer indexBytes = plan.indexData();
       int indexUsage = toVkBufferUsage(GpuBufferUsage.INDEX) | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
       VulkanDeviceLocalBufferPool.Lease indexLease =
           deviceBufferPool.acquire(stack, sizing.indexBytes, indexUsage);
@@ -533,35 +532,6 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
       case DEVICE_LOCAL -> VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
       case HOST_VISIBLE -> VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
     };
-  }
-
-  static ByteBuffer toDirectCopy(ByteBuffer source) {
-    ByteBuffer duplicate = source.duplicate();
-    ByteBuffer direct = ByteBuffer.allocateDirect(duplicate.remaining());
-    direct.put(duplicate);
-    direct.flip();
-    return direct;
-  }
-
-  private ByteBuffer toReusableDirectCopy(ByteBuffer source) {
-    ByteBuffer duplicate = source.duplicate();
-    int requiredBytes = duplicate.remaining();
-    ensureReusableDirectCopyCapacity(requiredBytes);
-    ByteBuffer reusable = reusableDirectCopyBuffer;
-    reusable.clear();
-    reusable.limit(requiredBytes);
-    reusable.put(duplicate);
-    reusable.flip();
-    return reusable;
-  }
-
-  private void ensureReusableDirectCopyCapacity(int requiredBytes) {
-    if (requiredBytes < 0) {
-      throw new IllegalArgumentException("requiredBytes must be >= 0");
-    }
-    if (reusableDirectCopyBuffer == null || reusableDirectCopyBuffer.capacity() < requiredBytes) {
-      reusableDirectCopyBuffer = ByteBuffer.allocateDirect(requiredBytes);
-    }
   }
 
   private static void closeQuietly(VulkanGpuBuffer buffer) {

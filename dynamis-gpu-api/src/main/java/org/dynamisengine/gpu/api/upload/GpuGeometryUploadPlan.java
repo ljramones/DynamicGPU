@@ -40,9 +40,9 @@ public record GpuGeometryUploadPlan(
       throw new IllegalArgumentException("indexData and indexType must both be present or both be absent");
     }
 
-    vertexData = vertexData.asReadOnlyBuffer();
+    vertexData = vertexData.asReadOnlyBuffer().order(vertexData.order());
     if (indexData != null) {
-      indexData = indexData.asReadOnlyBuffer();
+      indexData = indexData.asReadOnlyBuffer().order(indexData.order());
     }
     submeshes = List.copyOf(submeshes);
   }

@@ -11,7 +11,7 @@ version, repository_arg = sys.argv[1:]
 repository = Path(repository_arg).resolve()
 out = repository.parent
 artifacts = ["dynamisgpu-parent", "dynamis-gpu-api", "dynamis-gpu-test",
-             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-primitives", "dynamis-gpu-noise"]
+             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-primitives", "dynamis-gpu-noise", "dynamis-gpu-meshforge"]
 for artifact in artifacts:
     folder = repository / "org/dynamisengine" / artifact / version
     required = [folder / f"{artifact}-{version}.pom"]
@@ -55,6 +55,8 @@ vectrix-ml 4.0.0 (its block quantization). Vectrix is distributed through its Gi
 (https://github.com/ljramones/vectrix/releases/tag/v4.0.0), not Maven Central: install its
 vectrix-4.0.0-maven.zip first.
 The dynamis-gpu-primitives artifact holds throughput kernels (GemmF16).
+The optional dynamis-gpu-meshforge connector consumes org.dynamisengine:meshforge-dynamisgpu:1.1.0
+and prepares vertex and index data for the graphics upload executor in dynamis-gpu-vulkan.
 The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
 For this module install com.cognitivedynamics:fastnoiselitenouveau:1.3.0 from
 https://github.com/ljramones/fastnoiselitenouveau/releases/tag/v1.3.0.

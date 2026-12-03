@@ -15,6 +15,7 @@ import org.dynamisengine.gpu.api.layout.VertexLayout;
 import org.dynamisengine.gpu.api.resource.GpuMeshResource;
 import org.dynamisengine.gpu.api.upload.DefaultUploadManager;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
+import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
 import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 import org.dynamisengine.gpu.api.upload.UploadManager;
 import org.dynamisengine.gpu.api.upload.UploadTicket;
@@ -790,7 +791,7 @@ public final class MeshForgeVulkanSustainedMain {
     Path cache = java.nio.file.Files.createTempFile("dynamisgpu-sustained-", ".mfgc");
     cache.toFile().deleteOnExit();
     RuntimeGeometryLoader.Result loaded = loader.load(meshPath, cache, false);
-    return MeshForgeRuntimePlanAdapter.toApiPlan(loaded.payload());
+    return MeshForgeRuntimePlanAdapter.borrowPlan(loaded.payload());
   }
 
   private static GpuGeometryUploadPlan syntheticPlan(int totalBytes) {
