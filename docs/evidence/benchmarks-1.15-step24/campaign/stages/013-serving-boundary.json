@@ -1,0 +1,13 @@
+{
+  "ticket": "013-serving-boundary.json",
+  "start_utc": "2026-11-30T17:56:52.043208+00:00",
+  "script": "/private/tmp/step24-serving/run.py",
+  "args": [
+    "boundary"
+  ],
+  "ticket_sha256": "dc010341bd403f6daa14b2e9c40d697abc223afd3f6caa83a019a373dc7ec560",
+  "script_sha256": "a0a1ae36eb7c44bc608d020963c6086d3b902472e2aae3c64c818d3fc1010828",
+  "exit": 0,
+  "log_sha256": "5003857e7a666875fc8a1dfeab48eb9a5bd02d4ef1f59fc6a657ec1310fe6ab3",
+  "end_utc": "2026-11-30T17:57:39.991162+00:00"
+}

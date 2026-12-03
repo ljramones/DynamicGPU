@@ -1,0 +1,16 @@
+{
+  "stage": "finish-qualified",
+  "command": [
+    "python3",
+    "-B",
+    "/private/tmp/step18/control/series.py",
+    "lava-receipt",
+    "conditional-joint",
+    "joint-conformance"
+  ],
+  "started": "2026-11-29T22:20:37.755867+00:00",
+  "status": "complete",
+  "lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "finished": "2026-11-29T22:22:48.320677+00:00",
+  "exit": 1
+}

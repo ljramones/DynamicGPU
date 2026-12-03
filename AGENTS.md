@@ -15,6 +15,16 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
   timestamps, kernel errors and the shader toolchain.
 - **The primitives:** [docs/primitives.md](docs/primitives.md) covers the kernels, their accuracy contracts and
   measurements.
+- For real-checkpoint inference on the M4 Max, start with the fusion, selector and prefill accuracy decisions in
+  [the Step 12 hardware report](docs/benchmarks-1.15-step12.md).
+- For qualified M4 Max GGUF decode routes, replay compatibility and the 4K attention experiment, see [Step 17](docs/benchmarks-1.15-step17.md).
+- For the K/V routing decision, batched RoPE checks, and matched 4K and 32K continuations, see [Step 18](docs/benchmarks-1.15-step18.md).
+- For long-context paged decode, the qualified key range, and full-checkpoint results on two 32K prompts, see [Step 19](docs/benchmarks-1.15-step19.md).
+- For 512-call decode, the qualified exact-attention intervals, and the separate 4K schedule comparison, see [Step 20](docs/benchmarks-1.15-step20.md).
+- For the M4 Max 4K attention decision and the same-model 32K controls, see [Step 21](docs/benchmarks-1.15-step21.md).
+- For the matched Step 10–21 scoreboard, long-context selective KV reads, and real four-request shared-prefix experiment on M4 Max, see [Step 22](docs/benchmarks-1.15-step22.md).
+- For batched private-question ingestion and the LoomFormer, LoopFormer and MoLT research decisions, see [Step 23](docs/benchmarks-1.15-step23.md).
+- For independently delivered packed requests, the Loom reference adapter, and unrestricted two-hop answers, see [Step 24](docs/benchmarks-1.15-step24.md).
 - **Releases:** `docs/releases/<version>.md` has the notes for each release.
 
 ## Modules
@@ -66,7 +76,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | GPU noise benchmark (GPU and CPU baselines; see [docs/benchmarks-noise.md](docs/benchmarks-noise.md)) | add `-Dnoise.benchmark=true` to a noise hardware run, with `-Dtest='MetalGpuNoiseBenchmarkTest'`, `'VulkanGpuNoiseBenchmarkTest'` or `'CpuNoiseBenchmarkTest'`; CSVs land in `dynamis-gpu-noise/target/noise-benchmark` |
 | Mesa lavapipe (Linux, CPU Vulkan; what CI runs) | `sh scripts/test-lavapipe.sh` (Docker) |
 | One test class | add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` |
-| Benchmarks | add `-Dgemm.benchmark=true` (GEMM, attention) or `-Dcompute.benchmark=true` (allocation, dispatch overhead, replay) to a hardware run; results print to the test report XML |
+| Benchmarks | add `-Dgemm.benchmark=true` (GEMM, attention), `-Dcompute.benchmark=true` (allocation, dispatch overhead, replay) or `-Dkit.benchmark=true` (training and kit kernels: `MetalKitBenchmarkTest`, `VulkanKitBenchmarkTest`) to a hardware run; results print to the test report XML. The full set and its 1.14.1 results: `docs/benchmarks-1.14.1.md` |
 | Rebuild the Slang kernels (after editing any `.slang`) | `sh scripts/build-slang-kernels.sh`, then commit the regenerated resources |
 | Regenerate the `ShaderLayout` glslang golden | `python3 scripts/gen-shader-layout-golden.py dynamis-gpu-api/src/test/resources/gpu/shader-layout-golden.txt` |
 

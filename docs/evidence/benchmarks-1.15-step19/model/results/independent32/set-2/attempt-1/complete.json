@@ -1,0 +1,12 @@
+{
+  "provenance": "e810fd5f57c3b66a530dc589b8c791a19488a45473a4cbc2ead4136fc0979ff3",
+  "ledgers": {
+    "agreement.csv": "72eccbb27c25ca3c7a93c1a8135943837da18e2c30f10b2e89ac38b0a58f5443",
+    "conditions.csv": "9909563dcb7076d78baa59972b91b3680e461a62ce645cf2d018876e2367240e",
+    "hashes.csv": "d5dc2e1bc636f436575aea21084d75d99b1b026940ea0e4ee9e468f767cefae5",
+    "prefix.csv": "074eafcb2e0d60e0877dfb4d2dcf087ef3ca6935f5363e666dc94c6a92c49deb",
+    "tokens.csv": "6acfaebde90f47890fa1f7d4c1fd644d1f0c48250a3f046bd6d4184f57f3c129",
+    "trajectories.csv": "8a980c73123d908ca357efc7d84cf0f6879c4190c5a1182d08b9459666877abc"
+  },
+  "finished": "2026-11-30T00:20:26.103547+00:00"
+}

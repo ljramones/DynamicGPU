@@ -1,0 +1,8 @@
+2026-11-27T18:38:23.608280+00:00 load NNJava
+2026-11-27T18:38:37.307970+00:00 capture narrative packed
+2026-11-27T18:38:40.436379+00:00 capture narrative direct
+2026-11-27T18:38:42.444732+00:00 capture legal direct
+2026-11-27T18:38:44.410694+00:00 capture legal packed
+2026-11-27T18:38:47.350712+00:00 capture technical packed
+2026-11-27T18:38:50.500889+00:00 capture technical direct
+2026-11-27T18:38:52.870567+00:00 score all native, packed and direct full-vocabulary comparisons

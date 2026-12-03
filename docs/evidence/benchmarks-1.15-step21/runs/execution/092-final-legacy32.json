@@ -1,0 +1,19 @@
+{
+  "stage": "092-final-legacy32",
+  "command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "-B",
+    "/private/tmp/step21/dispatch/run.py",
+    "legacy32",
+    "both",
+    "clean",
+    "exact4-late32"
+  ],
+  "script_sha256": "1c577cfcca28e51692a614994226bd8d7dc1ad3a85cc3c4a1f55790aa719d8ee",
+  "start": "2026-11-30T05:43:09.254890+00:00",
+  "ticket_sha256": "44402682714835d09a36a576a7f3aaa900444dcec92253d35e6fbd9f184e68bc",
+  "shared_lock": "/var/folders/by/jzqlf5qj3y77gl3wj4snny8h0000gn/T/dynamisgpu-step5-501.lock",
+  "end": "2026-11-30T05:45:10.931597+00:00",
+  "exit": 0,
+  "log_sha256": "9e2b717b4925063b377b89d93f021378d38d5e3a1bd5cc259c1876f2b6f5a1c3"
+}

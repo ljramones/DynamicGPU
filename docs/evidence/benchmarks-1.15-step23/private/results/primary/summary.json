@@ -1,0 +1,166 @@
+{
+  "scope": "primary",
+  "fixture_sha256": "d7f66ce6331b1cade7cfa9b453040cf927542e60540515fa5f4f167b393c8d73",
+  "private_rows": 110,
+  "counts": [
+    29,
+    27,
+    27,
+    27
+  ],
+  "stage_attempt": "/private/tmp/step23-private/results/primary/attempt-2",
+  "observations": 6,
+  "cpu_solo_comparisons": "solo stock on identical prefix and private token ledgers",
+  "timing": {
+    "stock": {
+      "median_hot_ttft_ms": 1839.588979,
+      "mean_hot_ttft_ms": 1838.116264,
+      "mean_response_ms": 3672.8642986666664,
+      "median_ingest_ms": 1758.039104,
+      "mean_ingest_ms": 1757.6198751666668,
+      "mean_ingest_gpu_ms": 1742.96691,
+      "p95_user_interval_ms": 87.910209,
+      "aggregate_tokens_s": 26.137638691102797,
+      "after_first_tokens_s": 50.143124975040166,
+      "ingest_submissions": 4,
+      "response_submissions": 28
+    },
+    "candidate": {
+      "median_hot_ttft_ms": 1297.298333,
+      "mean_hot_ttft_ms": 1282.0628748333334,
+      "mean_response_ms": 3116.6354441666667,
+      "median_ingest_ms": 1213.1437085,
+      "mean_ingest_ms": 1200.1704445,
+      "mean_ingest_gpu_ms": 1191.6014651666667,
+      "p95_user_interval_ms": 83.222,
+      "aggregate_tokens_s": 30.80244761371785,
+      "after_first_tokens_s": 50.14792084972248,
+      "ingest_submissions": 1,
+      "response_submissions": 25
+    }
+  },
+  "quality": {
+    "solo-vs-stock": {
+      "passed": 96,
+      "checked": 96,
+      "finite": 96,
+      "top1_equal": 96,
+      "max_kl": 1.5777827828918067e-05,
+      "max_abs": 0.046296119689941406,
+      "max_rms": 0.007095238391376612,
+      "bit_identical": 0
+    },
+    "stock-vs-candidate": {
+      "passed": 96,
+      "checked": 96,
+      "finite": 96,
+      "top1_equal": 96,
+      "max_kl": 0.0,
+      "max_abs": 0.0,
+      "max_rms": 0.0,
+      "bit_identical": 96
+    },
+    "solo-vs-candidate": {
+      "passed": 96,
+      "checked": 96,
+      "finite": 96,
+      "top1_equal": 96,
+      "max_kl": 1.5777827828918067e-05,
+      "max_abs": 0.046296119689941406,
+      "max_rms": 0.007095238391376612,
+      "bit_identical": 0
+    }
+  },
+  "retrieval": [
+    {
+      "user": 0,
+      "mode": "solo",
+      "expected": "copper",
+      "rank": 1
+    },
+    {
+      "user": 0,
+      "mode": "stock",
+      "expected": "copper",
+      "rank": 1
+    },
+    {
+      "user": 0,
+      "mode": "candidate",
+      "expected": "copper",
+      "rank": 1
+    },
+    {
+      "user": 1,
+      "mode": "solo",
+      "expected": "velvet",
+      "rank": 1
+    },
+    {
+      "user": 1,
+      "mode": "stock",
+      "expected": "velvet",
+      "rank": 1
+    },
+    {
+      "user": 1,
+      "mode": "candidate",
+      "expected": "velvet",
+      "rank": 1
+    },
+    {
+      "user": 2,
+      "mode": "solo",
+      "expected": "maple",
+      "rank": 1
+    },
+    {
+      "user": 2,
+      "mode": "stock",
+      "expected": "maple",
+      "rank": 1
+    },
+    {
+      "user": 2,
+      "mode": "candidate",
+      "expected": "maple",
+      "rank": 1
+    },
+    {
+      "user": 3,
+      "mode": "solo",
+      "expected": "silver",
+      "rank": 1
+    },
+    {
+      "user": 3,
+      "mode": "stock",
+      "expected": "silver",
+      "rank": 1
+    },
+    {
+      "user": 3,
+      "mode": "candidate",
+      "expected": "silver",
+      "rank": 1
+    }
+  ],
+  "cold_prefix_s": 106.939795584,
+  "ttft_saved_ms": 556.0533891666666,
+  "ingest_saved_ms": 557.4494306666667,
+  "response_saved_ms": 556.2288545,
+  "ttft_wins": 6,
+  "response_wins": 6,
+  "timing_gate": true,
+  "quality_gate": true,
+  "old_output_hashes": [
+    193,
+    193
+  ],
+  "isolation": {
+    "checks": 224,
+    "passed": 224,
+    "different_rows_expected": 3,
+    "identical_rows": 221
+  }
+}

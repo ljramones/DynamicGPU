@@ -123,7 +123,7 @@ var gradient = GemmF16.Shape.ofTransposedA(out, in, tokens, 1f, 0f);    // dW = 
 - **FP32:** products round, so each step is one fused multiply-add.
   - **The references** use `Math.fma`, and are bit for bit where the device reports `FUSED_FMA` (native Metal and
     MoltenVK).
-  - **On lavapipe,** which rounds `fma` twice, results are within the bound.
+  - **On lavapipe drivers that round `fma` twice,** results are within the bound. The runtime measures fusion on each device.
 - **References:** `reference(algorithm, Elements a, Elements b, ...)` reads A and B through `GemmF16.Elements`
   (`fp16`, `bf16`, `fp32`). `bf16ToFloat` and `floatToBf16` (ties to even) convert.
 - **The matrix kernel** takes FP16 and FP32. FP32 SIMD-group matrices ran at only 2.7 to 3.0 TFLOP/s at 4096^3,
@@ -214,6 +214,11 @@ picks one per shape (`algorithm(shape)`) from `GemmF16.REGISTRY`, a kit `ShapeRe
 
 - **Checking it:** `REGISTRY.checkLimits(device, shape)` compiles every variant the device supports and checks it
   against the pipeline's and the device's limits. The tests run it on every backend.
+
+For dense `GemmF16` with transposed B on an M4 Max, the selector also models two contiguous, independent
+matrices with N=384–1,024 and K=1,024–4,608 (K divisible by eight). It applies to FP16 inputs and to BF16
+inputs with FP32 output. The thresholds describe the range where AUTO compares the measured SKINNY cost;
+use `algorithm(shape)` to inspect the winning implementation. A changed implementation can change low bits.
 
 ### Decode bandwidth (1.8.0)
 
@@ -342,7 +347,36 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
 
 - **Shapes:** a `GemmF16.Shape` with B transposed, whose `n` and `k` are W's. A batch of A and C shares W. The
   epilogues are `GemmF16`'s.
-- **Algorithms:** `SKINNY` for `m <= 16` (decode) and `TILED` beyond (prefill).
+- **Algorithms.** `SKINNY` supports up to 16 activation rows. `TILED` supports all row counts.
+  Query the actual AUTO choice with `gemm.algorithm(shape, weights)`.
+  - **Fixed decode dispatches on the 40-core Apple M4 Max.** A caller that sets all bindings, parameters and workgroups
+    during encoding can use `QuantizedGemm.createForFixedDispatches(device, input, output)`. NNJava uses this
+    factory for its checked, single-sequence decode graph. The ordinary `create` factories retain the existing
+    six-slot dispatch layout for recordings whose callers update bindings, parameters or groups during replay.
+    - For a dense (M, N, K) of (1, 4096, 14336) with Q4_K or Q6_K weights and a residual-only epilogue,
+      each SIMD group computes one FFN down output in SKINNY order, adds the residual in FP32 and rounds once to FP16.
+    - For (1, 1024, 4096) and an empty epilogue, the fixed path uses 64-thread groups with scalar packed loads for
+      Q4_K and vector packed loads for Q6_K. Both kernels use the original K/V weight buffer.
+    - These kernels require native Metal, FP16 input/output, dense transposed weights, alpha 1 and beta 0.
+      The vector inputs require 16-byte alignment. Output and the down residual require FP16 alignment. The Metal
+      adapter reads its core count from its device-specific registry entry during discovery. Unknown counts and
+      other configurations follow the ordinary selector. Reproducible AUTO selects TILED.
+  - **Q6K short prompts.** The portable policy keeps SKINNY through 16 rows at widths up to 1,024, and through
+    13 rows above that. On the Apple M4 Max, `algorithm(shape, weights)` also considers the input, output, batch,
+    K and backend at K=4,096–8,192. For FP16→FP16 and BF16→FP32, batch one keeps SKINNY through 16 rows at N≤3,200.
+    Batch two extends to N=1,600 below K=5,632. At larger K it extends to 1,856, or 2,048 for BF16→FP32 on Metal.
+    Batch four has separate measured intervals above N=1,024:
+
+    | Batch-four precision | Metal width interval | MoltenVK width interval | K interval |
+    |---|---|---|---|
+    | BF16→FP32 | 1,025–1,536 | 1,089–1,344 | 4,096–8,192 |
+    | BF16→FP16 | 1,025–1,152 | 1,089–1,152 | 4,096–8,192 |
+    | FP16→FP16 | 1,089–1,280 | 1,089–1,280 | 5,632–8,192 |
+    | FP16→FP32 | 1,089–1,152 | 1,089–1,152 | 5,632–8,192 |
+
+    Outside these extensions use the portable cutoff. This adapter-name profile also covers other M4 Max core
+    counts. Measurements used a 40-core machine. The new selections choose existing fixed-order algorithms, so
+    a changed AUTO decision can change low bits. Forced and reproducible selections pin the accumulation order.
   - **SKINNY:** a row of W's blocks is dealt to 32 lanes, each lane adding its blocks in order, then a fixed tree.
   - **TILED:** 64 x 64 tiles, k in steps of 32, each block's term added as the block ends.
   - **Specialization:** the pipelines are compiled on first use per format, block size and (SKINNY) rows tier (1, 4
@@ -351,12 +385,22 @@ try (var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32)
     unit of Q6K adds its two sub-blocks' `fl(D s)` in turn.
   - **Group memory:** the tiled kernel stages each unit's scales with the tiles (reading them after the step's
     barrier made Q4K prefill take 64 ms instead of 4.0). It packs two rows of A per word, to stay within 16 KiB.
-- **Accuracy: the same bits on every device,** native Metal, MoltenVK and lavapipe:
+- **Accuracy for a fixed algorithm** on native Metal, MoltenVK and lavapipe:
   - **Exact products:** an activation (11 or 8 significant bits) times a code (at most 8) is exact in FP32. So each
     block's `s = sum a q` depends only on its order, which both algorithms fix.
   - **Unfused terms:** the block adds `fl(d s)`, and Q4M also `fl(m sum a)`, with the adds unfused.
-  - **The reference:** `QuantizedGemm.reference` computes the same bits. Against A times the dequantized W, the error
-    is within `(k + 2) 2^-24 sum |a w|`.
+  - **The reference.** For exact epilogues, each algorithm matches its own `QuantizedGemm.reference` or `referenceF16`
+    bit for bit. GELU and SiLU use the device exponential and retain their documented bounds.
+    A change of AUTO route can change the low bits because SKINNY and TILED sum blocks in different orders.
+    Use the forced-algorithm factory to pin either order, or enable `dynamisgpu.reproducible` to select TILED
+    for every AUTO call. The error bound against A times the dequantized W is `(k + 2) 2^-24 sum |a w|`.
+- **Paired Q4_K feed-forward projections.** On native Metal on an Apple M4 Max,
+  `encodeFusedQ4kUpGate` encodes a single token with 4,096 FP16 activations and two packed
+  14,336 × 4,096 Q4_K matrices. It produces the same FP16 gate output as dependent up and
+  SwiGLU gate calls using SKINNY. It keeps the SKINNY sum order, rounds up to FP16 before
+  the multiply, and retains the gate epilogue’s existing SiLU accuracy contract. Inputs and
+  packed weights need 16-byte alignment. Use the two ordinary calls for other shapes, devices,
+  or when the required reduction order is TILED. The paired timing used the 40-core M4 Max.
 - **Decode, measured** (`-Dquant.decode=true`): M4 Max, m = 1, GPU time per product (1.9.1).
   - **Method:** the quantized weights rotate through copies over 256 MiB, so the system cache cannot serve them.
     Each figure is the best of rounds of about 20 ms, after a warm-up round.
@@ -614,6 +658,16 @@ in the sequence, and with the causal mask key blocks that no query of a group se
     KV head in chunks of the scores it keeps (`1024 / rows` keys), rescaling its running max, sum and accumulators
     between chunks (1.11.1). Unbatched decode sizes its ranges to one chunk each. Pipelines specialize the maximum row count to 1, 4 or 8. The compiler can then
     eliminate dot products and accumulators for unused rows. The order within each active row is preserved.
+  - **Paged decode on the 40-core M4 Max.** On native Metal, a completely visible 256-key partition can skip its
+    per-key bounds checks. The tail retains the ordinary checks. Both preserve page-list addressing and the existing
+    FP32 reduction order. This applies to 4,097–4,224, 24,575–24,702 and 32,769–33,280 visible keys with a single causal query, 32 query heads,
+    eight KV heads, head dimension 128, inverse-square-root scaling, 64-token pages and FP16 output. Reproducible
+    mode at primitive creation and explicit key-length masks select the ordinary path. On two occupied 32K
+    Llama 3.1 8B prompts, the final package saved 0.83 and 1.02 ms/token and matched all stock logits bit for bit.
+    Starting from 24,574 occupied tokens, the 24K-only package saved 1.24 ms/token in four paired 128-call
+    confirmations. After a 32,768-token prefix, ordinary decode resumes on call 513 (33,281 visible keys).
+    [Step 19 hardware results](benchmarks-1.15-step19.md), [Step 20 range qualification](benchmarks-1.15-step20.md),
+    and [Step 21 application measurements](benchmarks-1.15-step21.md)
   - **Short decode, Metal** (head dimension 128, up to 512 keys and 8 rows per KV head). One 512-thread group per
     output row computes Q·K, the softmax, and P·V, then writes O directly. K and V can be paged. This needs
     32-lane SIMD-groups and room for 512 threads in the compiled pipeline. Other configurations use Slang decode.

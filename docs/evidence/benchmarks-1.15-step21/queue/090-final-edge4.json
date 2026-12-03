@@ -1,0 +1,14 @@
+{
+  "task": "audit",
+  "args": [
+    "edge4",
+    "both",
+    "clean",
+    "exact4-late32"
+  ],
+  "ready": [
+    "/private/tmp/step21/dispatch/run.py",
+    "/private/tmp/step21-kernels/packages/both/ready.json",
+    "/private/tmp/step21/dispatch/build.json"
+  ]
+}

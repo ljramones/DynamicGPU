@@ -1,0 +1,85 @@
+{
+  "profiles": {
+    "cross": {
+      "executed": 4,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "CrossBackendPrimitivesTest": true
+      }
+    },
+    "fault-lavapipe": {
+      "executed": 2,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "VulkanInferenceTest": true
+      }
+    },
+    "fault-metal": {
+      "executed": 2,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      }
+    },
+    "fault-moltenvk": {
+      "executed": 2,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      }
+    },
+    "lavapipe": {
+      "executed": 173,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "VulkanInferenceTest": true,
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      }
+    },
+    "metal": {
+      "executed": 426,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      }
+    },
+    "moltenvk": {
+      "executed": 426,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      }
+    },
+    "portable": {
+      "executed": 300,
+      "failures": 0,
+      "exit": 0,
+      "passed": true,
+      "specific": {
+        "partiallyUsedErrorBatchCompletesAndAbandonedBatchReleasesStorage": true,
+        "shortErrorReadbackFailsAndReleasesPendingJobs": true,
+        "interleavedErrorSnapshotsRetainRegistrationOrder": true
+      }
+    }
+  },
+  "all_pass": true
+}

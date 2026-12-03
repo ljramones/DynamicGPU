@@ -1,0 +1,115 @@
+{
+  "trace-stock-4096": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "stock",
+    "4096"
+  ],
+  "trace-stock-32768": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "stock",
+    "32768"
+  ],
+  "legacy32": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "legacy32"
+  ],
+  "independent32": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "independent32"
+  ],
+  "control4": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "control4"
+  ],
+  "control4-repeat": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "control4-repeat"
+  ],
+  "resident32": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/model.py",
+    "resident32"
+  ],
+  "isolated": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/probe.py"
+  ],
+  "trace-exact-32768": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "exact",
+    "32768"
+  ],
+  "trace-wide-32768": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "wide",
+    "32768",
+    "/private/tmp/step19-model/results/legacy32/set-1/attempt-1/wide"
+  ],
+  "replay": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/replay-smoke.py",
+    "replay"
+  ],
+  "qualification-exact": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/qualify-arm.py",
+    "exact"
+  ],
+  "qualification-wide": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/qualify-arm.py",
+    "wide"
+  ],
+  "trace-stock-32768-repeat": [
+    "python3",
+    "-B",
+    "/private/tmp/step19/control/trace.py",
+    "stock",
+    "32768",
+    "--repeat"
+  ],
+  "rc-legacy32": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/rc-controller/run_rc.py",
+    "legacy32"
+  ],
+  "rc-independent32": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/rc-controller/run_rc.py",
+    "independent32"
+  ],
+  "rc-control4": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-model/rc-controller/run_rc.py",
+    "control4"
+  ],
+  "qualification-exact-rc": [
+    "python3",
+    "-B",
+    "/private/tmp/step19-kernels/qualify-release.py"
+  ]
+}

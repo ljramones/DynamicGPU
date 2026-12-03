@@ -225,7 +225,7 @@ and Mesa does.
   `VK_EXT_layer_settings` (`MVK_CONFIG_FAST_MATH_ENABLED = 0`). Other drivers ignore the setting.
 
 **Fused multiply-add.** Vulkan does not require `fma` to be fused: its precision rules treat it as a multiply
-followed by an add, and lavapipe rounds twice. Metal's `fma` is fused. Check `GpuCapabilities.FUSED_FMA` before
+followed by an add. We observed both behaviours on lavapipe, depending on the host and driver. Metal's `fma` is fused. Check `GpuCapabilities.FUSED_FMA` before
 relying on one rounding.
 
 Mark `fma` calls `NoContraction` too when their rounding matters. Mesa otherwise rewrites expressions such as
@@ -536,6 +536,14 @@ the submission fails with `ComputeException.Code.KERNEL_ERROR` instead of produc
 
   Each word is updated with an atomic chosen so the report does not depend on thread order. Codes are
   application-defined, nonzero bit masks.
+- An encoder can reserve a submission-owned batch with `e.batchErrors(capacity)`. Request each
+  slot immediately before encoding its operation. Each slot holds its own four words at an aligned offset.
+  The encoder fills the allocation once, reads it back once at submission, and checks the used slots in
+  encoding order alongside any standalone checks. A failing slot supplies its own code, first index and count.
+  A backend reply with the wrong byte count for a checked snapshot raises `NATIVE_ERROR` and fails the queue.
+  Close each slice after encoding. The encoder and submission retain its storage through completion.
+  The capacity is an upper bound. Unused slots are ignored. Abandoning the encoder releases its batch.
+  Batched checks require a single-use submission, as do standalone checked readbacks.
 - **Shader helpers:** `reportError(code, index)` ships as resources beside `KernelErrors` in `dynamis-gpu-api`:
   `shader/kernel_errors.glsl` (declare `kernelErrors[4]`, then `#include` it), `.metal` (prepend it) and `.slang`.
   The conformance suite runs the GLSL and Metal helpers on every hardware backend, and the Slang helper compiles to

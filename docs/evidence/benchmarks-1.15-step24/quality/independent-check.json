@@ -1,0 +1,19 @@
+{
+  "rows_checked": 1536,
+  "score_cells_checked": 108,
+  "models": {
+    "loom": {
+      "inputs": 512,
+      "verbatim_controls": 112
+    },
+    "pythia": {
+      "inputs": 512,
+      "verbatim_controls": 112
+    },
+    "mhc": {
+      "inputs": 512,
+      "verbatim_controls": 112
+    }
+  },
+  "joined_sha256": "255cc79158f9e2bb9d286d8d3bea628e554eaa65f8d6df745febb379480550e9"
+}

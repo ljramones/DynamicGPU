@@ -1,0 +1,13 @@
+{
+  "/private/tmp/step19/trace/counters.inc": "00cea9f53e9444c206178eb607f7baaa9507eb30c5d220d699e4e31129c051d9",
+  "/private/tmp/step19/trace/Timeline.java": "6184ec6cdab1859e8f7e9f4cb0b64f16ca38e8209deb8656c4082da9e63f0544",
+  "/private/tmp/step19/trace/bridge/libstep15metal.dylib": "396765421a375d6ecb40d3f27f4f79494acd74f449ebd0edf7ce6b15d930ecc5",
+  "/private/tmp/step18-joint/gpu/dynamis-gpu-metal/src/main/native/dynamis_metal.m": "c8d30f97f8b740a0e30fe588aa0320f75ad7eda3a5aac7db0debb0873e09abf1",
+  "/private/tmp/step19/trace/bridge/dynamis_metal.m": "a2e80a3e8021c9b1694da6b5e07482db7a138c75120175998960a8b286ca46a1",
+  "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar": "573539a465071236da5ac1571baacdeca7b54af2ca2e950714b81cc93bebb192",
+  "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar": "193397b3c067489e8e06867204ffa3d36885f42f537a4443dd27255a91f7292a",
+  "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar": "9b4bc32619fb9f7db5226c5cb962ff74bb5be254c14e253077cdbf5aeeb66e83",
+  "/private/tmp/step18-joint/jars/dynamis-gpu-primitives-joint.jar": "3ad686a1ffcbb73653d65bd4c1f1d5e943f4e2519a10893ac622787faf6de1c0",
+  "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+  "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4"
+}

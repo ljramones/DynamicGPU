@@ -1,0 +1,12 @@
+{
+  "logs": [
+    "calibrate-mps/attempt-1/stage.log",
+    "java-cpu/attempt-1/stage.log",
+    "java-mps/attempt-1/stage.log",
+    "oracle/attempt-1/stage.log",
+    "score/attempt-1/stage.log",
+    "score/attempt-2/stage.log",
+    "timing/attempt-1/stage.log"
+  ],
+  "initial_failure": "The benchmark script originally used the Python standard module name profile.py. Importing Transformers failed before loading the checkpoint, and dependent jobs exited on missing inputs. All were rerun after the script was renamed."
+}

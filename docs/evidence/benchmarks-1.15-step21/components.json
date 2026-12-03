@@ -1,0 +1,17 @@
+{
+  "short": {
+    "zip": "Step21-4K-model.zip",
+    "sha256": "7698fb73665ea08d6eceac3bfd7d7a22cc8763d68da974ed47689cca4a197cd4",
+    "files": 64
+  },
+  "long": {
+    "zip": "Step21-long-review.zip",
+    "sha256": "99673309ab9c8348c10099d5198d7739d8142533a6281e37d0426c685a90c89c",
+    "files": 115
+  },
+  "kernels": {
+    "zip": "step21-kernels-review.zip",
+    "sha256": "5d5d2a63d7b40a2c7568250e6d66155ef6b82c3ccfacb5c7b693ca570d5fc8aa",
+    "files": 110
+  }
+}

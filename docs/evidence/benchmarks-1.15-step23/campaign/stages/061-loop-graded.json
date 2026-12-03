@@ -1,0 +1,14 @@
+{
+  "ticket": "061-loop-graded.json",
+  "start_utc": "2026-11-30T17:05:19.030393+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "loop",
+    "graded"
+  ],
+  "ticket_sha256": "3ee8e047206a19c6440d5724116465f168e46f1cc4e766cb82cfb160513d7ddd",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "ee42deff302b85995c2556d49cebe05d7af4584d00c7e08989bd6254065d5126",
+  "end_utc": "2026-11-30T17:05:26.245110+00:00"
+}

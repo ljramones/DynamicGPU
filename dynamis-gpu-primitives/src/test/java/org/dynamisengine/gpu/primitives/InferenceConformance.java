@@ -148,6 +148,82 @@ abstract class InferenceConformance {
         }
     }
 
+    @Test void batchedRopeReportsFirstErrorAndIsolatesSubmissions() {
+        var shape = Rope.Shape.of(3, 1, 4, Rope.Layout.INTERLEAVED);
+        var tab = Rope.Table.standard(4, 4, 10000);
+        float[] input = values(12, new SplittableRandom(1803), 3, Precision.FP32);
+        var valid = new int[]{0, 1, 2};
+        var oneBad = new int[]{0, 1, 9};
+        var twoBad = new int[]{9, 1, 9};
+        float[] expected = new float[input.length];
+        Rope.reference(input, valid, tab, expected, shape, Precision.FP32);
+        try (var rope = Rope.create(device, Precision.FP32, Precision.FP32);
+                var x = buffer(48); var y = buffer(48); var good = buffer(12); var badOne = buffer(12);
+                var badTwo = buffer(12); var cosSin = buffer(tab.bytes().length)) {
+            run(e -> {
+                e.upload(x, encode(input, Precision.FP32)).upload(good, ints(valid));
+                e.upload(badOne, ints(oneBad)).upload(badTwo, ints(twoBad)).upload(cosSin, tab.bytes());
+                return e.download(x);
+            });
+            // Put the same failing operations in different slots. Interleave ordinary checks in both orders.
+            String first = ropeFault(rope, x, badOne, cosSin, y, tab, shape);
+            String second = ropeFault(rope, x, badTwo, cosSin, y, tab, shape);
+            assertNotEquals(first, second);
+            for (int mode = 0; mode < 3; mode++) {
+                try (var failing = device.encoder(); var clean = device.encoder()) {
+                    var badSlots = failing.batchErrors(64);
+                    var goodSlots = clean.batchErrors(64);
+                    for (int i = 0; i < 64; i++) {
+                        if (mode == 1 && i == 31) rope.encode(failing, x, badTwo, tab, cosSin, y, shape);
+                        var pos = i == 31 ? badOne : i == 63 ? badTwo : good;
+                        rope.encode(failing, x, pos, tab, cosSin, y, shape, badSlots);
+                        if (mode == 2 && i == 31) rope.encode(failing, x, badTwo, tab, cosSin, y, shape);
+                        rope.encode(clean, x, good, tab, cosSin, y, shape, goodSlots);
+                    }
+                    var diagnostic = failing.download(badOne);
+                    var output = clean.download(y);
+                    try (var badJob = device.queue().submit(failing); var goodJob = device.queue().submit(clean)) {
+                        assertTrue(goodJob.await(WAIT));
+                        assertArrayEquals(encode(expected, Precision.FP32), output.bytes());
+                        var fault = assertThrows(ComputeException.class, () -> badJob.await(WAIT));
+                        assertEquals(ComputeException.Code.KERNEL_ERROR, fault.code());
+                        assertEquals(mode == 1 ? second : first, fault.getMessage());
+                        assertArrayEquals(ints(oneBad), diagnostic.bytes());
+                    }
+                }
+                assertFalse(device.memoryByLabel().containsKey("kernel-error-batch"));
+            }
+        }
+    }
+
+    private String ropeFault(Rope rope, GpuBuffer x, GpuBuffer pos, GpuBuffer table, GpuBuffer output,
+            Rope.Table tab, Rope.Shape shape) {
+        var ex = assertThrows(ComputeException.class, () -> run(e -> {
+            rope.encode(e, x, pos, tab, table, output, shape);
+            return e.download(pos);
+        }));
+        assertEquals(ComputeException.Code.KERNEL_ERROR, ex.code());
+        return ex.getMessage();
+    }
+
+    @Test void batchedErrorsValidateCapacityOwnershipAndAbandonment() {
+        try (var owner = device.encoder(); var foreign = device.encoder()) {
+            assertThrows(ComputeException.class, () -> owner.batchErrors(0));
+            assertThrows(ComputeException.class, () -> owner.batchErrors(Integer.MAX_VALUE));
+            var batch = owner.batchErrors(2);
+            assertThrows(ComputeException.class, () -> owner.batchErrors(1));
+            assertThrows(ComputeException.class, owner::record);
+            assertThrows(ComputeException.class, () -> batch.next(foreign));
+            try (var first = batch.next(owner); var second = batch.next(owner)) {
+                assertEquals(KernelErrors.BYTES, first.bytes());
+                assertTrue(second.offset() - first.offset() >= KernelErrors.BYTES);
+                assertEquals(0, second.offset() % device.capabilities().storageOffsetAlignment());
+                assertThrows(ComputeException.class, () -> batch.next(owner));
+            }
+        }
+        assertFalse(device.memoryByLabel().containsKey("kernel-error-batch"));
+    }
+
     // --- embedding -------------------------------------------------------------------------------------------------
 
     @Test void embeddingIsBitForBit() {

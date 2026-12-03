@@ -1,0 +1,67 @@
+{
+  "inputs": {
+    "stage": "legacy32",
+    "protocol_sha": "efbcaf25c5a311ae5f3a3fcc2383e2971acf80ecab88ec9812fa9971e682da6d",
+    "controller_sha": "06f57855504ba657e478a94665f7e1261db7f6a0e2e2a4b662b69a1eef763c24",
+    "model_gate_sha256": "fdbb3da8b42edfc3f2b04b7e3648c02317d8426ec02d05f44a2ed8ae555959ad",
+    "cp": {
+      "stock": [
+        "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+        "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+        "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+        "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+      ],
+      "exact": [
+        "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+        "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+        "/private/tmp/step20-kernels/package/dynamis-gpu-primitives-step20-exact.jar",
+        "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+        "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+      ]
+    },
+    "package": "5958a50688d3de77ae0fc6d9c15b325780ea39050615b2bdc37a3133c1dacc0f",
+    "artifacts_sha256": "aab187908e9d295f5de34f70a61f5067a51b18609f59da8cd1758bbc99736257",
+    "initial_v2_hashes": "1a63b7b8b35c63efe45e280b94a63a00628f0393f90103e197ff23a1fcd39b31"
+  },
+  "attempt": "/private/tmp/step20-model/confirmations/legacy32/attempt-1",
+  "windows": {
+    "response": {
+      "wins": 2,
+      "saved_ms": -0.29043666552734315
+    },
+    "1-128": {
+      "wins": 1,
+      "saved_ms": -1.2841382050781247
+    },
+    "129-512": {
+      "wins": 2,
+      "saved_ms": 0.04136829492187655
+    },
+    "129-256": {
+      "wins": 2,
+      "saved_ms": 0.13429251367187334
+    },
+    "257-384": {
+      "wins": 2,
+      "saved_ms": -0.48036788867187497
+    },
+    "385-512": {
+      "wins": 3,
+      "saved_ms": 0.47018025976562505
+    }
+  },
+  "accuracy_pass": true,
+  "identical": 1026,
+  "vectors": 1026,
+  "timing_pass": false,
+  "accepted": false,
+  "ledgers": {
+    "pairs.csv": "89491fe361fc2f180074c8b314edb69c15deeaee365bcf6ac73c737a7dcff390",
+    "trajectories.csv": "e6964df0e97da5b278cc488c7f6361c4022ce7f25060970704ad59672f08228e",
+    "hashes.csv": "87a2addc232283fc8fb2c5cabffa629631113ad6aedeba0cd440f2b54b137393",
+    "tokens.csv": "77ba7f1fec3982c876288aa04d8bf801accabaaba8ef6fbadc2cf5cb55bacb73"
+  }
+}

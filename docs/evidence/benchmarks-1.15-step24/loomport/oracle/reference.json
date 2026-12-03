@@ -1,0 +1,125 @@
+{
+  "reference": "unaltered author CPU BF16 forward operators",
+  "threads": 8,
+  "tokens": 2048,
+  "positions": [
+    0,
+    31,
+    127,
+    1023,
+    2046,
+    2047
+  ],
+  "calibration": {
+    "repeat": {
+      "max_abs": 0.0,
+      "rel_l2": 0.0,
+      "rms": 0.0
+    },
+    "chunk": {
+      "max_abs": 0.0,
+      "rel_l2": 0.0,
+      "rms": 0.0
+    }
+  },
+  "outputs": {
+    "shift": {
+      "shape": [
+        5,
+        64,
+        80
+      ],
+      "sha256": "8b7f0b730d8476088c83bda84599bc986f57f52d8d8b5f61c346a5849775711d"
+    },
+    "read_q": {
+      "shape": [
+        5,
+        32,
+        80
+      ],
+      "sha256": "d9abdb77eeeda7a5824404d75bb5e5e3aff8882727215b5de0c2b1432c31c520"
+    },
+    "read_k": {
+      "shape": [
+        5,
+        32,
+        80
+      ],
+      "sha256": "ac76273a327da8cb24444028789ac481f38c9615e7d893a54ee5d96bee30d928"
+    },
+    "read_v": {
+      "shape": [
+        5,
+        32,
+        80
+      ],
+      "sha256": "052969517e2c5a7c188218806accd3ca1d3c3d61bb3c0926cdb3df80a5c12fd1"
+    },
+    "read_o": {
+      "shape": [
+        5,
+        32,
+        80
+      ],
+      "sha256": "41a4b5e169e89854b622bf984beecb572daddd4792f7ff90d7481d96093234f2"
+    },
+    "layer_x": {
+      "shape": [
+        5,
+        2560
+      ],
+      "sha256": "289a79147471b773f623cbb3c841bc50fb0f56eda8c2c7aafd1bc5d2ac5882a0"
+    },
+    "layer_m": {
+      "shape": [
+        5,
+        64,
+        80
+      ],
+      "sha256": "482b067857637c99f1c18c28b47e5578c8150e46bd8833707cca352db328b360"
+    },
+    "short": {
+      "shape": [
+        5,
+        50304
+      ],
+      "sha256": "398db728885ab8bdbada697c4d49147b79fbd689e7124563d7e52cbc6255df0d"
+    },
+    "fork": {
+      "shape": [
+        1,
+        50304
+      ],
+      "sha256": "5f12b6b3a56e27d79d509ad39b854ebdf786c1869556820a14a8a1c1776e8cfe"
+    },
+    "parent_after_fork": {
+      "shape": [
+        1,
+        50304
+      ],
+      "sha256": "84b11a8a01b1d0acf07a985ae7ff65a70052c11510ffa783f303f0faf598b508"
+    },
+    "position0": {
+      "shape": [
+        1,
+        50304
+      ],
+      "sha256": "2c744b0626dcb9fd278eb4ea974919776a7915e2567d9ff0db4e350c00c24d2f"
+    },
+    "long": {
+      "shape": [
+        6,
+        50304
+      ],
+      "sha256": "b21642f40d97abc4a645add6f52157b64d16f13c9749afe23e8422a40620e2a1"
+    },
+    "long_chunk": {
+      "shape": [
+        6,
+        50304
+      ],
+      "sha256": "0414e788989f75a7239aa508bb92297291c6dcc8d89043ef9f4bc0f111b59421"
+    }
+  },
+  "peak_rss": 9071738880
+}

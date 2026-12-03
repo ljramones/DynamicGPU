@@ -1,0 +1,52 @@
+{
+  "repository": "armenjeddi/LoopFormer-3block-8iterations",
+  "revision": "2b4fbaaf4e2510353ef7cfe07a07c671b5226739",
+  "source": "https://huggingface.co/api/models/armenjeddi/LoopFormer-3block-8iterations/tree/2b4fbaaf4e2510353ef7cfe07a07c671b5226739",
+  "files": {
+    "generation_config.json": {
+      "sha256": "52e8c2bef1d50a9aa99ce1da2a586ec40f524c1eded9c9ece289f3146b909ded",
+      "size": 69,
+      "git_object": "33b71a9c3ddf78cfa1c6721826775ae02d06d64d"
+    },
+    "special_tokens_map.json": {
+      "sha256": "8bcf4e58d0970bbcb3b111a4c1e297c082fbf61253b14b3c0c8f2972ccb61ba4",
+      "size": 131,
+      "git_object": "7433646544cc332d7eb43c85199b5ce98e2cc0ed"
+    },
+    "config.json": {
+      "sha256": "b7ce6d19e8ace289f322c58987b9b5bb1de1cfff8a7a0c758ff5f804fc9467c2",
+      "size": 296,
+      "git_object": "75d5c715c069826fc5c93a3e59796770e5151f49"
+    },
+    "tokenizer_config.json": {
+      "sha256": "d0e99e3da75fd15dd9a9747896f860100a13ef7e92cc9689b63d43f18652b24f",
+      "size": 507,
+      "git_object": "612b81f81d6fe1a73d5438c26def0c1ef074d73a"
+    },
+    "modeling_loopformer.py": {
+      "sha256": "a4fdd1330a88a859f5f726a15fdce5b6c37d523fd7f04b9c9765d6c58133e665",
+      "size": 12026,
+      "git_object": "71bed4429d16858f6621740bd607aaa299ea1599"
+    },
+    "merges.txt": {
+      "sha256": "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5",
+      "size": 456318,
+      "git_object": "226b0752cac7789c48f0cb3ec53eda48b7be36cc"
+    },
+    "vocab.json": {
+      "sha256": "3ba3c3109ff33976c4bd966589c11ee14fcaa1f4c9e5e154c2ed7f99d80709e7",
+      "size": 798156,
+      "git_object": "84ef7fb594b5c0979e48bdeddb60a0adef33df0b"
+    },
+    "tokenizer.json": {
+      "sha256": "1fe93b6152957cf9cfd6d89002467f789ce8b3f3e000b3a2edf27c808ddd0b9e",
+      "size": 3557680,
+      "git_object": "d469fce8cf3cdfde529baad7b2528afa4205aabf"
+    },
+    "model.safetensors": {
+      "sha256": "077fae449dd3af29d0313412ef50036e1d9a37fb8b11d447fbb41da0462d9185",
+      "size": 556342528,
+      "git_object": "cbc64fe208d932f8ba9c21e6b6ac4ae300e27768"
+    }
+  }
+}

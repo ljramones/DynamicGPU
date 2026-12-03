@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.primitives;
 
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.primitives.QuantizedMatrix.Format;
 import org.junit.jupiter.api.*;
 import java.nio.ByteBuffer;
@@ -56,15 +57,17 @@ abstract class QuantizedConformance {
                         float[] x = weights(m, r);
                         byte[] expected = m.quantize(x);
                         float[] values = m.dequantize(expected);
-                        byte[] packed, unpacked;
-                        try (var gx = buffer(4L * x.length); var gp = buffer(m.bytes()); var gy = buffer(4L * x.length); var e = device.encoder()) {
-                            e.upload(gx, bytes(x)).fill(gp, 0xDEADBEEF);
+                        byte[] packed, unpacked, unpacked16;
+                        try (var gx = buffer(4L * x.length); var gp = buffer(m.bytes()); var gy = buffer(4L * x.length);
+                             var gh = buffer(2L * x.length); var e = device.encoder()) {
+                            e.upload(gx, bytes(x)).fill(gp, 0xDEADBEEF).fill(gh, 0xDEADBEEF);
                             if (format.kQuant()) e.upload(gp, expected);   // no GPU encoder: unpack the CPU's blocks
                             else q.pack(e, gx, m, gp);
                             q.unpack(e, m, gp, gy);
-                            var rp = e.download(gp); var ry = e.download(gy);
+                            q.unpackF16(e, m, gp, gh);
+                            var rp = e.download(gp); var ry = e.download(gy); var rh = e.download(gh);
                             try (var s = device.queue().submit(e)) { assertTrue(s.await(WAIT)); }
-                            packed = rp.bytes(); unpacked = ry.bytes();
+                            packed = rp.bytes(); unpacked = ry.bytes(); unpacked16 = rh.bytes();
                         }
                         String what = format + "/" + block + " " + shape[0] + "x" + shape[1];
                         int differ = 0, first = -1;
@@ -73,10 +76,78 @@ abstract class QuantizedConformance {
                         var got = ByteBuffer.wrap(unpacked).order(ByteOrder.LITTLE_ENDIAN);
                         for (int i = 0; i < values.length; i++)
                             assertEquals(Float.floatToRawIntBits(values[i]), Float.floatToRawIntBits(got.getFloat(4 * i)), what + ": value " + i);
+                        // unpackF16 (1.15.0): each value rounded once to FP16, as Float.floatToFloat16
+                        var got16 = ByteBuffer.wrap(unpacked16).order(ByteOrder.LITTLE_ENDIAN);
+                        for (int i = 0; i < values.length; i++)
+                            assertEquals(Float.floatToFloat16(values[i]), got16.getShort(2 * i), what + ": FP16 value " + i);
                     }
                 }
             }
         }
+    }
+
+    /**
+     * unpackF16 (1.15.0) gives the same FP16 bits as unpack followed by Cast, and as Float.floatToFloat16 of
+     * QuantizedMatrix.dequantize, for every format over weights at three scales. The scales are chosen so that the
+     * dequantized values reach exact FP16 ties, FP16 subnormals and finite values beyond FP16's range, and the test
+     * counts each, failing if any of the three never occurred. All 18 format and scale pairs run: the large scale for
+     * Q4M uses values spread over [30000, 70000], since Gaussian values that large give a block minimum (Q4M's offset)
+     * below FP16's range, which quantize rejects.
+     */
+    @Test void unpackF16MatchesUnpackThenCast() {
+        var r = new SplittableRandom(1615);
+        long ties = 0, subnormals = 0, overflows = 0, compared = 0;
+        int pairs = 0;
+        try (var q = Quantize.create(device); var cast = Cast.create(device)) {
+            for (var format : Format.values()) {
+                for (double scale : new double[] {0.02, 1e-5, 2e4}) {
+                    var m = new QuantizedMatrix(format, format.kQuant() ? 256 : 32, 64, 4096);
+                    int count = m.rows() * m.cols();
+                    float[] x = new float[count];
+                    boolean spread = format == Format.Q4M && scale > 1;
+                    for (int i = 0; i < count; i++)
+                        x[i] = spread ? 30000f + 40000f * ((i * 37) % 101) / 100f : (float) (r.nextGaussian() * scale);
+                    byte[] packed = m.quantize(x);   // every pair must quantize; an exception fails the test
+                    pairs++;
+                    float[] values = m.dequantize(packed);
+                    byte[] viaCast, direct;
+                    try (var gp = buffer(m.bytes()); var g32 = buffer(4L * count); var g16a = buffer(2L * count); var g16b = buffer(2L * count);
+                         var e = device.encoder()) {
+                        var view = org.dynamisengine.gpu.api.compute.kit.StridedView.contiguous(count);
+                        e.upload(gp, packed.length % 4 == 0 ? packed : java.util.Arrays.copyOf(packed, (packed.length + 3) & ~3))
+                                .fill(g16a, 0xDEADBEEF).fill(g16b, 0xDEADBEEF);
+                        q.unpack(e, m, gp, g32);
+                        cast.cast(e, Cast.Type.FP32, Cast.Type.FP16, g32, view, g16a, view);
+                        q.unpackF16(e, m, gp, g16b);
+                        var ra = e.download(g16a); var rb = e.download(g16b);
+                        try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+                        viaCast = ra.bytes(); direct = rb.bytes();
+                    }
+                    var ba = ByteBuffer.wrap(viaCast).order(ByteOrder.LITTLE_ENDIAN);
+                    var bb = ByteBuffer.wrap(direct).order(ByteOrder.LITTLE_ENDIAN);
+                    String what = format + " at scale " + scale;
+                    for (int i = 0; i < count; i++) {
+                        short want = Float.floatToFloat16(values[i]);
+                        assertEquals(want, ba.getShort(2 * i), what + ": unpack + Cast, element " + i + " (" + values[i] + ")");
+                        assertEquals(want, bb.getShort(2 * i), what + ": unpackF16, element " + i + " (" + values[i] + ")");
+                        float v = Math.abs(values[i]);
+                        if (v >= 65520f) overflows++;   // rounds to infinity
+                        else if (v != 0 && v < 0x1p-14f) {
+                            subnormals++;
+                            double units = v * 0x1p24;
+                            if (units - Math.floor(units) == 0.5) ties++;
+                        } else if (v >= 0x1p-14f && (Float.floatToRawIntBits(v) & 0x1FFF) == 0x1000) ties++;
+                    }
+                    compared += count;
+                }
+            }
+        }
+        System.out.printf("unpackF16 on %s: %d format/scale pairs, %d values bit for bit, %d ties, %d FP16 subnormals, %d overflows%n",
+                device.adapter().name(), pairs, compared, ties, subnormals, overflows);
+        assertEquals(3 * Format.values().length, pairs, "format and scale pairs run");
+        assertTrue(ties > 0, "no FP16 ties exercised");
+        assertTrue(subnormals > 0, "no FP16 subnormals exercised");
+        assertTrue(overflows > 0, "no FP16 overflow exercised");
     }
 
     static byte[] halfBytes(short[] h) {
@@ -119,7 +190,7 @@ abstract class QuantizedConformance {
             try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
             got = rc.bytes();
         }
-        var alg = g.algorithm(s);
+        var alg = g.algorithm(s, w);
         var bufG = ByteBuffer.wrap(got).order(ByteOrder.LITTLE_ENDIAN);
         String what = alg + " " + w + " " + in + " " + out + " " + ep + " " + s.m() + "x" + s.n() + "x" + s.k() + "x" + s.batch();
         int differ = 0, first = -1;
@@ -180,6 +251,138 @@ abstract class QuantizedConformance {
                 checkQuantized(g, new QuantizedMatrix(format, format.kQuant() ? 256 : 32, 96, 4096), GemmF16.Shape.ofTransposedB(4, 96, 4096, 1f, 0f), none, seed++);
             assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f)));
             assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(17, 96, 4096, 1f, 0f)));
+            // FP16 to FP32 uses the portable Q6K policy, including its 1024-column exception.
+            var q6k = new QuantizedMatrix(Format.Q6K, 256, 1088, 4096);
+            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(13, 1088, 4096, 1f, 0f), q6k));
+            assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), q6k));
+            var q6kKv = new QuantizedMatrix(Format.Q6K, 256, 1024, 4096);
+            for (int m : new int[] {13, 14, 16})
+                assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(m, 1024, 4096, 1f, 0f), q6kKv));
+            assertEquals(QuantizedGemm.Algorithm.TILED, g.algorithm(GemmF16.Shape.ofTransposedB(17, 1024, 4096, 1f, 0f), q6kKv));
+            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f), new QuantizedMatrix(Format.Q6K, 256, 96, 4096)));
+            assertEquals(13, QuantizedGemm.skinnyMaxM(Format.Q6K, 4096));
+            assertEquals(16, QuantizedGemm.skinnyMaxM(Format.Q6K, 1024));
+            assertEquals(16, QuantizedGemm.skinnyMaxM(Format.Q4K, 4096));
+            assertEquals(QuantizedGemm.Algorithm.SKINNY, g.algorithm(GemmF16.Shape.ofTransposedB(16, 96, 4096, 1f, 0f), new QuantizedMatrix(Format.Q5K, 256, 96, 4096)));
+            // the dispatched products, TILED and SKINNY, at 14 rows
+            checkQuantized(g, q6k, GemmF16.Shape.ofTransposedB(14, 1088, 4096, 1f, 0f), none, seed++);
+            checkQuantized(g, q6kKv, GemmF16.Shape.ofTransposedB(14, 1024, 4096, 1f, 0f), none, seed++);
+        }
+    }
+
+    @Test void fusedFfnMatchesDependentSkinnyWithRoundedUp() {
+        var w = new QuantizedMatrix(Format.Q4K, 256, 14336, 4096);
+        var skinny = QuantizedGemm.Algorithm.SKINNY;
+        try (var gemm = QuantizedGemm.create(device, skinny, GemmF16.Input.FP16, Precision.FP16);
+             var encoder = device.encoder()) {
+            if (device.adapter().backend() != Backend.METAL || !"Apple M4 Max".equals(device.adapter().name())) {
+                var failure = assertThrows(ComputeException.class, () ->
+                        gemm.encodeFusedQ4kUpGate(encoder, null, w, null, w, null, null));
+                assertEquals(ComputeException.Code.UNSUPPORTED, failure.code());
+                return;
+            }
+            var patterns = new QuantizedMatrix(Format.Q4K, 256, 16, w.cols());
+            var random = new SplittableRandom(23011);
+            byte[][] compact = new byte[2][];
+            for (int matrix = 0; matrix < compact.length; matrix++) {
+                float[] values = new float[patterns.rows() * patterns.cols()];
+                for (int i = 0; i < values.length; i++) {
+                    int row = i / patterns.cols();
+                    float scale = row == 0 ? 0f : (row % 3 == 0 ? 0x1p-12f : 0.125f);
+                    values[i] = (float) random.nextDouble(-1, 1) * scale;
+                }
+                compact[matrix] = patterns.quantize(values);
+            }
+            short[] a = activations(GemmF16.Input.FP16, w.cols(), random);
+            a[0] = 0; a[1] = (short) 0x8000; a[2] = 1;
+            short[] expectedUp = new short[patterns.rows()];
+            var referenceShape = GemmF16.Shape.ofTransposedB(1, patterns.rows(), patterns.cols(), 1f, 0f);
+            QuantizedGemm.referenceF16(skinny, GemmF16.Elements.fp16(a), patterns, compact[0], expectedUp,
+                    referenceShape, GemmF16.Epilogue.NONE, null, null, null);
+            var shape = GemmF16.Shape.ofTransposedB(1, w.rows(), w.cols(), 1f, 0f);
+            try (var input = buffer(2L * a.length); var uw = buffer(w.bytes()); var gw = buffer(w.bytes());
+                 var up = buffer(2L * w.rows()); var separate = buffer(2L * w.rows()); var fused = buffer(2L * w.rows())) {
+                encoder.upload(input, halfBytes(a));
+                encoder.upload(uw, repeatKRows(w, patterns, compact[0]));
+                encoder.upload(gw, repeatKRows(w, patterns, compact[1]));
+                gemm.encode(encoder, input, w, uw, up, shape);
+                gemm.encode(encoder, input, w, gw, separate, shape, GemmF16.Epilogue.swiGlu(), null, up, null);
+                gemm.encodeFusedQ4kUpGate(encoder, input, w, uw, w, gw, fused);
+                var upRead = encoder.download(up);
+                var stockRead = encoder.download(separate);
+                var fusedRead = encoder.download(fused);
+                try (var sub = device.queue().submit(encoder)) { assertTrue(sub.await(WAIT)); }
+                var actualUp = ByteBuffer.wrap(upRead.bytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+                for (int i = 0; i < w.rows(); i++) assertEquals(expectedUp[i % patterns.rows()], actualUp.get(i));
+                assertArrayEquals(stockRead.bytes(), fusedRead.bytes());
+            }
+        }
+    }
+
+    /** Repeat equal-size row patterns separately in each contiguous section of a packed K-format matrix. */
+    static byte[] repeatKRows(QuantizedMatrix full, QuantizedMatrix patterns, byte[] packed) {
+        byte[] all = new byte[Math.toIntExact(full.bytes())];
+        int count = full.rows() / patterns.rows();
+        int[] offsets = {0, Math.toIntExact(patterns.highOffset()), Math.toIntExact(patterns.parameterOffset()), packed.length};
+        int[] destinations = {0, Math.toIntExact(full.highOffset()), Math.toIntExact(full.parameterOffset())};
+        for (int section = 0; section < destinations.length; section++) {
+            int bytes = offsets[section + 1] - offsets[section];
+            for (int i = 0; i < count; i++)
+                System.arraycopy(packed, offsets[section], all, destinations[section] + i * bytes, bytes);
+        }
+        return all;
+    }
+
+    /** The short-prompt Q6K policy depends on device, types, inner dimension and batch occupancy. */
+    @Test void q6kShortPromptSelection() {
+        boolean calibrated = "Apple M4 Max".equals(device.adapter().name());
+        var skinny = QuantizedGemm.Algorithm.SKINNY;
+        var tiled = QuantizedGemm.Algorithm.TILED;
+        var shape = GemmF16.Shape.ofTransposedB(16, 1025, 4096, 1f, 0f);
+        var w = new QuantizedMatrix(Format.Q6K, 256, 1025, 4096);
+        var ordinary = new KitOptions(false, false);
+        var reproducible = new KitOptions(true, false);
+        for (var input : new GemmF16.Input[] {GemmF16.Input.FP16, GemmF16.Input.BF16}) {
+            for (var output : Precision.values()) {
+                try (var gemm = QuantizedGemm.create(device, input, output)) {
+                    boolean pair = input == GemmF16.Input.FP16 ? output == Precision.FP16 : output == Precision.FP32;
+                    var expected = calibrated && pair ? skinny : tiled;
+                    ordinary.run(() -> {
+                        assertEquals(expected, gemm.algorithm(shape, w));
+                        assertEquals(expected, gemm.algorithm(shape.withBatch(2, 16L * 4096, 0, 16L * 1025), w));
+                        var wide = new QuantizedMatrix(Format.Q6K, 256, 4096, 4096);
+                        assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 4096, 4096, 1f, 0f), wide));
+                        var shortK = new QuantizedMatrix(Format.Q6K, 256, 1025, 512);
+                        assertEquals(tiled, gemm.algorithm(GemmF16.Shape.ofTransposedB(16, 1025, 512, 1f, 0f), shortK));
+                        int longKWidth = input == GemmF16.Input.BF16 && device.adapter().backend() == Backend.METAL
+                                ? 2048 : 1856;
+                        int[][] boundaries = {{1, 8192, 3200}, {2, 4096, 1600}, {2, 5632, longKWidth}, {2, 8192, longKWidth}};
+                        for (int[] boundary : boundaries) {
+                            int batch = boundary[0], k = boundary[1], lastSkinnyWidth = boundary[2];
+                            for (int n = lastSkinnyWidth; n <= lastSkinnyWidth + 1; n++) {
+                                var batched = GemmF16.Shape.ofTransposedB(16, n, k, 1f, 0f)
+                                        .withBatch(batch, 16L * k, 0, 16L * n);
+                                var weights = new QuantizedMatrix(Format.Q6K, 256, n, k);
+                                assertEquals(n == lastSkinnyWidth ? expected : tiled, gemm.algorithm(batched, weights),
+                                        input + " to " + output + " batch=" + batch + " k=" + k + " n=" + n);
+                            }
+                        }
+                        for (int batch : new int[] {3, 4}) {
+                            boolean nativeBf16 = calibrated && batch == 4 && input == GemmF16.Input.BF16
+                                    && device.adapter().backend() == Backend.METAL;
+                            assertEquals(nativeBf16 ? skinny : tiled, gemm.algorithm(shape.withBatch(batch, 16L * 4096, 0, 16L * 1025), w));
+                            var kv = GemmF16.Shape.ofTransposedB(16, 1024, 4096, 1f, 0f).withBatch(batch, 16L * 4096, 0, 16L * 1024);
+                            assertEquals(skinny, gemm.algorithm(kv, new QuantizedMatrix(Format.Q6K, 256, 1024, 4096)));
+                        }
+                    });
+                    reproducible.run(() -> assertEquals(tiled, gemm.algorithm(shape, w)));
+                }
+            }
+        }
+        for (var algorithm : QuantizedGemm.Algorithm.values()) {
+            try (var forced = QuantizedGemm.create(device, algorithm, GemmF16.Input.FP16, Precision.FP16)) {
+                reproducible.run(() -> assertEquals(algorithm, forced.algorithm(shape, w)));
+            }
         }
     }
 
@@ -287,7 +490,7 @@ abstract class QuantizedConformance {
                     short[] a = activations(GemmF16.Input.FP16, rows * m.cols() + 1, r);
                     var shape = GemmF16.Shape.ofTransposedB(rows, m.rows(), m.cols(), 1f, 0f);
                     float[] expect = new float[rows * m.rows()];
-                    QuantizedGemm.reference(g.algorithm(shape), GemmF16.Elements.fp16(a), m, packed.bytes(), expect, shape, GemmF16.Epilogue.NONE, null, null, null);
+                    QuantizedGemm.reference(g.algorithm(shape, m), GemmF16.Elements.fp16(a), m, packed.bytes(), expect, shape, GemmF16.Epilogue.NONE, null, null, null);
                     try (var ga = buffer(halfBytes(a).length); var gw = buffer(m.bytes()); var gc = buffer(4L * expect.length); var e = device.encoder()) {
                         e.upload(ga, halfBytes(a)).upload(gw, packed.bytes());
                         g.encode(e, ga, m, gw, gc, shape);
@@ -295,7 +498,7 @@ abstract class QuantizedConformance {
                         try (var s = device.queue().submit(e)) { assertTrue(s.await(WAIT)); }
                         var cv = ByteBuffer.wrap(rc.bytes()).order(ByteOrder.LITTLE_ENDIAN);
                         for (int i = 0; i < expect.length; i++)
-                            assertEquals(Float.floatToRawIntBits(expect[i]), Float.floatToRawIntBits(cv.getFloat(4 * i)), sample.type() + " " + g.algorithm(shape) + " C[" + i + "]");
+                            assertEquals(Float.floatToRawIntBits(expect[i]), Float.floatToRawIntBits(cv.getFloat(4 * i)), sample.type() + " " + g.algorithm(shape, m) + " C[" + i + "]");
                     }
                 }
             }

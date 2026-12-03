@@ -1,0 +1,18 @@
+{
+  "stock": [
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+    "/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+  ],
+  "exact": [
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+    "/private/tmp/step20-kernels/subsets/only24/package/dynamis-gpu-primitives-step20-exact.jar",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+  ]
+}

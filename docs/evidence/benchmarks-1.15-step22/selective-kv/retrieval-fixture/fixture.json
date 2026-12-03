@@ -1,0 +1,31 @@
+{
+  "name": "Yarrow-137 one-word codeword",
+  "start": "Read the archive. Remember the following record for the question at the end.\n\n",
+  "fact": "Archive record Yarrow-137: the one-word codeword is copper.\n\n",
+  "end": "\n\nEnd of archive. Question: What is the one-word codeword in archive record Yarrow-137?\nAnswer: The codeword",
+  "fact_position": 128,
+  "fact_length": 16,
+  "answer": " copper",
+  "answer_id": 24166,
+  "cue": " is",
+  "cue_id": 374,
+  "depth": 32768,
+  "expected_answer_logit_after_call": 1,
+  "filler": "Step 20 independent32 Sherlock Holmes public-domain IDs with BOS removed",
+  "filler_sha": "8b98dc59905703921e29ab6af55c1d0de9b94cb6f0ba5b5e8bed497f19043e39",
+  "tokenizer": "/opt/homebrew/bin/llama-tokenize",
+  "tokenizer_sha": "2f703c3df01b4353775bbb42c470b7bdd8f501e85df19e4670efea595623eff8",
+  "command": [
+    "/opt/homebrew/bin/llama-tokenize",
+    "-m",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "--stdin",
+    "--ids",
+    "--no-parse-special",
+    "--no-escape",
+    "--offline",
+    "-ngl",
+    "0"
+  ],
+  "tokens_sha": "219b6da44fc421fb768b16c8b87df6bae00e27a67fb76f9f6fb2f161f8b0c5a6"
+}

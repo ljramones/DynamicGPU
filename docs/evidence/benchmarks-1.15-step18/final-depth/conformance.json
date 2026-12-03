@@ -1,0 +1,158 @@
+{
+  "portable": {
+    "file": "/private/tmp/step18-joint/conformance/portable/1/result.json",
+    "sha256": "ed563e994874fdcfeaf838e86434e599cc295400016884ab83181aad4b99349e",
+    "validation": {
+      "profile": "portable",
+      "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+      "start": "2026-11-29T22:28:58.599307+00:00",
+      "end": "2026-11-29T22:30:40.233490+00:00",
+      "command": [
+        "mvn",
+        "-o",
+        "-B",
+        "-Dmaven.repo.local=/private/tmp/step18-joint/m2",
+        "clean",
+        "verify"
+      ],
+      "exit_code": 0,
+      "reported": {
+        "tests": 600,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 299
+      },
+      "specific": {
+        "partiallyUsedErrorBatchCompletesAndAbandonedBatchReleasesStorage": true,
+        "shortErrorReadbackFailsAndReleasesPendingJobs": true,
+        "interleavedErrorSnapshotsRetainRegistrationOrder": true
+      },
+      "passed": true,
+      "log_sha256": "15aedcb40ac732bd3b5bcd218c4ced67db6f2729d20efa772d6a171fa4c9ffae"
+    }
+  },
+  "metal": {
+    "file": "/private/tmp/step18-joint/conformance/metal/1/result.json",
+    "sha256": "16f05672943c9134f6f6a3e586869b26a6eb5424a1c1eadafccc4fdaf2425a88",
+    "validation": {
+      "profile": "metal",
+      "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+      "start": "2026-11-29T22:30:40.445331+00:00",
+      "end": "2026-11-29T22:32:45.413034+00:00",
+      "command": [
+        "mvn",
+        "-o",
+        "-B",
+        "-Dmaven.repo.local=/private/tmp/step18-joint/m2",
+        "-Pmetal-native,metal-hardware",
+        "test"
+      ],
+      "exit_code": 0,
+      "reported": {
+        "tests": 600,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 172
+      },
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      },
+      "passed": true,
+      "log_sha256": "55717d409e6fb80f1d13581466f36b9cd317207591aaa83d1887ad6eea054dc2"
+    }
+  },
+  "moltenvk": {
+    "file": "/private/tmp/step18-joint/conformance/moltenvk/1/result.json",
+    "sha256": "4ca6fda69fef6815f8e3886a59f4a6c720df5c47ef90ee283a129c1fdc7d41c7",
+    "validation": {
+      "profile": "moltenvk",
+      "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+      "start": "2026-11-29T22:32:45.618543+00:00",
+      "end": "2026-11-29T22:34:49.269994+00:00",
+      "command": [
+        "mvn",
+        "-o",
+        "-B",
+        "-Dmaven.repo.local=/private/tmp/step18-joint/m2",
+        "-Pvulkan-hardware",
+        "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+        "test"
+      ],
+      "exit_code": 0,
+      "reported": {
+        "tests": 600,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 173
+      },
+      "specific": {
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      },
+      "passed": true,
+      "log_sha256": "a5fe74957e07cd822aac66713658eaf009dadd4d0470a46cdbb55d9b0e9d028a"
+    }
+  },
+  "lavapipe": {
+    "file": "/private/tmp/step18-joint/conformance/lavapipe/1/result.json",
+    "sha256": "9676e50e16b237d0c0122c6f4ec659e25ab03b2cbebe289dee0317923d0163d9",
+    "validation": {
+      "profile": "lavapipe",
+      "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+      "start": "2026-11-29T22:34:49.486518+00:00",
+      "end": "2026-11-29T22:37:06.134531+00:00",
+      "command": [
+        "sh",
+        "/private/tmp/step18-joint/test-lavapipe-xml.sh"
+      ],
+      "exit_code": 0,
+      "reported": {
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 19
+      },
+      "specific": {
+        "VulkanInferenceTest": true,
+        "batchedRopeReportsFirstErrorAndIsolatesSubmissions": true,
+        "batchedErrorsValidateCapacityOwnershipAndAbandonment": true
+      },
+      "passed": true,
+      "log_sha256": "c434ae645abedef65b44b16c891f2dbf3793b93d80561485bb9c2b0de8f41dec"
+    }
+  },
+  "cross": {
+    "file": "/private/tmp/step18-joint/conformance/cross/1/result.json",
+    "sha256": "f1c8f21b6e48be3ca15027e0310f530664f73fdc4a4a465b0e2391eccd6e7a7d",
+    "validation": {
+      "profile": "cross",
+      "revision": "462d84c33600b37b9c41449fca85561351ff10b9",
+      "start": "2026-11-29T22:37:06.342140+00:00",
+      "end": "2026-11-29T22:37:08.523194+00:00",
+      "command": [
+        "mvn",
+        "-o",
+        "-B",
+        "-Dmaven.repo.local=/private/tmp/step18-joint/m2",
+        "-Pmetal-native,metal-hardware,vulkan-hardware",
+        "-Ddynamisgpu.vk.loader=/Users/larrymitchell/VulkanSDK/1.4.341.0/macOS/lib/libvulkan.1.dylib",
+        "-Dtest=CrossBackend*Test",
+        "-Dsurefire.failIfNoSpecifiedTests=false",
+        "test"
+      ],
+      "exit_code": 0,
+      "reported": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "specific": {
+        "CrossBackendPrimitivesTest": true
+      },
+      "passed": true,
+      "log_sha256": "05a5a9041ce12ece144bd2f98606dbd80413d4833327c122068d0eeeed2d4d3a"
+    }
+  }
+}

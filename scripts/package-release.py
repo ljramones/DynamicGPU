@@ -11,7 +11,7 @@ version, repository_arg = sys.argv[1:]
 repository = Path(repository_arg).resolve()
 out = repository.parent
 artifacts = ["dynamisgpu-parent", "dynamis-gpu-api", "dynamis-gpu-test",
-             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-primitives"]
+             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-primitives", "dynamis-gpu-noise"]
 for artifact in artifacts:
     folder = repository / "org/dynamisengine" / artifact / version
     required = [folder / f"{artifact}-{version}.pom"]
@@ -55,6 +55,10 @@ vectrix-ml 4.0.0 (its block quantization). Vectrix is distributed through its Gi
 (https://github.com/ljramones/vectrix/releases/tag/v4.0.0), not Maven Central: install its
 vectrix-4.0.0-maven.zip first.
 The dynamis-gpu-primitives artifact holds throughput kernels (GemmF16).
+The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
+For this module install com.cognitivedynamics:fastnoiselitenouveau:1.3.0 from
+https://github.com/ljramones/fastnoiselitenouveau/releases/tag/v1.3.0.
+For a source build, use JDK 25 and run mvn -pl noisegen-lib -am install at tag v1.3.0.
 Existing graphics contracts remain available. No benchmark artifact is published.
 
 Alternatively configure this directory's repository/ folder as a Maven file
@@ -80,7 +84,7 @@ set -eu
 bundle=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$bundle"
 version=VERSION
-for artifact in dynamisgpu-parent dynamis-gpu-api dynamis-gpu-test dynamis-gpu-vulkan dynamis-gpu-metal dynamis-gpu-shaders dynamis-gpu-vectrix dynamis-gpu-primitives; do
+for artifact in ARTIFACTS; do
   base="$bundle/repository/org/dynamisengine/$artifact/$version/$artifact-$version"
   if [ "$artifact" = dynamisgpu-parent ]; then
     mvn org.apache.maven.plugins:maven-install-plugin:3.2.0:install-file \\
@@ -91,7 +95,7 @@ for artifact in dynamisgpu-parent dynamis-gpu-api dynamis-gpu-test dynamis-gpu-v
       "-Dsources=$base-sources.jar" "-Djavadoc=$base-javadoc.jar" "$@"
   fi
 done
-'''.replace("VERSION", version)
+'''.replace("VERSION", version).replace("ARTIFACTS", " ".join(artifacts))
 archive = out / f"dynamisgpu-{version}-maven.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     prefix = f"dynamisgpu-{version}/"

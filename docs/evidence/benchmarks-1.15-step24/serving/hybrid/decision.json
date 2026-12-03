@@ -1,0 +1,34 @@
+{
+  "threshold": "On either four-user trace in both independent JVMs: >=5% mean group time saved and >=100 ms earliest-user median first-delivery penalty.",
+  "traces": {
+    "burst4": [
+      {
+        "jvm": "primary",
+        "group_fraction_saved": 0.06812863533937552,
+        "earliest_cost_ms": 1502.6169579999998,
+        "qualifies": true
+      },
+      {
+        "jvm": "confirm",
+        "group_fraction_saved": 0.07641457528678997,
+        "earliest_cost_ms": 1479.2795005,
+        "qualifies": true
+      }
+    ],
+    "stagger4": [
+      {
+        "jvm": "primary",
+        "group_fraction_saved": 0.10779428805893765,
+        "earliest_cost_ms": 1469.7416039999998,
+        "qualifies": true
+      },
+      {
+        "jvm": "confirm",
+        "group_fraction_saved": 0.051002271850328795,
+        "earliest_cost_ms": 1603.0972080000001,
+        "qualifies": true
+      }
+    ]
+  },
+  "execute": true
+}

@@ -1,0 +1,15 @@
+{
+  "arm": "wide",
+  "depth": 32768,
+  "expected_label": "attention.decode.wide512",
+  "split": 512,
+  "oracle": "/private/tmp/step19-model/results/legacy32/set-1/attempt-1/wide",
+  "classpath_sha256": {
+    "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar": "573539a465071236da5ac1571baacdeca7b54af2ca2e950714b81cc93bebb192",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar": "193397b3c067489e8e06867204ffa3d36885f42f537a4443dd27255a91f7292a",
+    "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar": "9b4bc32619fb9f7db5226c5cb962ff74bb5be254c14e253077cdbf5aeeb66e83",
+    "/private/tmp/step19-kernels/jars/dynamis-gpu-primitives-step19-wide.jar": "caebabf768c6e668ad5fe33f4c3b681e0c6255402b827fa9ff13be26202a26f4",
+    "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4"
+  }
+}

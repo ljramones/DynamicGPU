@@ -1,0 +1,25 @@
+{
+  "inputs": {
+    "scope": "independent32",
+    "fork": 2,
+    "seal": "af2dd24f8a22e6ffcc24dd5c384e8d5f0bd28581a903f9775f1a3ef182107cc5",
+    "schedule": "8b39f8a5fdf932d3af6926e758aa919f4006ae5124de4dabfedc639a94ebb113",
+    "package": "33cb017fe1b7a3f838581f27b2c167d5bdfec18dd8b2d0c250f1336ce4f3f920",
+    "package_inputs": "bc7eb1c911dadb85c69fb0a469c08317beb5e83b0a9167270504d68a63cf916e"
+  },
+  "completed": "2026-11-30T05:00:56.676078+00:00",
+  "ledgers": {
+    "hashes.csv": "4fb1aa529ced8e027dc9b929b4f76d52c2926cdd9c248ace72a66a5ed8a2cc3c",
+    "conditions.csv": "9957edbd213b31b0b57f04bab485639b2cdd3b05b0c891ce82b63e18163fc2c0",
+    "timing.csv": "e3e6b5763e25298236dce23126274311f6c49e8d79c285f748462bfae6347399",
+    "tokens.csv": "1187a379c96ec1d3a7ffe28e6cdc5621788fa9122722e607768b8e2c8080d98c",
+    "map-check.json": "e1b5aba7998480fe5b7bb781f59e8354a32f9bdfc9424b01e5162b2236b7241a",
+    "jvm/maps.csv": "2daf6a8dea9c1f4f7f0cf717f097bec79c42ee455048d8e4355d90739d443e93",
+    "jvm/capture-append.csv": "6fb406f23e527dc1e28f7e3a450caba35e4b465f6f6a2eb84f8905c6e142f262",
+    "jvm/prefix-pages.txt": "a9d7d1b03bdb85e3d9e87431875c8e5b624e6cba5f388c72226d1ecd50cbd21e",
+    "jvm/origins.csv": "d60ca3c6aa8e8039fd3e2fb18c8e255691bcd86bbe71255094b929c2fd412276",
+    "jvm/command.json": "a0a11b835c3f2f38c8cfd2338f8af9023373251429ae1fd5c18c1e359e0d0195",
+    "jvm/key.csv": "b7e4edf3e229a610bb95d772226cd4d1bdf6bcd2d786ab8773d453cd806273ff"
+  },
+  "exit": 0
+}

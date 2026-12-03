@@ -1,0 +1,33 @@
+{
+  "source_commit": "6dc4dfe4c35ccd6c14811c86eb38ecbdbe769de5",
+  "java": "openjdk version \"25.0.4\" 2026-07-21 LTS\nOpenJDK Runtime Environment Temurin-25.0.4+7 (build 25.0.4+7-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.4+7 (build 25.0.4+7-LTS, mixed mode, sharing)",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.0.1\nBuildVersion:\t\t26A434",
+  "python_torch": "2.11.0",
+  "transformers": "5.19.0",
+  "model_revision": "be28d5dc2f8754bca698e0685fb560b4b07bd53d",
+  "mps_fallback": false,
+  "native_sha256": "e1ef8b77f72f0f230e322bd57144b69c7877e7bdccc38fcfb873a00163e644d5",
+  "classes": {
+    "org/dynamisengine/nn/formats/Gguf$Cursor.class": "467e6f475955b6eb02836d39d2939015950c0caa8067c07709268ed1cb47ff90",
+    "org/dynamisengine/nn/formats/Gguf.class": "3af0b570cb01d91497a12163406821a7098f88603a2ae955a845b98016e40c41",
+    "org/dynamisengine/nn/formats/JsonDocuments$1.class": "ee422f027869c779e84e76f5acaba5730bfc7bc5c78cc7bd18e555ecea843124",
+    "org/dynamisengine/nn/formats/JsonDocuments.class": "6edfcf2b0cb30e5e4521ada32e1b3d662c3d1226144afae63659708da252297d",
+    "org/dynamisengine/nn/formats/MappedTensorFile.class": "8d013f351830c9ff885886e72f19e74b485f3e982d89830d9ac04a71f9bad978",
+    "org/dynamisengine/nn/formats/Safetensors$ShardedFile.class": "d7179c7900613447bb1cafe88a9995036e195aea7d03a2f891f3985927e3bcbf",
+    "org/dynamisengine/nn/formats/Safetensors.class": "a2396921a5a4b758dc09a6e4dd17de8d19fe26f9a1402725c83823be6aaa6a4d",
+    "org/dynamisengine/nn/formats/TensorDescriptor.class": "b50811116183d6bfa411bebdac056d189cea0af616eb30d787f442a4aa0a55b8",
+    "org/dynamisengine/nn/formats/TensorFile.class": "59aa6d623a24df72f840b01db17251e58f8720680a73bbb7ee1e28d0da6e4d6e",
+    "org/dynamisengine/nn/formats/TensorType.class": "61373aaf2b8310ce2c23eaa8590c63b11dfc4e5f4a906bf632a287cd166ca0a7",
+    "org/dynamisengine/nn/research/loom/LoomReference$Arena.class": "15ab4103db7be666b0a2134941ba118fa29cbcf9cfb716f95cb91bef317abc28",
+    "org/dynamisengine/nn/research/loom/LoomReference$Block.class": "2f7a11e66ca20566f265330034317fd46516a24af62c22f583932892df90428b",
+    "org/dynamisengine/nn/research/loom/LoomReference$Graph.class": "226544cd454a1bff1c394ba0b3b3f1d21c6618eadcc5717adbe411cf9e247c5c",
+    "org/dynamisengine/nn/research/loom/LoomReference$LayerState.class": "36186b698259b41039e271d5935ec9c28a0fc126ad7a8eb11b9aada616203c6e",
+    "org/dynamisengine/nn/research/loom/LoomReference$Session.class": "d388f55308aecb25ac0a2947fe9225b8b81e8be67bd1eee198747cbfd192d721",
+    "org/dynamisengine/nn/research/loom/LoomReference$StageObserver.class": "92439629bbc8f1ca4afbf37e9d5fea8ab26fdd5ec3c274c5e6bc8909d9b37933",
+    "org/dynamisengine/nn/research/loom/LoomReference$Trace.class": "f6a879dde1b1752de5349ec5639970982e8e0ddc4cbd83de7a735098fde55d65",
+    "org/dynamisengine/nn/research/loom/LoomReference.class": "c5891620cb61233ba03acbaa7057a1b10703d9d29d88f10dd43a8b3c70eb60cd",
+    "org/dynamisengine/nn/research/loom/Ops.class": "52547fd5b2371280ca40356a58a367077c7f8f393adfb25e57d07b29e66889b4",
+    "org/dynamisengine/nn/research/loom/Profile.class": "7cc18bcfc50b860c5b4cde3eedbf7dce042b6df4ea8ff8d811dadbf04b8d69db",
+    "org/dynamisengine/nn/research/loom/Verify.class": "681f30be545c9cacbe7ff656f7f73f0965dd2211ffdaa0fdfdfbc5660220b2d2"
+  }
+}

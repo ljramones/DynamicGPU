@@ -1,0 +1,14 @@
+{
+  "task": "audit",
+  "args": [
+    "edge4",
+    "bench",
+    "0-1-0",
+    "base"
+  ],
+  "ready": [
+    "/private/tmp/step21/dispatch/run.py",
+    "/private/tmp/step21-kernels/packages/bench/ready.json",
+    "/private/tmp/step21/dispatch/build.json"
+  ]
+}

@@ -1,0 +1,13 @@
+run,backend,window,label,sum_label_ms_p50
+metal-token,METAL,after-10min,attention.combine,0.349272
+metal-token,METAL,after-10min,attention.decode,2.35346
+metal-token,METAL,after-10min,kv.write,0.13654
+metal-token,METAL,after-10min,norm.rms,1.027519
+metal-token,METAL,after-10min,qgemm.skinny,12.804423
+metal-token,METAL,after-10min,rope,0.248211
+metal-token,METAL,before,attention.combine,0.336188
+metal-token,METAL,before,attention.decode,2.175375
+metal-token,METAL,before,kv.write,0.132041
+metal-token,METAL,before,norm.rms,1.002896
+metal-token,METAL,before,qgemm.skinny,11.68747
+metal-token,METAL,before,rope,0.235143

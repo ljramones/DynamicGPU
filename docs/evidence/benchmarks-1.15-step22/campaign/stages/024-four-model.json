@@ -1,0 +1,13 @@
+{
+  "ticket": "024-four-model.json",
+  "start_utc": "2026-11-30T14:51:55.866719+00:00",
+  "script": "/private/tmp/step22-shared/run.py",
+  "args": [
+    "four-model"
+  ],
+  "ticket_sha256": "023972bc0ae4e74628f610f665a30a532dbcf3f6d09a08991a75850026c1a202",
+  "script_sha256": "b6eee54776e9deb839d5a4dc8debaae553ada2e24c14d12b5c0b08344c67efce",
+  "exit": 0,
+  "log_sha256": "38325a6c0c861a025a68ad97ccb3c577c2d92c4908f2699c34d76e931b2d415e",
+  "end_utc": "2026-11-30T14:54:27.826138+00:00"
+}

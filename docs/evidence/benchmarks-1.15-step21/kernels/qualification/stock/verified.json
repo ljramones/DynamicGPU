@@ -1,0 +1,63 @@
+{
+  "source": "e07420a8fe44177602cf5a7faede20a10187a8f2",
+  "jar_sha256": "7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5",
+  "profiles": {
+    "portable": {
+      "inherited_step20": true,
+      "reported": {
+        "tests": 604,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 300
+      },
+      "log_sha256": "b9dbf9bae7cbcf81b406a8ebcfaa6e9e894fecab3b1f9f5de4da1c891913cc48",
+      "receipt_sha256": "2277db77657f6d3e6fa4d75e6821b1dab668a9202c1a586c5c8de0d2c59295a2"
+    },
+    "metal": {
+      "inherited_step20": true,
+      "reported": {
+        "tests": 604,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 172
+      },
+      "log_sha256": "60e689e8f9e226003ea4445111deba04767b2fd24e7e15c3e6df8b56c70477ab",
+      "receipt_sha256": "fcf5dea4b667046e8d7574951f6ddb5ad71e21c13502cbeadcd6d8356d217da8"
+    },
+    "moltenvk": {
+      "inherited_step20": true,
+      "reported": {
+        "tests": 604,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 174
+      },
+      "log_sha256": "41b67077b92954eb268791dfdfbf97c3ef1a00060b9b1b65d95325ea8d2e4202",
+      "receipt_sha256": "b41764601951469043640bf44004697eff19ffbe161281eb43bae89991a50bc9"
+    },
+    "lavapipe": {
+      "inherited_step20": true,
+      "reported": {
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 19
+      },
+      "log_sha256": "b18d392f03629fe182ee88d74891dd1e952e4486efc4de239b7482eb4a09bcbf",
+      "receipt_sha256": "00ee1babdf327aa8aafa15de6bc1f0e5553b74e79741a2a5e7d2831059aca15c"
+    },
+    "cross": {
+      "inherited_step20": true,
+      "reported": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "log_sha256": "97f60b5969a2a3b09d76c3fb2c4c7bf8f137604ce1e6fb1c21f212e626a2fd59",
+      "receipt_sha256": "db81e5df59918fb8d9bc0ab0c2be9b0d7681f3c4ec00f3f0cb0ec10cc7d98279"
+    }
+  },
+  "verified_against_step20_source": true,
+  "profiles_run_in_step": 20
+}

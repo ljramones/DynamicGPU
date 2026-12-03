@@ -1,0 +1,53 @@
+{
+ "repo": "$HOME/Dynamis/Layer2-Geometry-Animation/DynamisGPU-step6-wt",
+ "launcher_repo": "$HOME/Dynamis/Layer2-Geometry-Animation/DynamisGPU-step6-wt",
+ "stages": [
+  {
+   "id": "idle-pre-seg4",
+   "kind": "idle",
+   "seconds": 180
+  },
+  {
+   "id": "metal-qskinny-ext",
+   "kind": "maven",
+   "backend": "metal",
+   "test": "MetalPerfProbeTest",
+   "verify": "generic",
+   "timeout_min": 90,
+   "expect": {
+    "qs-arm|qskinny-ext:": 60
+   },
+   "props": {
+    "perf.probe": "true",
+    "perf.only": "qskinny",
+    "perf.qsSeed": "1616",
+    "perf.qsSection": "qskinny-ext",
+    "perf.qsCases": "Q4K/256:qo,Q4K/256:upgate,Q4K/256:down,Q4M/32:kv,Q4M/128:kv,Q5K/256:kv",
+    "perf.qsM": "16,17,24,32,33",
+    "perf.qsWeights": "rotate",
+    "perf.rounds": "12"
+   }
+  },
+  {
+   "id": "vulkan-qskinny-ext",
+   "kind": "maven",
+   "backend": "vulkan",
+   "test": "VulkanPerfProbeTest",
+   "verify": "generic",
+   "timeout_min": 90,
+   "expect": {
+    "qs-arm|qskinny-ext:": 60
+   },
+   "props": {
+    "perf.probe": "true",
+    "perf.only": "qskinny",
+    "perf.qsSeed": "1616",
+    "perf.qsSection": "qskinny-ext",
+    "perf.qsCases": "Q4K/256:qo,Q4K/256:upgate,Q4K/256:down,Q4M/32:kv,Q4M/128:kv,Q5K/256:kv",
+    "perf.qsM": "16,17,24,32,33",
+    "perf.qsWeights": "rotate",
+    "perf.rounds": "12"
+   }
+  }
+ ]
+}

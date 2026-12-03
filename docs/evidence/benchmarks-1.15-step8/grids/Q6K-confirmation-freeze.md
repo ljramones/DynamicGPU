@@ -1,0 +1,7 @@
+# Narrowed Q6K candidate and confirmation gate
+
+The original candidate at bc35b03 received its original validation on 84 cases per backend. All 16 changed choices with batches 1 or 2 won on each backend. All other changed choices had batch 4 and N=1025. Two were inconclusive and M16/K4096/FP16 lost on both backends, by median paired AUTO/Step 7 TILED of 1.147 on Metal and 1.159 on MoltenVK. That version failed the declared gate.
+
+At 15:42:23 UTC on 2026-11-27, after original validation and before new confirmation, production QuantizedGemm.java was frozen with SHA-256 e1639deb4b176976f1c39dccfac4eb5f48275e75cba02c1842e1dc029c5b5c81. The sole change to the algorithm from the original candidate is removal of the batch-4 width extension. Batches 3 and greater use the Step 7 public policy across all widths. Batches 1 and 2 retain the originally frozen 3200 and 1600 limits.
+
+The confirmation inventory is 24 shape/precision tuples absent from the Step 7 grid, Step 8 calibration and original validation, plus the explicitly labeled s8-q6-repeat control at the failed tuple. Q6K-confirmation.sha256 covers the separate CSV bytes. The same 12-round timing, CPU-reference and output-parity checks apply. Use the original win/loss thresholds for changed choices relative to the Step 7 arm, report new losses or >1.15 misses, and check that the restored batch-4 tuple selects TILED and matches forced TILED. No further fitting on these results.

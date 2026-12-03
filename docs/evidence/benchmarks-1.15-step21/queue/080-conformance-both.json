@@ -1,0 +1,11 @@
+{
+  "task": "qualify",
+  "args": [
+    "--package",
+    "/private/tmp/step21-kernels/packages/both"
+  ],
+  "ready": [
+    "/private/tmp/step21-kernels/qualify.py",
+    "/private/tmp/step21-kernels/packages/both/ready.json"
+  ]
+}

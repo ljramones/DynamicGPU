@@ -1,0 +1,11 @@
+{
+  "ticket": "015-shared-prefix.json",
+  "start_utc": "2026-11-30T14:49:15.564503+00:00",
+  "script": "/private/tmp/step22-shared/run.py",
+  "args": [],
+  "ticket_sha256": "40acf435aad136332f633c3fadc4b7bb26a5bcee1c531c4474f4a0a2eb43c952",
+  "script_sha256": "9c3aaa8f28b3bca57fee1fef2b93c42dd0eabf9b8cca924f888c78270404a7a8",
+  "exit": 0,
+  "log_sha256": "97530facdf810b497126a9a8d773394ce9c0a6e53f494b9bc4ee828ecf57abed",
+  "end_utc": "2026-11-30T14:49:45.317209+00:00"
+}

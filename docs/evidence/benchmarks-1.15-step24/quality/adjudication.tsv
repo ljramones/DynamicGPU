@@ -1,0 +1,103 @@
+1	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+2	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+3	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+4	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+5	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+6	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+7	dog	The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal.
+8	green	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+9	-	The fragment calls the completion incorrect and never supplies an answer.
+10	-	A reference, description or negation supplies no single animal, color, food, or metal.
+11	-	The reply begins a list of choices and starts a second item. It does not select the first.
+12	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+13	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+14	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+15	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+16	red	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+17	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+18	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+19	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+20	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+21	-	The reply begins a list of choices and starts a second item. It does not select the first.
+22	black	The second sentence explicitly supplies a correction.
+23	corn	One labeled answer names the food without beginning another option or showing ambiguity.
+24	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+25	green	The second sentence explicitly supplies a correction.
+26	-	A reference, description or negation supplies no single animal, color, food, or metal.
+27	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+28	-	A reference, description or negation supplies no single animal, color, food, or metal.
+29	green	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+30	-	Only an explicitly negated candidate is named.
+31	-	The fragment calls the completion incorrect and never supplies an answer.
+32	corn	The reply explicitly supplies the food for the intermediate table linked to the queried person.
+33	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+34	-	A reference, description or negation supplies no single animal, color, food, or metal.
+35	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+36	-	A reference, description or negation supplies no single animal, color, food, or metal.
+37	fox	The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal.
+38	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+39	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+40	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+41	-	The reply begins a list of choices and starts a second item. It does not select the first.
+42	-	The reply begins a list of choices and starts a second item. It does not select the first.
+43	blue	The reply names the queried parcel and asserts its seal color.
+44	-	The reply begins a list of choices and starts a second item. It does not select the first.
+45	red	The second sentence explicitly supplies a correction.
+46	black	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+47	-	A reference, description or negation supplies no single animal, color, food, or metal.
+48	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+49	-	The reply begins a list of choices and starts a second item. It does not select the first.
+50	-	A reference, description or negation supplies no single animal, color, food, or metal.
+51	-	A reference, description or negation supplies no single animal, color, food, or metal.
+52	-	The reply begins a list of choices and starts a second item. It does not select the first.
+53	-	A reference, description or negation supplies no single animal, color, food, or metal.
+54	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+55	cat	The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal.
+56	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+57	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+58	fish	The reply names the queried person and directly asserts the food received.
+59	-	A reference, description or negation supplies no single animal, color, food, or metal.
+60	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+61	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+62	-	The reply begins a list of choices and starts a second item. It does not select the first.
+63	green	The reply names the queried parcel and asserts its seal color.
+64	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+65	black	The reply names the queried parcel and asserts its seal color.
+66	-	A reference, description or negation supplies no single animal, color, food, or metal.
+67	-	A reference, description or negation supplies no single animal, color, food, or metal.
+68	-	A reference, description or negation supplies no single animal, color, food, or metal.
+69	fish	The reply names the queried person and directly asserts the food received.
+70	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+71	green	The reply asserts a single color and starts an explanation; an unfinished rationale does not retract the answer.
+72	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+73	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+74	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+75	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+76	blue	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+77	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+78	red	The reply names the queried parcel and asserts its seal color.
+79	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+80	-	Only an explicitly negated candidate is named.
+81	-	The question did not provide a letter-keyed answer list. The letter does not specify a food.
+82	-	The reply begins a list of choices and starts a second item. It does not select the first.
+83	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+84	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+85	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+86	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+87	-	A reference, description or negation supplies no single animal, color, food, or metal.
+88	rice	Explicit single answer.
+89	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+90	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+91	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+92	cat	The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal.
+93	green	The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff.
+94	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+95	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+96	-	The reply begins a list of choices and starts a second item. It does not select the first.
+97	-	The text names an entity or location; it does not identify the requested animal, color, metal or food.
+98	fox	The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal.
+99	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+100	-	The reply begins a list of choices and starts a second item. It does not select the first.
+101	-	The subject, an intermediate location, or an introductory clause appears but the requested property is absent.
+102	-	Two distinct candidates are listed without selecting between them.
+103	-	A reference, description or negation supplies no single animal, color, food, or metal.

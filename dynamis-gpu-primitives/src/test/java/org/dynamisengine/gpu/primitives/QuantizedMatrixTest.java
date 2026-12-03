@@ -2,6 +2,8 @@ package org.dynamisengine.gpu.primitives;
 
 import org.dynamisengine.vectrix.nn.BlockQuant;
 
+import org.dynamisengine.gpu.api.compute.Backend;
+import org.dynamisengine.gpu.primitives.GemmF16.Input;
 import org.dynamisengine.gpu.primitives.QuantizedMatrix.Format;
 import org.junit.jupiter.api.Test;
 import java.util.SplittableRandom;
@@ -13,6 +15,60 @@ class QuantizedMatrixTest {
         float[] f = new float[count];
         for (int i = 0; i < count; i++) f[i] = (float) ((r.nextDouble() * 2 - 1) * range);
         return f;
+    }
+
+    @Test void packedDownResourcesMatchTheEncoderAndWeightLayout() {
+        var library = GemmF16.KERNELS;
+        assertEquals(java.util.List.of("activations", "packedVectors", "residual", "output"), library.buffers("gemm_q4k_down"));
+        assertEquals(java.util.List.of("activations", "packedVectors", "weights", "residual", "output"), library.buffers("gemm_q6k_down"));
+        for (var format : java.util.List.of(Format.Q4K, Format.Q6K)) {
+            String name = format == Format.Q4K ? "gemm_q4k_down" : "gemm_q6k_down";
+            assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(64, 1, 1), library.localSize(name));
+            assertEquals(0, library.parameterBytes(name));
+            assertEquals(0L, library.groupSharedBytes(name));
+            var w = new QuantizedMatrix(format, 256, 4096, 14336);
+            assertEquals((long) w.rows() * w.cols() / 2, w.highOffset());
+            assertEquals(w.highOffset() + (format == Format.Q6K ? (long) w.rows() * w.cols() / 4 : 0), w.parameterOffset());
+        }
+    }
+
+    @Test void packedKvResourcesMatchTheEncoder() {
+        var library = GemmF16.KERNELS;
+        assertEquals(java.util.List.of("activations", "weights", "output"), library.buffers("gemm_q4k_kv"));
+        assertEquals(java.util.List.of("activations", "packedVectors", "weights", "output"), library.buffers("gemm_q6k_kv"));
+        for (String name : java.util.List.of("gemm_q4k_kv", "gemm_q6k_kv")) {
+            assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(64, 1, 1), library.localSize(name));
+            assertEquals(0, library.parameterBytes(name));
+            assertEquals(0L, library.groupSharedBytes(name));
+        }
+    }
+
+    @Test void fusedQ4kUpGateLayoutMatchesTheEncoder() {
+        var weights = QuantizedGemm.FUSED_FFN_WEIGHTS;
+        assertEquals(QuantizedMatrix.Format.Q4K, weights.format());
+        assertEquals(14336, weights.rows());
+        assertEquals(4096, weights.cols());
+        assertEquals(256, weights.block());
+        assertEquals(16L * weights.rows() * weights.cols() / 32, weights.parameterOffset());
+        assertEquals(0, weights.rows() % 8);
+
+        String kernel = QuantizedGemm.FUSED_FFN_KERNEL;
+        assertEquals(java.util.List.of("activations", "upWeights", "gateWeights", "result"), GemmF16.KERNELS.buffers(kernel));
+        assertEquals(new org.dynamisengine.gpu.api.compute.Dimensions(256, 1, 1), GemmF16.KERNELS.localSize(kernel));
+        assertEquals(0, GemmF16.KERNELS.parameterBytes(kernel));
+        assertEquals(256 * 8L, GemmF16.KERNELS.groupSharedBytes(kernel));
+    }
+
+    @Test void m4MaxQ6kBatchFourDependsOnInputAndBackend() {
+        var near = GemmF16.Shape.ofTransposedB(16, 1025, 4096, 1, 0).withBatch(4, 65536, 0, 16400);
+        assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.METAL, near));
+        assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, Backend.VULKAN, near));
+        assertEquals(13, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, Backend.METAL, near));
+        var larger = GemmF16.Shape.ofTransposedB(16, 1151, 8192, 1, 0).withBatch(4, 131072, 0, 18416);
+        for (var backend : Backend.values()) {
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.BF16, Precision.FP32, backend, larger));
+            assertEquals(16, QuantizedGemm.m4MaxQ6kRows(Input.FP16, Precision.FP16, backend, larger));
+        }
     }
 
     @Test void layout() {

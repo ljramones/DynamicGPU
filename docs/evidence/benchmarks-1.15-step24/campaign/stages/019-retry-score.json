@@ -1,0 +1,13 @@
+{
+  "ticket": "019-retry-score.json",
+  "start_utc": "2026-11-30T18:27:43.293065+00:00",
+  "script": "/private/tmp/step24-loomport/run.py",
+  "args": [
+    "score"
+  ],
+  "ticket_sha256": "8b9a91cc679d8e956b4b8dac6cd820809f00349b5d44a3d9229cea4062396c1e",
+  "script_sha256": "1df8ed86c896aab6c9845989bd9802d931557e5cb453614ecd07e99b31f946c8",
+  "exit": 2,
+  "log_sha256": "50ce60ca6e069bc8b5ff8a791931ef3527ebfb10176895289317839def22d8c4",
+  "end_utc": "2026-11-30T18:27:50.447787+00:00"
+}

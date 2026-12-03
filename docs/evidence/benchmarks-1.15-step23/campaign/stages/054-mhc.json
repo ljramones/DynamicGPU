@@ -1,0 +1,13 @@
+{
+  "ticket": "054-mhc.json",
+  "start_utc": "2026-11-30T17:01:57.473271+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "mhc"
+  ],
+  "ticket_sha256": "34459de7d1fce0207ef591314d51a2b38070b5692a127af5de04ddd1ea6bc95b",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "ddc692fff60920ea1c9e6d539ad7e347cf121935692005b9a43c41652680e944",
+  "end_utc": "2026-11-30T17:02:24.171641+00:00"
+}

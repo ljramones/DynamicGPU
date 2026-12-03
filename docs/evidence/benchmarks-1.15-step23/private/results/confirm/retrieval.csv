@@ -1,0 +1,13 @@
+user,mode,expected,rank
+0,solo,olive,1
+0,stock,olive,1
+0,candidate,olive,1
+1,solo,marble,1
+1,stock,marble,1
+1,candidate,marble,1
+2,solo,amber,1
+2,stock,amber,1
+2,candidate,amber,1
+3,solo,silk,20
+3,stock,silk,20
+3,candidate,silk,20

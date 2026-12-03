@@ -1,0 +1,13 @@
+user,mode,record,position,question_tokens,expected,expected_id,rank,top1_id,gap_to_top1_logit
+0,solo,Orchid-417,512,30,copper,24166,1,24166,0.0
+0,stock,Orchid-417,512,30,copper,24166,1,24166,0.0
+0,candidate,Orchid-417,512,30,copper,24166,1,24166,0.0
+1,solo,Falcon-238,8192,28,velvet,72426,1,72426,0.0
+1,stock,Falcon-238,8192,28,velvet,72426,1,72426,0.0
+1,candidate,Falcon-238,8192,28,velvet,72426,1,72426,0.0
+2,solo,Willow-692,17920,28,maple,55480,1,55480,0.0
+2,stock,Willow-692,17920,28,maple,55480,1,55480,0.0
+2,candidate,Willow-692,17920,28,maple,55480,1,55480,0.0
+3,solo,Harbor-853,28672,28,silver,15310,1,15310,0.0
+3,stock,Harbor-853,28672,28,silver,15310,1,15310,0.0
+3,candidate,Harbor-853,28672,28,silver,15310,1,15310,0.0

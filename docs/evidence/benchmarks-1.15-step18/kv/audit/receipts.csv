@@ -1,0 +1,9 @@
+arm,route,qgemm.skinny,qgemm.skinny.q4k.down,qgemm.skinny.q6k.down,qgemm.skinny.q4k.kv,qgemm.skinny.q6k.kv,qgemm.skinny.q4k.fused-up-gate
+resident,generic,129,16,16,0,0,32
+resident,fixed,65,16,16,48,16,32
+resident,fixed,65,16,16,48,16,32
+resident,generic,129,16,16,0,0,32
+down,down,129,16,16,0,0,32
+down,down,129,16,16,0,0,32
+kv,kv,65,16,16,48,16,32
+kv,kv,65,16,16,48,16,32

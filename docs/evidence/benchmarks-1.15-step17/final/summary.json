@@ -1,0 +1,49 @@
+{
+  "ms_token": {
+    "native": 16.69684574316406,
+    "stock": 22.349282021484374,
+    "down": 21.108505533203125,
+    "kv": 21.094446084960936
+  },
+  "tokens_per_second": {
+    "native": 59.8915516967877,
+    "stock": 44.74416668234351,
+    "down": 47.3742680848261,
+    "kv": 47.40584303433971
+  },
+  "comparisons": {
+    "down_vs_stock": {
+      "saved": 1.2407764882812495,
+      "wins": 8,
+      "first_process": 1.5992093105468745,
+      "second_process": 0.8823436660156245,
+      "stock_first": 0.5704126777343737,
+      "candidate_first": 1.9111402988281254,
+      "early_saved_ms": 1.317967265873016,
+      "late_saved_ms": 1.1627224648437502,
+      "pass_gate": true
+    },
+    "kv_vs_down": {
+      "saved": 0.014059448242187855,
+      "wins": 6,
+      "first_process": -0.3547380351562497,
+      "second_process": 0.3828569316406254,
+      "stock_first": 0.12767626953125166,
+      "candidate_first": -0.09955737304687595,
+      "early_saved_ms": -0.18657319841269837,
+      "late_saved_ms": 0.21112288671875046,
+      "pass_gate": false
+    },
+    "kv_vs_stock": {
+      "saved": 1.2548359365234374,
+      "wins": 7,
+      "first_process": 1.2444712753906249,
+      "second_process": 1.26520059765625,
+      "stock_first": 0.6980889472656253,
+      "candidate_first": 1.8115829257812495,
+      "early_saved_ms": 1.1313940674603176,
+      "late_saved_ms": 1.3738453515625006,
+      "pass_gate": true
+    }
+  }
+}

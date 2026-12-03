@@ -1,0 +1,13 @@
+{
+  "ticket": "010-capture-original.json",
+  "start_utc": "2026-11-30T14:47:17.826913+00:00",
+  "script": "/private/tmp/step22-capture/capture.py",
+  "args": [
+    "legacy32"
+  ],
+  "ticket_sha256": "ce4ab99cdbc530410719b6890b5996b020fd86bea125032fda0dc6a093938145",
+  "script_sha256": "276e159da4f421b2c3cacac2d6318cc9b9a36ae21c9cf0833c54b3138c9d984f",
+  "exit": 0,
+  "log_sha256": "df33b5b013a0ac8b69a0229c91b8582cc0c8677c1f612f1ab52de6c6b6ac9eff",
+  "end_utc": "2026-11-30T14:49:15.563612+00:00"
+}

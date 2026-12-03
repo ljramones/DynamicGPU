@@ -1,0 +1,4 @@
+fixture,compared_vectors,bitwise_matches,route_gate,pairs,wins,mean_ms_saved,gate
+legacy32,258,258,True,4,4,0.8341228046875,True
+independent32,258,258,True,4,4,1.01643896484375,True
+control4,258,258,True,0,0,,True

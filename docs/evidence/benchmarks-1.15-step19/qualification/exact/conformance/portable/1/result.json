@@ -1,0 +1,28 @@
+{
+  "profile": "portable",
+  "revision": "1902efa40b4d423262c5432bb1db90562abbaf5b",
+  "start": "2026-11-30T00:40:48.078960+00:00",
+  "end": "2026-11-30T00:42:31.163893+00:00",
+  "command": [
+    "mvn",
+    "-o",
+    "-B",
+    "-Dmaven.repo.local=/private/tmp/step19-kernels/qualification/exact/m2",
+    "clean",
+    "verify"
+  ],
+  "exit_code": 0,
+  "reported": {
+    "tests": 602,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 300
+  },
+  "specific": {
+    "partiallyUsedErrorBatchCompletesAndAbandonedBatchReleasesStorage": true,
+    "shortErrorReadbackFailsAndReleasesPendingJobs": true,
+    "interleavedErrorSnapshotsRetainRegistrationOrder": true
+  },
+  "passed": true,
+  "log_sha256": "0a3eda773c41416abd3fcd57754006a19667b0ab87041dee2fa1fc773180d9a2"
+}

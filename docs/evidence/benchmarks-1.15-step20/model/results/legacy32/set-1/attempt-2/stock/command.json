@@ -1,0 +1,13 @@
+[
+  "java",
+  "--enable-native-access=ALL-UNNAMED",
+  "-Xmx6g",
+  "-cp",
+  "/private/tmp/step20-model/classes:/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar:/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar:/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar:/private/tmp/step19-kernels/rc/dynamis-gpu-primitives-step19-exact-rc.jar:/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar:/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar",
+  "Resident20",
+  "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "/private/tmp/step20-model/fixtures/legacy32.csv",
+  "/private/tmp/step20-model/results/legacy32/set-1/attempt-2/stock",
+  "32768",
+  "512"
+]

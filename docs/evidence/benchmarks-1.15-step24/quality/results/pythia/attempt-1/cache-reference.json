@@ -1,0 +1,86 @@
+[
+  {
+    "id": "locker/bindings_first/cloze/two_hop-00-a",
+    "after_n": 1,
+    "max_abs": 0.1875,
+    "rms": 0.03274824470281601,
+    "top_same": true
+  },
+  {
+    "id": "locker/bindings_first/question/two_hop-00-a",
+    "after_n": 1,
+    "max_abs": 0.25,
+    "rms": 0.048768967390060425,
+    "top_same": true
+  },
+  {
+    "id": "locker/bindings_first/cloze/two_hop-00-b",
+    "after_n": 1,
+    "max_abs": 0.234375,
+    "rms": 0.044884733855724335,
+    "top_same": true
+  },
+  {
+    "id": "locker/bindings_first/question/two_hop-00-b",
+    "after_n": 1,
+    "max_abs": 0.345703125,
+    "rms": 0.08178464323282242,
+    "top_same": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-00-a",
+    "after_n": 1,
+    "max_abs": 0.234375,
+    "rms": 0.05100984126329422,
+    "top_same": true
+  },
+  {
+    "id": "museum/bindings_first/question/museum-two_hop-00-a",
+    "after_n": 1,
+    "max_abs": 0.34375,
+    "rms": 0.06481868028640747,
+    "top_same": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-00-b",
+    "after_n": 1,
+    "max_abs": 0.9375,
+    "rms": 0.15456758439540863,
+    "top_same": true
+  },
+  {
+    "id": "museum/bindings_first/question/museum-two_hop-00-b",
+    "after_n": 1,
+    "max_abs": 0.212890625,
+    "rms": 0.03763566538691521,
+    "top_same": true
+  },
+  {
+    "id": "prose-workshop-00-a",
+    "after_n": 1,
+    "max_abs": 0.171875,
+    "rms": 0.03900732100009918,
+    "top_same": true
+  },
+  {
+    "id": "prose-workshop-00-b",
+    "after_n": 1,
+    "max_abs": 0.25,
+    "rms": 0.056128039956092834,
+    "top_same": true
+  },
+  {
+    "id": "prose-kitchen-00-a",
+    "after_n": 1,
+    "max_abs": 0.265625,
+    "rms": 0.04470037668943405,
+    "top_same": true
+  },
+  {
+    "id": "prose-kitchen-00-b",
+    "after_n": 1,
+    "max_abs": 0.328125,
+    "rms": 0.07260431349277496,
+    "top_same": true
+  }
+]

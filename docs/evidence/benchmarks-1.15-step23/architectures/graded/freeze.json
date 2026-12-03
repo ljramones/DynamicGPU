@@ -1,0 +1,12 @@
+{
+  "sha256": "8d10b1065826de8c75dfd42809dbf39cd1ba7aed2784be92bb04f0d3f5eb5707",
+  "cases": 64,
+  "pairs": 32,
+  "rule_reader": 64,
+  "labels": {
+    "direct": "immediate color repetition",
+    "two_hop": "literal two-object binding (one hop)"
+  },
+  "trigger": "All three original LoopFormer budgets predicted red on every original item",
+  "interpretation": "Diagnostic measuring easier completion and one-binding behavior; never counts as original or held-out two-hop accuracy."
+}

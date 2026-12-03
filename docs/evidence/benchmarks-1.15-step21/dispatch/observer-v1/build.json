@@ -1,0 +1,30 @@
+{
+  "source": "/private/tmp/step21-handoff/dynamis-gpu-metal/src/main/native/dynamis_metal.m",
+  "source_sha": "c8d30f97f8b740a0e30fe588aa0320f75ad7eda3a5aac7db0debb0873e09abf1",
+  "compiler": [
+    "xcrun",
+    "clang",
+    "-std=c11",
+    "-fno-objc-arc",
+    "-fblocks",
+    "-dynamiclib",
+    "-mmacosx-version-min=13.0",
+    "-framework",
+    "Foundation",
+    "-framework",
+    "Metal",
+    "-framework",
+    "IOKit",
+    "-I/private/tmp/step21-handoff/dynamis-gpu-metal/src/main/native",
+    "/private/tmp/step21/dispatch/dynamis_metal.m",
+    "-o",
+    "/private/tmp/step21/dispatch/libstep21observe.dylib"
+  ],
+  "inputs": {
+    "/private/tmp/step21/dispatch/observe.m.inc": "9ec2557b357876673ceb23fa4f5661f788ac3c49ff9a7ec41a9fbd8ee5d31756",
+    "/private/tmp/step21/dispatch/dynamis_metal.m": "370df089f0bb0b04c723af0e7c32347458459cb07713014a86d279b62c46db9c",
+    "/private/tmp/step21/dispatch/libstep21observe.dylib": "dab4a0046168418050d1786bbb5d47d653994b516f2dcb6a5892d3614df66ad7",
+    "/private/tmp/step21/dispatch/Observe.java": "463061fd6924c772b4677ede51ba897b8b33f5c56c9c1738bae273197325a74e",
+    "/private/tmp/step21/dispatch/classes/Observe.class": "a9715b02de0f503f6c2f0b213a7c6fd2e0494fb09d738aca248f07688ea2327f"
+  }
+}

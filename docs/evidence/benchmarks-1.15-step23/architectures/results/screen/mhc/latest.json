@@ -1,0 +1,41 @@
+{
+  "attempt": "/private/tmp/step23-arch/results/screen/mhc/attempt-1",
+  "summary": {
+    "scope": "screen",
+    "model": "mhc",
+    "begin": "2026-11-30T17:02:02.374777+00:00",
+    "loaded": "2026-11-30T17:02:05.579450+00:00",
+    "finish": "2026-11-30T17:02:23.788083+00:00",
+    "torch": "2.11.0",
+    "transformers": "5.19.0",
+    "tokenizers": "0.23.3",
+    "safetensors": "0.8.0",
+    "architecture": "PythiaMHCForCausalLM",
+    "parameters": 2775263813,
+    "output_device": "mps",
+    "parameter_dtype": "torch.bfloat16",
+    "fixture_sha256": "46e2a7bb60f108a8d500ace03742b7d102e92db7713caf5b5f83a0fee0bfbb96",
+    "token_sha256": "4657cdf4d9210b2dbef93fafd6de0da76bc76aaffb3166351c6aa9297bd5816d",
+    "scores": {
+      "mhc": {
+        "direct": {
+          "items": 64,
+          "correct": 60,
+          "pairs": 32,
+          "both_correct": 29,
+          "tied_max": 0,
+          "unrestricted_gold": 17
+        },
+        "two_hop": {
+          "items": 64,
+          "correct": 19,
+          "pairs": 32,
+          "both_correct": 2,
+          "tied_max": 0,
+          "unrestricted_gold": 19
+        }
+      }
+    }
+  },
+  "sha256": "ddc692fff60920ea1c9e6d539ad7e347cf121935692005b9a43c41652680e944"
+}

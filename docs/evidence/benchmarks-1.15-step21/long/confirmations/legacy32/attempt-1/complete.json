@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "scope": "legacy32",
+    "seal": "af2dd24f8a22e6ffcc24dd5c384e8d5f0bd28581a903f9775f1a3ef182107cc5",
+    "package": "/private/tmp/step21-kernels/packages/both",
+    "primitives_sha256": "6c914846fbc8859531cbe30902a0cf64570284b08dc85cb824ef34cae42af8fc",
+    "stock_sha256": "7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5",
+    "package_arms_sha256": "28519bc56633694e51175620938d58c50d34260c846d39510eec82efc4ade402",
+    "initial_decisions": {
+      "legacy32": "96b1e7c13bd87e81519e6ec4d9c671751497ab5ee6cbe48346778f404880b99f",
+      "independent32": "643fca3d9e90b9f4dd6a7098219bcc2f12502e07ea50a8d7a58ff42b8cd8700a"
+    }
+  },
+  "ledgers": {
+    "summary.json": "105a874f5ae8143a6c2953a1585376739bf7d9c7de402fe377f0b60f8d4a3c1f",
+    "pairs.csv": "e844a447002546a506f1e18be5c4c2b420681947dfcdd365325ac68fbd08c070",
+    "hashes.csv": "ddd6d049a1020e69e62ffaaf52f84c61bd17cd33b42bc774815947741d0b14d2",
+    "conditions.csv": "767edf03bed3ef26e6df0082c7acacd38139e742932af5d322f6688e1df93b78",
+    "timing.csv": "7a42b238c1f3a26e04c25e7378196c4d4a481e93515c972619ef412f6d4a8c35",
+    "tokens.csv": "48c9077c85b8797f423984182da6c645d36feadf195ae4289b11fd8a5e7adec1",
+    "A/maps.csv": "fa374e50aece496899f938a1c548b5bf3c0d756ee305c6ee06a3417cac00496b",
+    "A/capture-append.csv": "e6c7e43a319f72a37ab5b480f164540e97f0c840f15b7380810106114a3b3021",
+    "A/origins.csv": "c1542093af18827860064b9aec20d770acd6a591cf324ed744c5a73a4ded8c33",
+    "A/key.csv": "83328b6f1cb34d96ca8c6b3d92913ca54918b4883a98dda7447008daecfb975c",
+    "B/maps.csv": "328eb589df738f14eb39ec20f39e456a6768944f03a1c34ae4bb1e6fda02059c",
+    "B/capture-append.csv": "d2a86601891e938352a37cbf2d05717fc5184ed5c2e0dd41a892dd42fa8c6ca0",
+    "B/origins.csv": "f86f5bb5c8e61e2c2242c931c3af52fbc7a8cd72015ec52180965a5303195ec5",
+    "B/key.csv": "2f622e1326c28cf34e9d5bc7a92c69832cf4681ea9cce719cd16c4e61d4b9ce5",
+    "A/prefix-pages.txt": "a9d7d1b03bdb85e3d9e87431875c8e5b624e6cba5f388c72226d1ecd50cbd21e",
+    "B/prefix-pages.txt": "a9d7d1b03bdb85e3d9e87431875c8e5b624e6cba5f388c72226d1ecd50cbd21e"
+  }
+}

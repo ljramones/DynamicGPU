@@ -1,0 +1,16 @@
+{
+  "sources": {
+    "exact": {
+      "repo": "/private/tmp/step21-kernels/source/bench",
+      "revision": "c549a6ab89f6d7d54b71895ace0dcf3b8ea3ae0b",
+      "base": "69c0a61ded533ebe3d80fb4ecbe96d25d00846c4"
+    }
+  },
+  "kind": "bench",
+  "patch_sha256": "4b8c18a1bffe1db699d0846825e7e620e9a0d4d41c6d75f734b2ef0210a2af7a",
+  "changed_jar_entries": [
+    "org/dynamisengine/gpu/primitives/AttentionF16$DecodeBatch.class",
+    "org/dynamisengine/gpu/primitives/AttentionF16.class"
+  ],
+  "bench_switch": true
+}

@@ -1,0 +1,202 @@
+{
+  "accepted": true,
+  "hashes": 1548,
+  "tokens": 6144,
+  "trials": 48,
+  "arms": [
+    {
+      "fork": 0,
+      "mode": "only",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 8,
+      "ms_token": 17.287171224609374,
+      "tok_s": 57.846364046908796
+    },
+    {
+      "fork": 0,
+      "mode": "only",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 8,
+      "ms_token": 14.410225138671874,
+      "tok_s": 69.39516838750554
+    },
+    {
+      "fork": 0,
+      "mode": "mixed",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 8,
+      "ms_token": 19.142452513671874,
+      "tok_s": 52.23991018317964
+    },
+    {
+      "fork": 0,
+      "mode": "mixed",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 8,
+      "ms_token": 16.7747511796875,
+      "tok_s": 59.613402862922776
+    },
+    {
+      "fork": 0,
+      "mode": "mixed",
+      "arm": "C",
+      "engine": "nnjava",
+      "depth": 32768,
+      "blocks": 8,
+      "ms_token": 32.0949152421875,
+      "tok_s": 31.157583450650137
+    },
+    {
+      "fork": 0,
+      "mode": "mixed",
+      "arm": "D",
+      "engine": "llama",
+      "depth": 32768,
+      "blocks": 8,
+      "ms_token": 28.822960573242188,
+      "tok_s": 34.694562255632775
+    },
+    {
+      "fork": 1,
+      "mode": "only",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 16.29449422265625,
+      "tok_s": 61.37042281493931
+    },
+    {
+      "fork": 1,
+      "mode": "only",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 12.736344890625,
+      "tok_s": 78.51546174256654
+    },
+    {
+      "fork": 1,
+      "mode": "mixed",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 18.252333982421874,
+      "tok_s": 54.78751380306003
+    },
+    {
+      "fork": 1,
+      "mode": "mixed",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 16.193338134765625,
+      "tok_s": 61.75378984108847
+    },
+    {
+      "fork": 1,
+      "mode": "mixed",
+      "arm": "C",
+      "engine": "nnjava",
+      "depth": 32768,
+      "blocks": 4,
+      "ms_token": 30.528332681640624,
+      "tok_s": 32.756456450744466
+    },
+    {
+      "fork": 1,
+      "mode": "mixed",
+      "arm": "D",
+      "engine": "llama",
+      "depth": 32768,
+      "blocks": 4,
+      "ms_token": 26.8691157265625,
+      "tok_s": 37.217451075675385
+    },
+    {
+      "fork": 2,
+      "mode": "only",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 18.2798482265625,
+      "tok_s": 54.70504938585306
+    },
+    {
+      "fork": 2,
+      "mode": "only",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 16.08410538671875,
+      "tok_s": 62.1731812840357
+    },
+    {
+      "fork": 2,
+      "mode": "mixed",
+      "arm": "A",
+      "engine": "nnjava",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 20.032571044921873,
+      "tok_s": 49.91870478120648
+    },
+    {
+      "fork": 2,
+      "mode": "mixed",
+      "arm": "B",
+      "engine": "llama",
+      "depth": 4096,
+      "blocks": 4,
+      "ms_token": 17.356164224609376,
+      "tok_s": 57.61641726010497
+    },
+    {
+      "fork": 2,
+      "mode": "mixed",
+      "arm": "C",
+      "engine": "nnjava",
+      "depth": 32768,
+      "blocks": 4,
+      "ms_token": 33.661497802734374,
+      "tok_s": 29.70753131248867
+    },
+    {
+      "fork": 2,
+      "mode": "mixed",
+      "arm": "D",
+      "engine": "llama",
+      "depth": 32768,
+      "blocks": 4,
+      "ms_token": 30.776805419921875,
+      "tok_s": 32.49200124431038
+    }
+  ],
+  "contrasts": {
+    "nnjava_mixed_minus_only_ms": [
+      1.9578397597656254,
+      1.7527228183593753
+    ],
+    "llama_mixed_minus_only_ms": [
+      3.4569932441406253,
+      1.272058837890624
+    ],
+    "gap_shift_ms": [
+      -1.4991534843749998,
+      0.48066398046875136
+    ]
+  }
+}

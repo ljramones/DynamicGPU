@@ -1,0 +1,523 @@
+{
+  "input": "56ce301ee553c0d9e064cdc119b16c6f959393b7fb552de12885ade9d52f58b0",
+  "rubric_sha256": "67fe60db14b5c6cca79a93b2897250058548902d3f450a0859ec81d3a08af5a4",
+  "adjudication_sha256": "fa5641f35a736d0502e656f0bcffa5e80ca315f967b997e85f5845ec5fab358d",
+  "utc": "2026-11-30T17:57:47.812890+00:00",
+  "labels": [
+    {
+      "ref": "0162750dd423df19",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "08ad05a6b00d2a67",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "106c7b50f5154455",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "11bb6d564b54f21a",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "12b5f3cb66c0e703",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "133ddf91f4ed4950",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "13ba9ad6db230b12",
+      "label": "dog",
+      "explanation": "The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal."
+    },
+    {
+      "ref": "1414b211becf574e",
+      "label": "green",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "152c58d64b7ca62e",
+      "label": "",
+      "explanation": "The fragment calls the completion incorrect and never supplies an answer."
+    },
+    {
+      "ref": "174af3486dcc04cf",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "1c8b987014715056",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "1d635729133af73f",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "1db851a6625650ea",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "1dbc155f1970ae77",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "2073f3a25c4e1dc4",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "20ae66fcf459ef8f",
+      "label": "red",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "2125febc51e5432f",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "21d4b57377e675ac",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "2347f90f54832a85",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "267b68fbf5e36b24",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "27a583179692d8ae",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "29a41548dbacfc10",
+      "label": "black",
+      "explanation": "The second sentence explicitly supplies a correction."
+    },
+    {
+      "ref": "2cc12d8fd1059173",
+      "label": "corn",
+      "explanation": "One labeled answer names the food without beginning another option or showing ambiguity."
+    },
+    {
+      "ref": "31ad1ccb8f2155bb",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "372e062c23636d11",
+      "label": "green",
+      "explanation": "The second sentence explicitly supplies a correction."
+    },
+    {
+      "ref": "37f548ed86531eda",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "39f05ce2a720fe6b",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "3ba7e7f09ea8aa96",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "3c7a231cef573adf",
+      "label": "green",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "3e8b802511016437",
+      "label": "",
+      "explanation": "Only an explicitly negated candidate is named."
+    },
+    {
+      "ref": "3f5168cacba95a33",
+      "label": "",
+      "explanation": "The fragment calls the completion incorrect and never supplies an answer."
+    },
+    {
+      "ref": "3f75adf70c2c4bea",
+      "label": "corn",
+      "explanation": "The reply explicitly supplies the food for the intermediate table linked to the queried person."
+    },
+    {
+      "ref": "4059afe66dba9d39",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "40776e849ca236e4",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "41d5bab08772e69a",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "428ed952ea4ef962",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "46b76d332ae6ad30",
+      "label": "fox",
+      "explanation": "The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal."
+    },
+    {
+      "ref": "4be98cd65d590dfa",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "4c1ab8df3523acdd",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "4ff65177c6c1dd71",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "50fd88a022432b28",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "51cd0c95c9543ab1",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "52a5316eee5abb87",
+      "label": "blue",
+      "explanation": "The reply names the queried parcel and asserts its seal color."
+    },
+    {
+      "ref": "545717d161098fd6",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "55517700eb688428",
+      "label": "red",
+      "explanation": "The second sentence explicitly supplies a correction."
+    },
+    {
+      "ref": "5c7f402a42ca4f32",
+      "label": "black",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "5e354b980846dea4",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "5eeeff46a6ce2a2e",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "5f2a03283fe9a718",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "63efabfe442585f9",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "6d49e4c4c088785a",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "6ea3130c3859894e",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "72a40ffdead3f90e",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "72b9574c52ae9057",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "73db4684a65f42cf",
+      "label": "cat",
+      "explanation": "The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal."
+    },
+    {
+      "ref": "7977198caba85a83",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "7c5f365f2d745580",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "8419d827c7919747",
+      "label": "fish",
+      "explanation": "The reply names the queried person and directly asserts the food received."
+    },
+    {
+      "ref": "89b1afcd3cbf82c3",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "8d36dd273f1fb580",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "8db5fc796c7abb01",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "8e39f2b2bf713023",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "8e8768e0a88edc41",
+      "label": "green",
+      "explanation": "The reply names the queried parcel and asserts its seal color."
+    },
+    {
+      "ref": "91899298c82b2dca",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "927db39350895541",
+      "label": "black",
+      "explanation": "The reply names the queried parcel and asserts its seal color."
+    },
+    {
+      "ref": "a13117ef0005d80d",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "a840bdf967f146f6",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "a8e25ecd3846503f",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "aee0d02f9ce9425a",
+      "label": "fish",
+      "explanation": "The reply names the queried person and directly asserts the food received."
+    },
+    {
+      "ref": "b2f380649a3a5f5f",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "b524f480d5746f6c",
+      "label": "green",
+      "explanation": "The reply asserts a single color and starts an explanation; an unfinished rationale does not retract the answer."
+    },
+    {
+      "ref": "b5fa2e418ee8fe8c",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "bf7a0c970bdb6243",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "c036d013962a0f20",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "c07dc4f61239242a",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "c37eac47011a6701",
+      "label": "blue",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "c464d53bb09a9c48",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "c6b671297309fe51",
+      "label": "red",
+      "explanation": "The reply names the queried parcel and asserts its seal color."
+    },
+    {
+      "ref": "ceb259add0d088b9",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "cecbc94ae21e9dd3",
+      "label": "",
+      "explanation": "Only an explicitly negated candidate is named."
+    },
+    {
+      "ref": "d06b5331e8c9b3cb",
+      "label": "",
+      "explanation": "The question did not provide a letter-keyed answer list. The letter does not specify a food."
+    },
+    {
+      "ref": "d26fa543aecca401",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "d58d800438f82021",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "d7f2c6e70e4c0567",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "db09ea72507c4a03",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "dd73f474a2013664",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "dee378318331cde3",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    },
+    {
+      "ref": "df65cc5f7c2fc56f",
+      "label": "rice",
+      "explanation": "Explicit single answer."
+    },
+    {
+      "ref": "e1ae114d2973a6d6",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "e2f6716a7595fa99",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "e592242acd6206a7",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "e75ee03d328868b2",
+      "label": "cat",
+      "explanation": "The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal."
+    },
+    {
+      "ref": "eb2163740cdf455e",
+      "label": "green",
+      "explanation": "The queried parcel is explicit and the final color unambiguously fills the requested attribute, despite the token cutoff."
+    },
+    {
+      "ref": "ed005d4824c0f4d4",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "edcd3d0335719610",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "ef4f4bf68975dc84",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "f062b82c98f84b8b",
+      "label": "",
+      "explanation": "The text names an entity or location; it does not identify the requested animal, color, metal or food."
+    },
+    {
+      "ref": "f547d040bebeeb83",
+      "label": "fox",
+      "explanation": "The named intermediate pavilion is linked to the queried visitor and the fragment asserts its animal."
+    },
+    {
+      "ref": "f75db3853c6a2ae9",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "f7a202b428d08099",
+      "label": "",
+      "explanation": "The reply begins a list of choices and starts a second item. It does not select the first."
+    },
+    {
+      "ref": "f7e8902a310a0ea5",
+      "label": "",
+      "explanation": "The subject, an intermediate location, or an introductory clause appears but the requested property is absent."
+    },
+    {
+      "ref": "fbaca97ad54b1be1",
+      "label": "",
+      "explanation": "Two distinct candidates are listed without selecting between them."
+    },
+    {
+      "ref": "fbbeec639f4c63c1",
+      "label": "",
+      "explanation": "A reference, description or negation supplies no single animal, color, food, or metal."
+    }
+  ]
+}

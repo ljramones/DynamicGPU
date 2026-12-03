@@ -1,0 +1,11 @@
+2026-11-30T04:13:32.084362+00:00 legacy32 set 1 opening one graph
+2026-11-30T04:18:17.578782+00:00 legacy32 set 1 blinded block 1 complete
+2026-11-30T04:20:27.872824+00:00 legacy32 set 1 blinded block 2 complete
+2026-11-30T04:22:35.546946+00:00 legacy32 set 1 blinded block 3 complete
+2026-11-30T04:24:43.041490+00:00 legacy32 set 1 blinded block 4 complete
+2026-11-30T04:24:43.107985+00:00 legacy32 set 2 opening one graph
+2026-11-30T04:29:41.232847+00:00 legacy32 set 2 blinded block 1 complete
+2026-11-30T04:31:48.421414+00:00 legacy32 set 2 blinded block 2 complete
+2026-11-30T04:33:56.872061+00:00 legacy32 set 2 blinded block 3 complete
+2026-11-30T04:36:06.911302+00:00 legacy32 set 2 blinded block 4 complete
+2026-11-30T04:36:07.008132+00:00 legacy32 decision True {'stock_ms': 32.21708405371094, 'exact_ms': 31.0297505625, 'stock_tps': 31.03943231897843, 'exact_tps': 32.227136276387526, 'mean_saved_ms': 1.187333491210938, 'median_saved_ms': 1.1878375039062519, 'fork_saved_ms': [0.8492986152343747, 1.5253683671875011], 'wins': 8, 'pooled_ratio': 0.9631458424595015, 'fork_ratios': [0.9735697705683055, 0.9527757929793554], 'order_saved_ms': [1.4310632304687498, 0.943603751953126]}

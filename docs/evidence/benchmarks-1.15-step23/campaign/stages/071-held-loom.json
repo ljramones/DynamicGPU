@@ -1,0 +1,14 @@
+{
+  "ticket": "071-held-loom.json",
+  "start_utc": "2026-11-30T17:05:39.819381+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "loom",
+    "held"
+  ],
+  "ticket_sha256": "99a7ebad5f910f952e7c0c35cbded83eafa9650abb3de86068a3cef6d879e931",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "f2cde53ec4eef8060d6f066ba3ebbcfdc85d6cc252fd60bfe33e552da03bb7ee",
+  "end_utc": "2026-11-30T17:06:21.447051+00:00"
+}

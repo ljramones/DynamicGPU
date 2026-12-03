@@ -1,0 +1,10 @@
+2026-11-30T15:10:54.529316+00:00 independent32 opening step10
+2026-11-30T15:12:57.196135+00:00 independent32 opening native
+2026-11-30T15:14:42.939040+00:00 independent32 opening step21
+2026-11-30T15:18:39.378861+00:00 independent32 block 1 CBA
+2026-11-30T15:20:20.670103+00:00 independent32 block 2 BAC
+2026-11-30T15:22:01.334383+00:00 independent32 block 3 ACB
+2026-11-30T15:23:44.443922+00:00 independent32 block 4 ABC
+2026-11-30T15:25:25.157080+00:00 independent32 block 5 BCA
+2026-11-30T15:27:06.797392+00:00 independent32 block 6 CAB
+2026-11-30T15:27:09.303466+00:00 independent32 complete {'frozen_checked': 1026, 'frozen_failed': 0, 'failed_frozen_positions': [], 'checks': {'step10': {'compared': 513, 'pass_count': 513, 'max_kl': 0.0010167842087231913, 'top1_equal': 512}, 'step21': {'compared': 513, 'pass_count': 513, 'max_kl': 0.0010167842087231913, 'top1_equal': 512}}}

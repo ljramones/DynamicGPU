@@ -1,0 +1,13 @@
+{
+  "period": 2,
+  "fork": 1,
+  "mode": "mixed",
+  "orders": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB"
+  ],
+  "open_order": "BDAC",
+  "sha": "b6bf48bebcbba65d81a3de554f653478ea5bc80b0036c5c2ad677a92bf08bdfd"
+}

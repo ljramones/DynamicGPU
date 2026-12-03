@@ -1,0 +1,2 @@
+# The manifests hash the stored bytes, including the CSV newline convention.
+* -text

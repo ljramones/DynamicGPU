@@ -1,0 +1,8 @@
+[
+  "/private/tmp/step18-joint/jars/nnjava-gguf-metal-batched.jar",
+  "/private/tmp/step18-joint/jars/dynamis-gpu-api-1.15.0-step18-rope-SNAPSHOT.jar",
+  "/private/tmp/step18-joint/jars/dynamis-gpu-metal-1.15.0-step17-SNAPSHOT.jar",
+  "/private/tmp/step19-kernels/v2/dynamis-gpu-primitives-step19-crossover-v2.jar",
+  "/private/tmp/step18-joint/jars/vectrix-ml-4.0.0.jar",
+  "/private/tmp/step18-joint/jars/vectrix-core-4.0.0.jar"
+]

@@ -1,0 +1,13 @@
+{
+  "ticket": "018-port-metal.json",
+  "start_utc": "2026-11-30T17:58:04.064912+00:00",
+  "script": "/private/tmp/step24-loomport/run.py",
+  "args": [
+    "java-mps"
+  ],
+  "ticket_sha256": "38d62db6032c87ab309a83968aa7d51f8fbfd206404f9c549dcfd102a9f96127",
+  "script_sha256": "b600575d1f2b6d6516f7b075884503034315e043bb1205a60582129064a23535",
+  "exit": 1,
+  "log_sha256": "d55ba138eeef830d2424c61841b505fd1a5d55b5a8968d002a430452925c1043",
+  "end_utc": "2026-11-30T17:58:05.439564+00:00"
+}

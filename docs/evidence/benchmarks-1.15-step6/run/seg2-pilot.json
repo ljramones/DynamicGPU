@@ -1,0 +1,93 @@
+{
+ "repo": "$HOME/Dynamis/Layer2-Geometry-Animation/DynamisGPU",
+ "launcher_repo": "$HOME/Dynamis/Layer2-Geometry-Animation/DynamisGPU-step6-wt",
+ "stages": [
+  {
+   "id": "pilot-metal-qskinny",
+   "kind": "maven",
+   "backend": "metal",
+   "test": "MetalPerfProbeTest",
+   "verify": "generic",
+   "timeout_min": 20,
+   "expect": {
+    "qs-arm|pilot|": 8
+   },
+   "props": {
+    "perf.probe": "true",
+    "perf.only": "qskinny",
+    "perf.qsCases": "Q4K/256:kv,Q6K/256:qo",
+    "perf.qsM": "16,17,33",
+    "perf.qsWeights": "reuse",
+    "perf.qsSection": "pilot",
+    "perf.rounds": "2"
+   }
+  },
+  {
+   "id": "pilot-vulkan-qskinny",
+   "kind": "maven",
+   "backend": "vulkan",
+   "test": "VulkanPerfProbeTest",
+   "verify": "generic",
+   "timeout_min": 20,
+   "expect": {
+    "qs-arm|pilot|": 8
+   },
+   "props": {
+    "perf.probe": "true",
+    "perf.only": "qskinny",
+    "perf.qsCases": "Q4K/256:kv",
+    "perf.qsM": "17",
+    "perf.qsWeights": "rotate",
+    "perf.qsSection": "pilot",
+    "perf.rounds": "2"
+   }
+  },
+  {
+   "id": "pilot-metal-decode1",
+   "kind": "maven",
+   "backend": "metal",
+   "test": "MetalPerfProbeTest",
+   "verify": "generic",
+   "timeout_min": 20,
+   "expect": {
+    "decode1|": 16
+   },
+   "props": {
+    "perf.probe": "true",
+    "perf.only": "decode1"
+   }
+  },
+  {
+   "id": "pilot-metal-block-mode5",
+   "kind": "maven",
+   "backend": "metal",
+   "test": "MetalTransformerBlockTest",
+   "verify": "generic",
+   "timeout_min": 20,
+   "expect": {
+    "block-selected|Q4K/routed-skinny|": 1
+   },
+   "props": {
+    "block.benchmark": "true",
+    "block.weights": "Q4K",
+    "block.layers": "2",
+    "block.rounds": "2",
+    "block.quantPrefill": "compare",
+    "block.compareModes": "0,4,5",
+    "block.route": "q=17,k=17,v=17,o=17,up=17,gate=17,down=17",
+    "block.routeSkinny": "k=33,v=33",
+    "block.prefill": "24",
+    "block.decode": "512"
+   }
+  },
+  {
+   "id": "llama-bench-help",
+   "kind": "shell",
+   "cmd": "/opt/homebrew/bin/llama-bench --help 2>&1 | grep -v '^ggml_metal\\|^load_backend'; /opt/homebrew/bin/llama-bench --version 2>&1 | grep -v '^ggml_metal\\|^load_backend'",
+   "timeout_min": 5,
+   "expect_log": {
+    "usage:": 1
+   }
+  }
+ ]
+}

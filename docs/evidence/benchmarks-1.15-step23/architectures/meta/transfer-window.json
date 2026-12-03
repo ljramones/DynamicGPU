@@ -1,0 +1,14 @@
+{
+  "utc": true,
+  "first_asset_fetch": "2026-11-30T16:48:28.310331+00:00",
+  "large_weight_downloads_start": {
+    "pythia":"2026-11-30T16:48:29.412356+00:00","mhc":"2026-11-30T16:48:30.044678+00:00",
+    "loop":"2026-11-30T16:48:30.298451+00:00","loom":"2026-11-30T16:48:30.776410+00:00"
+  },
+  "verified_and_complete": {
+    "loop":"2026-11-30T16:48:49.407221+00:00","mhc":"2026-11-30T16:50:55.966901+00:00",
+    "pythia":"2026-11-30T16:50:59.041970+00:00","loom":"2026-11-30T16:51:05.223235+00:00"
+  },
+  "transformers_install_finished": {"5.19.0":"2026-11-30T16:49:20.077961+00:00","4.57.6":"2026-11-30T16:49:39.796812+00:00"},
+  "source":"Downloader logged start and completion after LFS SHA verification; installed dist-info/INSTALLER modification time for Python."
+}

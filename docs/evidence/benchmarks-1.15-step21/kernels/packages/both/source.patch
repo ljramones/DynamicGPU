@@ -1,0 +1,40 @@
+diff --git a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
+index dc2689a..b521efe 100644
+--- a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
++++ b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
+@@ -447,7 +447,9 @@ public final class AttentionF16 implements AutoCloseable {
+         return longMetalDecode && subgroups && pageSize == 64 && lengths == null && output() == Precision.FP16
+                 && s.queries() == 1 && s.heads() == 32 && s.kvHeads() == 8 && s.headDim() == 128 && s.causal()
+                 && s.scale() == (float) (1.0 / Math.sqrt(128.0))
+-                && ((s.keys() >= 24_575 && s.keys() <= 24_702) || (s.keys() >= 32_769 && s.keys() <= 32_896));
++                && ((s.keys() >= 4_097 && s.keys() <= 4_224)
++                    || (s.keys() >= 24_575 && s.keys() <= 24_702)
++                    || (s.keys() >= 32_769 && s.keys() <= 33_280));
+     }
+ 
+     private GpuComputePipeline fullPartition;
+diff --git a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/DecodePipelineFallbackTest.java b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/DecodePipelineFallbackTest.java
+index ad1a8e1..8544014 100644
+--- a/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/DecodePipelineFallbackTest.java
++++ b/dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/DecodePipelineFallbackTest.java
+@@ -47,9 +47,9 @@ class DecodePipelineFallbackTest {
+              var exact = fast.call(() -> AttentionF16.create(device, Precision.FP16));
+              var pinned = reproducible.call(() -> AttentionF16.create(device, Precision.FP16));
+              var fp32 = fast.call(() -> AttentionF16.create(device, Precision.FP32))) {
+-            for (int keys : new int[] {24_574, 24_703, 32_768, 32_897, 33_024, 33_025, 33_280, 33_281})
++            for (int keys : new int[] {4_096, 4_225, 24_574, 24_703, 32_768, 33_281})
+                 assertEquals("attention.decode", reproducible.call(() -> pagedDispatch(driver, device, exact, keys, 64, false)));
+-            for (int keys : new int[] {24_575, 24_576, 24_577, 24_702, 32_769, 32_896})
++            for (int keys : new int[] {4_097, 4_160, 4_224, 24_575, 24_576, 24_577, 24_702, 32_769, 32_896, 32_897, 33_024, 33_025, 33_280})
+                 assertEquals("attention.decode.exact256", reproducible.call(() -> pagedDispatch(driver, device, exact, keys, 64, false)));
+             assertEquals("attention.decode", fast.call(() -> pagedDispatch(driver, device, pinned, 32769, 64, false)));
+             assertEquals("attention.decode", pagedDispatch(driver, device, exact, 32769, 64, true));
+@@ -103,7 +103,7 @@ class DecodePipelineFallbackTest {
+             try (var sub = device.queue().submit(encoder)) { assertTrue(sub.await(java.time.Duration.ofSeconds(1))); }
+             var dispatch = driver.lastDecode;
+             assertNotNull(dispatch);
+-            assertEquals(new Dimensions(1, 8, Math.ceilDiv(keys, 256)), dispatch.groups());
++            assertEquals(new Dimensions(1, 8, Math.ceilDiv(keys, keys <= 4_096 ? 128 : 256)), dispatch.groups());
+             assertEquals("attention.combine", driver.lastCombine);
+             return dispatch.label();
+         }

@@ -1,0 +1,5 @@
+trial,role,ms_token,samples
+3,attention.decode,14.376774,512
+3,attention.combine,0.5184946874999999,512
+5,attention.decode,14.389909,512
+5,attention.combine,0.5149633125,512

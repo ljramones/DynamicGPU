@@ -1,0 +1,31 @@
+{
+  "sealed": "2026-11-30T04:09:34.784563+00:00",
+  "pins": {
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step14-4k/session/build/native": "072dcc66f1f0f49a7b6bc27c7ca7717a9921469d1b4a5e55ee181bf379fd015a",
+    "/opt/homebrew/opt/llama.cpp/lib/libllama.dylib": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+    "/opt/homebrew/opt/ggml/libexec/libggml-metal.so": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+    "/private/tmp/step13-20261128/context/build/thermal": "0b54b4db9bc9f42eade899b68cef5250eca93bea54358b0ecd0e5f5e29d89ec0",
+    "/private/tmp/step21-short/protocol.md": "5485ebcbba546f9a6d918c484b19a7da77a0ae114d03a6a5b014aaf15478b124",
+    "/private/tmp/step21-short/Short21.java": "d39e6233f9fd7dd022a02cbe679f409a114215c757e5d8bc3e953a8171b83e15",
+    "/private/tmp/step21-short/classes/Short21.class": "e1cfc7f0ad15e74c0b10fffc29883d6ca2fc053e057209c90cd6567cdfb6d05e",
+    "/private/tmp/step21-short/run.py": "79dfa1dc66b826e3cb8ed7fd0b983f28a96ff3be7c0689ea781217383826bc7a",
+    "/private/tmp/step21-short/common.py": "16233233472c020e6630444e61e8d18900da442f81331e80e992a5cb9fb71c9e",
+    "/private/tmp/step21-short/analyze.py": "995fbe90a9b7d820a8a7236888111634a1656af61c599bb668b675a3b48557b9",
+    "/private/tmp/step21-short/seal.py": "b7af850f4f779e9422800adf567fc3e0d84acd49f3fea578625cb88350b7a6b5",
+    "/private/tmp/step21-short/support/score.py": "fe5ecf23519201fc43e72d86fe501589ebccd3309972f6daeddcedfc1eae5620",
+    "/private/tmp/step21-short/support/step13_reference.py": "0e16712c9fb933313f2790e56b74f864de8d2613c1c7024bedaa1d6587dac965",
+    "/private/tmp/step21-short/fixtures/fixtures.json": "24aedcc5ca3645882521c95b7eddf3c066182822c66f66b717271c98bcbe6385",
+    "/private/tmp/step21-short/fixtures/frozen-32768.csv": "196fc16b087c1d76e26b778cb54dacb663d89a751cb97bd44d4c85da38f84116",
+    "/private/tmp/step21-short/fixtures/frozen-4096.csv": "7384f12f2fcee0392e0782f0ef259439fc4dd9438677e0c785571f1ae3e6ec83",
+    "/private/tmp/step21-short/fixtures/source.json": "0c858d72f9ff11e63a6e892ae009c872487814587464034168e096b03644e163",
+    "/private/tmp/step21-short/fixtures/tokens-32768.csv": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+    "/private/tmp/step21-short/fixtures/tokens-4096.csv": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19"
+  },
+  "default_command": [
+    "python3",
+    "-B",
+    "/private/tmp/step21-short/run.py",
+    "exact4"
+  ]
+}

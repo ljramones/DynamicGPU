@@ -1,0 +1,30 @@
+{
+  "model_sha256": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "token_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+  "argv": [
+    "java",
+    "--enable-native-access=ALL-UNNAMED",
+    "-Xmx10g",
+    "-cp",
+    "/private/tmp/step12-20261127/runs/public32k/example-classes:/private/tmp/nnjava-metal-session12/nnjava-gguf-metal/target/nnjava-gguf-metal-0.1.0-SNAPSHOT.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/dynamis-gpu-api/1.15.0-step12-SNAPSHOT/dynamis-gpu-api-1.15.0-step12-SNAPSHOT.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/dynamis-gpu-metal/1.15.0-step12-SNAPSHOT/dynamis-gpu-metal-1.15.0-step12-SNAPSHOT.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/dynamis-gpu-primitives/1.15.0-step12-SNAPSHOT/dynamis-gpu-primitives-1.15.0-step12-SNAPSHOT.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/vectrix-ml/4.0.0/vectrix-ml-4.0.0.jar:/private/tmp/dynamisgpu-step11-kernel-m2/org/dynamisengine/vectrix-core/4.0.0/vectrix-core-4.0.0.jar",
+    "CheckpointRun",
+    "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+    "/private/tmp/nnjava-step12-context/context12/tokens-32768.csv",
+    "32768",
+    "4",
+    "0.0",
+    "direct",
+    "/private/tmp/step12-20261127/runs/public32k",
+    "2",
+    "600.0"
+  ],
+  "jar_sha256": "e40b4089b393df5c2bfadf13c265b158d61d370923706feaa7bfed82491803f7",
+  "runtime_jars": {
+    "dynamis-gpu-api-1.15.0-step12-SNAPSHOT.jar": "14c4721eb43a485cfc79d91598f7970d94a6a87025a825d6fde53dd62327d3e7",
+    "dynamis-gpu-metal-1.15.0-step12-SNAPSHOT.jar": "f24f8b63918853c126a880fa979e23925115120fea036bc9acc7fb15bdd3ea74",
+    "dynamis-gpu-primitives-1.15.0-step12-SNAPSHOT.jar": "3d9dbdde5c1de83ec7989bd5b40ef51e7321bf7327c8b30683a12632b177b4a1",
+    "vectrix-ml-4.0.0.jar": "7f48e791a1707ef991767b2db8903b29479a63a2d624a3a5c02e1f60bd4b32f5",
+    "vectrix-core-4.0.0.jar": "4bd3e56803b85f3ba5c45b06222db474a0f889d4a10d9ea5156bd92904087ab4"
+  },
+  "revision": "b5940ae2b1a443f2a796d066ecbebe470cf56d98"
+}

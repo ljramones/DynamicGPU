@@ -1,0 +1,51 @@
+{
+  "bounded": {
+    "groups": 512,
+    "heads": 2048,
+    "useful_read_fraction": 1.0157602525865894,
+    "average_individual_fraction": 0.999994290959968,
+    "average_union_fraction": 1.0,
+    "mean_attention_relative": 0.0,
+    "max_attention_relative": 0.0,
+    "p95_relative": 0.0,
+    "max_vmax_scaled": 0.0,
+    "max_actual_omitted_mass": 0.0,
+    "target_saved_bytes": false
+  },
+  "fixed25": {
+    "groups": 512,
+    "heads": 2048,
+    "useful_read_fraction": 0.3906672105543717,
+    "average_individual_fraction": 0.251217375475004,
+    "average_union_fraction": 0.3754302427379381,
+    "mean_attention_relative": 0.07816620081941414,
+    "max_attention_relative": 1.0026819733908605,
+    "p95_relative": 0.23835978956989182,
+    "max_vmax_scaled": 0.319412030916204,
+    "max_actual_omitted_mass": 0.8058543050891124,
+    "target_saved_bytes": true
+  },
+  "oracle25": {
+    "groups": 512,
+    "heads": 2048,
+    "useful_read_fraction": 0.398424985906147,
+    "average_individual_fraction": 0.251217375475004,
+    "average_union_fraction": 0.39893113289634863,
+    "mean_attention_relative": 0.04119783400841482,
+    "max_attention_relative": 0.6191453379142212,
+    "p95_relative": 0.13359690498172652,
+    "max_vmax_scaled": 0.04189244684572249,
+    "max_actual_omitted_mass": 0.33300096075304686,
+    "target_saved_bytes": true
+  },
+  "dense_vs_metal": {
+    "max_relative": 0.0003847427572241063,
+    "p95_relative": 0.00025538154092538874,
+    "max_element_abs": 0.0018709882857379512
+  },
+  "gate": false,
+  "receipt_sha": "dc0614e9bcab0a018a67a6fab3e2924bf473f7fea7c7a170f98e5c405f352b0c",
+  "replay_sha": "7d1ba6099f7752e5b3eb8195345cf5aa1e2bf710d31815df8d436d7745efafbb",
+  "input_sha": "db207f5c49a115c176b57190435b995f7fd2346abdb17d093fc092fa699016ec",
+  "retrieval_control": {}
+}

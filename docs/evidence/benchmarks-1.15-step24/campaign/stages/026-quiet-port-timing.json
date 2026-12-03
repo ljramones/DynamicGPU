@@ -1,0 +1,13 @@
+{
+  "ticket": "026-quiet-port-timing.json",
+  "start_utc": "2026-11-30T18:29:12.724453+00:00",
+  "script": "/private/tmp/step24-loomport/run.py",
+  "args": [
+    "timing"
+  ],
+  "ticket_sha256": "cace3e054789c86ae3460be0df8a7ae30d64174904d39ff25adab5b81b5099c8",
+  "script_sha256": "1df8ed86c896aab6c9845989bd9802d931557e5cb453614ecd07e99b31f946c8",
+  "exit": 0,
+  "log_sha256": "d1911bcea917eb7501b3560a0fe049668c9386eacb82a5f9a6418acf086d6b45",
+  "end_utc": "2026-11-30T18:30:03.333041+00:00"
+}

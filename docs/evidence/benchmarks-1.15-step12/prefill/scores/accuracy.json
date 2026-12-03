@@ -1,0 +1,57 @@
+{
+  "verdict": "FAIL",
+  "documents": [
+    "narrative",
+    "legal",
+    "technical"
+  ],
+  "native_screened": 1728,
+  "selected_positions": 45,
+  "comparison": {
+    "llama-packed": {
+      "rows": 45,
+      "passed": 43,
+      "exact_top1": 37,
+      "top10_set_equal": 37,
+      "max_kl_nats": 0.021741157409539635,
+      "max_rms": 0.07481345246452,
+      "max_abs": 0.5633010864257812
+    },
+    "llama-direct": {
+      "rows": 45,
+      "passed": 43,
+      "exact_top1": 38,
+      "top10_set_equal": 38,
+      "max_kl_nats": 0.022961302368500025,
+      "max_rms": 0.07579199999327618,
+      "max_abs": 0.5678749084472656
+    },
+    "packed-direct": {
+      "rows": 45,
+      "passed": 45,
+      "exact_top1": 44,
+      "top10_set_equal": 44,
+      "max_kl_nats": 0.0002209195555141763,
+      "max_rms": 0.009655191017923514,
+      "max_abs": 0.08544158935546875
+    }
+  },
+  "attribution": {
+    "all_agree": 37,
+    "same_disagreement": 7,
+    "corrected": 1
+  },
+  "by_phase": {
+    "prefix": {
+      "all_agree": 17,
+      "same_disagreement": 6,
+      "corrected": 1
+    },
+    "decode": {
+      "all_agree": 20,
+      "same_disagreement": 1
+    }
+  },
+  "gate_sha256": "4c95137006e128cefd41a11753c1dc399dcc5825582ec8a94a3bf83ba56601b6",
+  "reference_selection_sha256": "fb4546aa342b6be5812966add9917b5d3e7aa5418bec296590194c7d80949f0d"
+}

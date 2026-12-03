@@ -1,0 +1,29 @@
+{
+  "revision": "b6e73a037146c581581d8b2abe80730e7c3025e6",
+  "parent": "22e03cb9a985d3d136029198fc0f2932ca047d0c",
+  "tested": "d64e37da8b60d54eb88f3de5745cc75113bbfde2",
+  "files": {
+    "docs/primitives.md": "3ebaf79247c4c1cbc21a74dd033f38a060a6f827",
+    "dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/QuantizedGemm.java": "50ea89f7a11b9adff1a0d052addc734448d7a031",
+    "dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q4k_kv.metal": "a808fe3f856be9516f4d0eda05cd74e2cf052601",
+    "dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q4k_kv.spv": "ba0a62424dc74202b26632a9d3f383831bfca096",
+    "dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q6k_kv.metal": "9b3826368bd6d850040354d8db5026dcb0c96d7f",
+    "dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q6k_kv.spv": "e979ff5fb4a0194af4d1efe5b72698ccd105b985",
+    "dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/kernels.properties": "8e476b96da9bc805a2011595ff47283da11036db",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q4k_down.slang": "c27de28f4067447e84a689ead247252d3f5fe503",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q4k_kv.slang": "1f9f79d8176e846fe6f827fd91b72c825bc04dae",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q6k_down.slang": "8226cea51aeece69eb77465b10abfa7fbbc2b641",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q6k_kv.slang": "549c9426f5b667f2e29fb52c82f381e0242a7392",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q_down_body.slang": "removed in both",
+    "dynamis-gpu-primitives/src/main/slang/gemm_q_packed_single.slang": "8453a71d548bc6a66a3907e544c869d06f1ce85f",
+    "dynamis-gpu-primitives/src/main/slang/kernels.list": "bd990a30fe0c3c9707b8cf9a06476d91690fceb9",
+    "dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/MetalQuantizedTest.java": "37072e71f76ef43d5963d989a283188b5615c027",
+    "dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/QuantizedMatrixTest.java": "2309dc0e4ffe18d56663efa4f73f501b83889dd9"
+  },
+  "verified_trees": {
+    "dynamis-gpu-api": "43c445e51fb351998b3010316224f98ba3a45c5a",
+    "dynamis-gpu-metal": "75be6e59c4ba4c9da344ad8c34d193497e5de03f",
+    "dynamis-gpu-primitives": "879b70ad3927446537079013233b3e4bd6411df5",
+    "docs/primitives.md": "3ebaf79247c4c1cbc21a74dd033f38a060a6f827"
+  }
+}

@@ -2,13 +2,12 @@
 
 Headless compute for native Metal and Vulkan, plus Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
-## Release 1.14.1
+## Release 1.15.0
 
-Version `1.14.1` is available through the
-[GitHub release](https://github.com/ljramones/DynamicGPU/releases/tag/v1.14.1) and
-local Maven installation. The primitives support GPU-resident valid key lengths in fused attention forward and backward.
-See [release notes and NeuralNetworks dependency setup](docs/releases/1.14.1.md)
-for the downloadable Maven bundle, exact coordinates, and supported platforms.
+DynamisGPU 1.15.0 adds the FastNoiseLite Nouveau GPU bridge for 2D, 3D, and domain-warped 2D grids.
+The compute primitives also gain direct FP16 weight unpacking and tuned quantized projections and paged
+attention on the 40-core Apple M4 Max. [GitHub release](https://github.com/ljramones/DynamicGPU/releases/tag/v1.15.0)
+· [Release notes and Maven installation](docs/releases/1.15.0.md)
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 - **Portable build.**

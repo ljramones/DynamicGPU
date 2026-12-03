@@ -1,0 +1,9 @@
+{
+  "kind": "architecture",
+  "args": [
+    "loop",
+    "graded"
+  ],
+  "sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "submitted": "2026-11-30T17:04:36.544366+00:00"
+}

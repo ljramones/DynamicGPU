@@ -1,0 +1,31 @@
+{
+  "created": "2026-11-29T23:42:27.180537+00:00",
+  "step18_frozen_sha256": "c4577b092d830cd28cbed540fab8b8d400d47d3044fd703273218f8e2de268cb",
+  "model_harness_manifest_sha256": "1b3fc7e8071352b35b25d808f2ca4a47712a85be6dc99097d02ee8389285dbe4",
+  "package_manifest_inventory_sha256": "3a2eed86c5735b7dc25b05f01dcc4a062d0dbb86b14fe5457bafc87572fc1710",
+  "packages_provenance_sha256": "a1f83571ca991a2e1fdc308fa2d16a9299dcf6579b37ef18afd2e26a2a7d4875",
+  "oracle_inventory_sha256": "6611ee49944fb50e65cd6f1051d3d75563dfef67883c625492978576f0e2d5c5",
+  "oracle_observations": 129,
+  "scopes": {
+    "legacy32": {
+      "positions": 32896,
+      "token_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+      "blocks_per_fresh_set": 4
+    },
+    "control4": {
+      "positions": 4224,
+      "token_sha256": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+      "blocks_per_fresh_set": 4
+    },
+    "resident32": {
+      "positions": 32896,
+      "token_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+      "blocks_per_fresh_set": 6
+    },
+    "independent32": {
+      "positions": 32896,
+      "token_sha256": "f6459fe7fd15fc4442810278d29ba37a6f0ddde76aee15e1290c6489bd17e6e0",
+      "blocks_per_fresh_set": 4
+    }
+  }
+}

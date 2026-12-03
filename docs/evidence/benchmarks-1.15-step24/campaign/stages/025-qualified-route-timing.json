@@ -1,0 +1,13 @@
+{
+  "ticket": "025-qualified-route-timing.json",
+  "start_utc": "2026-11-30T18:28:12.492131+00:00",
+  "script": "/private/tmp/step24-loomport/run.py",
+  "args": [
+    "timing"
+  ],
+  "ticket_sha256": "fb6097b729e34c74c8c1674b63746192bf2039374abe9c26fec0494ce623cd38",
+  "script_sha256": "1df8ed86c896aab6c9845989bd9802d931557e5cb453614ecd07e99b31f946c8",
+  "exit": 0,
+  "log_sha256": "88e2dd1215897be87b683ea1a625d796750689012e3cc75213e1aba81e5674cd",
+  "end_utc": "2026-11-30T18:29:06.712754+00:00"
+}

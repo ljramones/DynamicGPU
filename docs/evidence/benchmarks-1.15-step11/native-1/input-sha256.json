@@ -1,0 +1,10 @@
+{
+  "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29": "667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
+  "/private/tmp/nnjava-step11-real/step10/reference/frozen/tokens.csv": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+  "/opt/homebrew/opt/llama.cpp/lib/libllama.dylib": "aef3e6fe2a806c121470e0dfcf98107e8c8f17dea601008bb204619dc7a4e8a1",
+  "/opt/homebrew/opt/ggml/libexec/libggml-metal.so": "2df47addc7462c57b521bbca0dc4d5456ee565072cfa99b92907a858abd0dcdb",
+  "/private/tmp/nnjava-step11-real/step10/evidence/baseline/llama/logits-4096.f32": "e290d649a1c4734c8463194eae7ee1091f9d34dea161799e987e4caeddc3b28c",
+  "/private/tmp/nnjava-step11-real/step10/evidence/baseline/llama/logits-4159.f32": "aaedee1154a2c425b86b174e078f80af7583d5e6b7488b7f6b48535e4d5a11bf",
+  "/private/tmp/nnjava-step11-real/step10/evidence/baseline/llama/logits-4160.f32": "a44893712f7a5bbb506d4054e7819d699b4de211e04e4bcecf4d9c96dbb721c8",
+  "/private/tmp/nnjava-step11-real/step10/evidence/baseline/llama/logits-4223.f32": "7cd72101f63d4e360bfbd012fd37adb47f232f5ea960148c37566b72855d8523"
+}

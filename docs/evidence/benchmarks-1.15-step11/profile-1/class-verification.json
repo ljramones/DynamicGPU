@@ -1,0 +1,21 @@
+{
+  "source_revision": "5123be2",
+  "identical_classes": 15,
+  "sha256": {
+    "org/dynamisengine/nn/step10/Gguf$ArrayDescriptor.class": "9d9c61c8f3acfd3aa896d88de629168399b26d832bc26f914c138d4d19dd651c",
+    "org/dynamisengine/nn/step10/Gguf$Cursor.class": "06ca6edec074bc9f451e0a735a94280bf9e6f1b0aea36e5deed77d490fe648b0",
+    "org/dynamisengine/nn/step10/Gguf$Tensor.class": "2cfda1fbaf4867981f6273122bb76136a941f29e84758c03453fa0a4583beb34",
+    "org/dynamisengine/nn/step10/Gguf.class": "cd7e4a878c47a8fece6a94e6af0e02ec5755a4fd6a49ee581727b0dc6a2aa03b",
+    "org/dynamisengine/nn/step10/GgufCheckpointCheck.class": "65f68a7807d5864d47052438950c8aed8d45705481fc176107527555906aeb12",
+    "org/dynamisengine/nn/step10/LlamaMetal$FfnRows.class": "8fa6642cef04c0e62eb3d76c85f2aeba6ec8db42003525a47d588f9653481efb",
+    "org/dynamisengine/nn/step10/LlamaMetal$Layer.class": "54f2836a1cd089cb164a96610a30537f4c64db61dc38d8bc6d4feaafe7657990",
+    "org/dynamisengine/nn/step10/LlamaMetal$MicroTiming.class": "089986e54dafd40e84dc0129de33bde27b72225d5d503c144eb1fda418408b5b",
+    "org/dynamisengine/nn/step10/LlamaMetal$Result.class": "d0e76a11161cdfbe187174888a5cd2e767f1828ecff520930b09dd297778b109",
+    "org/dynamisengine/nn/step10/LlamaMetal$Weight.class": "581bbdebe83cbb0a2fc3f21b6b01a15ab03e7fef5228b2630b24952d0fb6f53d",
+    "org/dynamisengine/nn/step10/LlamaMetal.class": "b836d2fab28e900f93d47f0b68456bfab3053e22bb2c0090da77b4ed81491b2d",
+    "org/dynamisengine/nn/step10/Main.class": "199e953a1f9581b11f1828fd0823c857e847644ea8971a8a399dda7bdc75693a",
+    "org/dynamisengine/nn/step10/ReconstructionRange$1.class": "9253f5a157d467835cf3e20c1105a8ba95bc4e2fc270fc0c5398318489f635ff",
+    "org/dynamisengine/nn/step10/ReconstructionRange.class": "6a05a33828ab3f0e2de5d88326c12d236cd760e4f0dd2c9fad8b22d54f85b6bc",
+    "org/dynamisengine/nn/step10/ReconstructionRangeCheck.class": "fea0ca72e9bc7290bba8e543cf1a9d25b6a77bc185829d3c4882101b1f9633f5"
+  }
+}

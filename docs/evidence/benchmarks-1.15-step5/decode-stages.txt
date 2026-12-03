@@ -1,0 +1,16 @@
+== metal
+| Context | Rounds | Encoder create | Record | Submit call | Wait | Wall | GPU (own clock) | Wall − GPU | Submissions | Upload bytes |
+| 4096 | 12 | 0.005 | 1.222 | 1.795 | 16.703 | 19.628 | 16.098 | 3.599 | 1 | 8192 |
+| 32768 | 12 | 0.006 | 1.017 | 1.680 | 26.546 | 29.227 | 26.052 | 3.184 | 1 | 8192 |
+
+Delta 4096 -> 32768 (medians, ms): create +0.000, record -0.205, submit -0.115, wait +9.843, wall +9.599, gpu +9.954
+block-stages|Q4K|decode|1|4096|attention.combine=0.316ms/32|attention.decode=2.180ms/32|kv.write=0.130ms/32|norm.rms=0.959ms/64|qgemm.skinny=11.885ms/224|rope=0.225ms/64
+block-stages|Q4K|decode|1|32768|attention.combine=0.535ms/32|attention.decode=11.897ms/32|kv.write=0.142ms/32|norm.rms=0.987ms/64|qgemm.skinny=11.763ms/224|rope=0.236ms/64
+== vulkan
+| Context | Rounds | Encoder create | Record | Submit call | Wait | Wall | GPU (own clock) | Wall − GPU | Submissions | Upload bytes |
+| 4096 | 12 | 0.006 | 1.201 | 2.241 | 21.916 | 25.504 | 21.448 | 4.122 | 1 | 8192 |
+| 32768 | 12 | 0.006 | 0.992 | 2.265 | 32.196 | 35.429 | 31.679 | 3.886 | 1 | 8192 |
+
+Delta 4096 -> 32768 (medians, ms): create +0.001, record -0.209, submit +0.024, wait +10.281, wall +9.925, gpu +10.231
+block-stages|Q4K|decode|1|4096|attention.combine=0.302ms/32|attention.decode=2.134ms/32|kv.write=0.147ms/32|norm.rms=1.116ms/64|qgemm.skinny=7.938ms/224|rope=0.291ms/64
+block-stages|Q4K|decode|1|32768|attention.combine=0.498ms/32|attention.decode=3.928ms/32|kv.write=0.148ms/32|norm.rms=0.936ms/64|qgemm.skinny=7.718ms/224|rope=0.270ms/64

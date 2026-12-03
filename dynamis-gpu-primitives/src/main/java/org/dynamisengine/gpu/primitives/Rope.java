@@ -117,7 +117,13 @@ public final class Rope implements AutoCloseable {
      * position beyond the table fails the submission with {@link ComputeException.Code#KERNEL_ERROR}.
      */
     public GpuCommandEncoder encode(GpuCommandEncoder encoder, GpuBuffer x, GpuBuffer positions, Table tab, GpuBuffer table, GpuBuffer y, Shape s) {
-        return encode(encoder, x, positions, tab, table, y, s, false);
+        return encode(encoder, x, positions, tab, table, y, s, false, null);
+    }
+
+    /** Records forward rotation using a slot in this encoder's error batch. */
+    public GpuCommandEncoder encode(GpuCommandEncoder encoder, GpuBuffer x, GpuBuffer positions, Table tab, GpuBuffer table,
+            GpuBuffer y, Shape s, GpuCommandEncoder.ErrorBatch errors) {
+        return encode(encoder, x, positions, tab, table, y, s, false, errors);
     }
 
     /**
@@ -127,11 +133,11 @@ public final class Rope implements AutoCloseable {
      */
     public GpuCommandEncoder encodeBackward(GpuCommandEncoder encoder, GpuBuffer dy, GpuBuffer positions, Table tab, GpuBuffer table, GpuBuffer dx,
             Shape s) {
-        return encode(encoder, dy, positions, tab, table, dx, s, true);
+        return encode(encoder, dy, positions, tab, table, dx, s, true, null);
     }
 
     private GpuCommandEncoder encode(GpuCommandEncoder encoder, GpuBuffer x, GpuBuffer positions, Table tab, GpuBuffer table, GpuBuffer y, Shape s,
-            boolean inverse) {
+            boolean inverse, GpuCommandEncoder.ErrorBatch batch) {
         Checks.notNull(tab, "table"); Checks.notNull(s, "shape");
         if (tab.rotaryDim() != s.rotaryDim()) throw new IllegalArgumentException("the table is for rotaryDim " + tab.rotaryDim());
         Checks.range(x, 0, s.elements(s.ldx()), input.bytes(), "x");
@@ -145,12 +151,12 @@ public final class Rope implements AutoCloseable {
         byte[] params = layout.block().u32("tokens", s.tokens()).u32("heads", s.heads()).u32("headDim", s.headDim()).u32("rotaryDim", s.rotaryDim())
                 .u32("ldx", s.ldx()).u32("ldy", s.ldy()).u32("strideHead", s.strideHead()).u32("layout", s.layout().ordinal())
                 .u32("positions", tab.positions()).u32("count", count).u32("gridX", grid.gridX()).bool("inPlace", inPlace).bool("inverse", inverse).bytes();
-        try (var errors = device.allocate(KernelErrors.descriptor().withLabel("rope-errors"))) {
-            encoder.resetErrors(errors);
+        try (var errors = batch == null ? device.allocate(KernelErrors.descriptor().withLabel("rope-errors")) : batch.next(encoder)) {
+            if (batch == null) encoder.resetErrors(errors);
             if (placeholders == null) placeholders = org.dynamisengine.gpu.api.compute.kit.PipelineSet.compile(device, List.of());
             encoder.dispatch(pipeline, Map.of(0, inPlace ? placeholders.placeholder() : x, 1, positions, 2, table, 3, y, 4, errors), params, grid.groups(),
                     inverse ? "rope.backward" : "rope");
-            encoder.checkErrors(errors);
+            if (batch == null) encoder.checkErrors(errors);
         }
         return encoder;
     }

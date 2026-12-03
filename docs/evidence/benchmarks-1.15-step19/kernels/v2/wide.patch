@@ -1,0 +1,88 @@
+diff --git a/docs/primitives.md b/docs/primitives.md
+index 3ebaf79..3caa9be 100644
+--- a/docs/primitives.md
++++ b/docs/primitives.md
+@@ -657,6 +657,7 @@ in the sequence, and with the causal mask key blocks that no query of a group se
+     KV head in chunks of the scores it keeps (`1024 / rows` keys), rescaling its running max, sum and accumulators
+     between chunks (1.11.1). Unbatched decode sizes its ranges to one chunk each. Pipelines specialize the maximum row count to 1, 4 or 8. The compiler can then
+     eliminate dot products and accumulators for unused rows. The order within each active row is preserved.
++  - **Experimental long-context decode on the 40-core M4 Max.** In the 512-key experiment, each group traverses two 256-key chunks under its running maximum, rescales its FP32 sums and accumulators, and writes a single partial. This changes FP32 rounding relative to the ordinary partition schedule. It uses the existing fused attention error bound, with the original score chunk size for bounding local reductions. The experiment is restricted to causal, single-query FP16-output decode at head dimension 128, eight KV heads and 32 query heads, the usual inverse-square-root scale, 64-token paged storage, and 32,769–32,896 visible keys. Reproducible mode and explicit key-length masks retain the ordinary route.
+   - **Short decode, Metal** (head dimension 128, up to 512 keys and 8 rows per KV head). One 512-thread group per
+     output row computes Q·K, the softmax, and P·V, then writes O directly. K and V can be paged. This needs
+     32-lane SIMD-groups and room for 512 threads in the compiled pipeline. Other configurations use Slang decode.
+diff --git a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
+index 2c746b1..8b4c284 100644
+--- a/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
++++ b/dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/AttentionF16.java
+@@ -107,6 +107,7 @@ public final class AttentionF16 implements AutoCloseable {
+     }
+ 
+     private final GpuDevice device;
++    private final boolean longMetalDecode;
+     private final GemmF16 scores;
+     private final Softmax softmax;
+     private final GemmF16 values;
+@@ -119,6 +120,11 @@ public final class AttentionF16 implements AutoCloseable {
+ 
+     private AttentionF16(GpuDevice device, GemmF16 scores, Softmax softmax, GemmF16 values) {
+         this.device = device; this.scores = scores; this.softmax = softmax; this.values = values;
++        var caps = device.capabilities();
++        longMetalDecode = device.adapter().backend() == Backend.METAL && "Apple M4 Max".equals(device.adapter().name())
++                && device.adapter().coreCount() == 40 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
++                && caps.maxGroupThreads() >= 128 && caps.maxGroupSize().x() >= 128
++                && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC);
+     }
+ 
+     /** Compiles the steps with the fastest GEMM the device has, writing O in {@code output}. Needs {@code FP16}. */
+@@ -436,6 +442,14 @@ public final class AttentionF16 implements AutoCloseable {
+         }
+     }
+ 
++    private boolean longPagedDecode(Shape s, int pageSize, GpuBuffer lengths) {
++        return longMetalDecode && subgroups && pageSize == 64 && lengths == null && output() == Precision.FP16
++                && s.queries() == 1 && s.heads() == 32 && s.kvHeads() == 8 && s.headDim() == 128 && s.causal()
++                && s.scale() == (float) (1.0 / Math.sqrt(128.0))
++                && s.keys() >= 32769 && s.keys() <= 32896
++                && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible();
++    }
++
+     private static void checkLengths(GpuBuffer lengths, int lengthGroup, long heads) {
+         if (lengthGroup < 1) throw new IllegalArgumentException("lengthGroup must be positive: " + lengthGroup);
+         if (lengths != null) Checks.range(lengths, 0, Math.ceilDiv(heads, (long) lengthGroup), 4, "lengths");
+@@ -459,7 +473,10 @@ public final class AttentionF16 implements AutoCloseable {
+         var layout = ParameterLayout.of(GemmF16.KERNELS, "attn_flash_" + variant + (output() == Precision.FP32 ? "_f32" : ""));
+         boolean decode = lse == null && decodes(s);   // the log-sum-exp comes from the flash kernels
+         boolean direct = decode && shortDecode(s) && shortDecodePipeline(layout.bytes()) != null;
+-        int[] sp = direct ? new int[]{1, s.keys()} : split(s, decode);
++        boolean longDecode = decode && longPagedDecode(s, pageSize, lengths);
++        boolean wide = longDecode;
++        int[] sp = wide ? new int[]{Math.ceilDiv(s.keys(), 512), 512}
++                : direct ? new int[]{1, s.keys()} : split(s, decode);
+         int splits = sp[0], rowBlocks = Math.ceilDiv(s.heads() / s.kvHeads() * s.queries(), BR);
+         long rows = (long) s.heads() * s.queries();
+         var combineGrid = Grid.linear(device.capabilities(), rows);   // a group per row
+@@ -474,9 +491,12 @@ public final class AttentionF16 implements AutoCloseable {
+         try (var partial = partials(splits, rows, s.headDim());
+              var noLse = lse == null ? scratch(16, "attention-no-lse") : null) {
+             var lseBinding = lse != null ? lse : noLse;
+-            if (decode)
+-                encoder.dispatch(decodePipeline(variant, s.heads() / s.kvHeads() * s.queries(), lengths != null), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params, new Dimensions(1, s.kvHeads(), splits), "attention.decode");
+-            else if (matrixPath(s.headDim()))
++            if (decode) {
++                var pipeline = decodePipeline(variant, s.heads() / s.kvHeads() * s.queries(), lengths != null);
++                String label = wide ? "attention.decode.wide512" : "attention.decode";
++                encoder.dispatch(pipeline, Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params,
++                        new Dimensions(1, s.kvHeads(), splits), label);
++            } else if (matrixPath(s.headDim()))
+                 encoder.dispatch(set.get(2), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params,
+                         new Dimensions(Math.ceilDiv(s.heads() / s.kvHeads() * s.queries(), MATRIX_ROWS), s.kvHeads(), splits), "attention.flash.simdgroup");
+             else
+@@ -738,6 +758,8 @@ public final class AttentionF16 implements AutoCloseable {
+                 AccuracyContract.Bound.formula("|O - exact| <= sum_j (2 eps_max + eps_j) P_j |V_j| + (keys + 2 + 2 B) 2^-24 sum (P + dP) |V| "
+                         + "+ rounding of acc / l and of O; eps_j = 2 max|dS| + (max - s_j + 2 max|dS|) 2^-24 + (B + 2) exp error, B the key blocks. "
+                         + "Subgroup decode sums P in subgroup order. Direct short decode reorders the FP32 dot products, sums of P and sums of P V. "
++                        + "The 512-key paged decode trial combines two 256-key chunks locally before writing its partial; "
++                        + "its FP32 softmax and value sums can round differently from the 256-key split. "
+                         + "An empty row writes exactly zero."), "");
+     }
+ 

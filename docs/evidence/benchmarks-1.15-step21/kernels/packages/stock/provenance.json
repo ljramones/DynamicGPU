@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "exact": {
+      "repo": "/private/tmp/step20-kernels/subsets/only24/candidate",
+      "revision": "e07420a8fe44177602cf5a7faede20a10187a8f2",
+      "base": "3cfeabf0cd3150154c2de06ff394d6712ed7c849",
+      "patch_sha256": "5d669917e620bb82d297858955715a76eb8fa7f00c01c01663913b970ff5dc91"
+    }
+  },
+  "kind": "stock",
+  "changed_jar_entries": [],
+  "bench_switch": false,
+  "step20_receipt": "/private/tmp/step20-kernels/subsets/only24/package/ready.json"
+}

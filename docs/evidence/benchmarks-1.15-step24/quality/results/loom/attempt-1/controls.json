@@ -1,0 +1,786 @@
+[
+  {
+    "id": "locker/values_first/cloze/two_hop-00-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-00-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-01-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-01-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-02-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-02-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-03-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-03-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-04-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-04-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-05-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-05-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-06-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-06-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-07-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-07-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-08-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-08-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-09-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-09-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-10-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-10-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-11-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-11-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-12-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-12-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-13-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-13-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-14-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-14-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-15-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-15-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-16-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-16-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-17-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-17-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-18-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-18-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-19-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-19-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-20-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-20-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-21-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-21-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-22-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-22-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-23-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-23-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-24-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-24-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-25-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-25-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-26-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-26-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-27-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-27-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-28-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-28-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-29-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-29-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-30-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-30-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-31-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "locker/values_first/cloze/two_hop-31-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-00-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-00-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-01-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-01-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-02-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-02-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-03-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-03-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-04-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-04-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-05-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-05-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-06-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-06-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-07-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-07-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-08-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-08-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-09-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-09-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-10-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-10-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-11-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-11-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-12-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-12-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-13-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-13-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-14-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-14-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-15-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-15-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-16-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-16-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-17-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-17-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-18-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-18-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-19-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-19-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-20-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-20-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-21-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-21-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-22-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/bindings_first/cloze/museum-two_hop-22-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-23-a",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  },
+  {
+    "id": "museum/values_first/cloze/museum-two_hop-23-b",
+    "top_same": true,
+    "choice_same": true,
+    "max_candidate_delta": 0.0,
+    "ids_match": true
+  }
+]

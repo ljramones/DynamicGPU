@@ -1,0 +1,1 @@
+{'passed': True, 'fixture': 'edge4', 'package': 'both', 'policy': 'exact4-late32', 'passes': [{'mode': -1, 'vectors': 131, 'ordinary': 64, 'exact': 4096, 'head2': 0, 'combine': 4160}], 'attempt': '/private/tmp/step21/results/dispatch/both-edge4-clean/attempt-1', 'ledger_sha256': '1cd7af4b13cfe0d2a29173ab069f5737fbe9ddcd94a4d66bac81fe264db0343a'}

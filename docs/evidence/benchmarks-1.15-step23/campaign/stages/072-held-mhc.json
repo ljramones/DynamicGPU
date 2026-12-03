@@ -1,0 +1,14 @@
+{
+  "ticket": "072-held-mhc.json",
+  "start_utc": "2026-11-30T17:06:21.447838+00:00",
+  "script": "/private/tmp/step23-arch/run.py",
+  "args": [
+    "mhc",
+    "held"
+  ],
+  "ticket_sha256": "143a3d5afdfc10966c94494c3f0416f90e4b08335dd0b2bec987ccb3dd63787d",
+  "script_sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
+  "exit": 0,
+  "log_sha256": "e74917618d689c191746279af808f08c16b83927ea24c10d0ffb4f6920cbf8bf",
+  "end_utc": "2026-11-30T17:06:43.216348+00:00"
+}
