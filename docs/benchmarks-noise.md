@@ -8,6 +8,21 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Compiled noise graphs
+
+Measured on December 2, 2026 with the M4 Max and Temurin 25.0.4. The workload computes `clamp(Perlin(0.03125) + 0.375 × Value(0.0625), -0.75, 0.75)` with evaluation seed 1337, unit spacing and a grid centered at the origin. The GPU executes all six nodes in one dispatch. Java uses the same root through `NoiseFields` and `FieldSampler`. The parallel CPU pass uses 16 workers.
+
+| Grid | CPU single | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|
+| 256² | 0.586 | 0.123 | 0.152 | 0.129 | 0.246 | 0.214 |
+| 1024² | 9.433 | 0.805 | 0.221 | 0.288 | 0.338 | 0.421 |
+| 64³ | 4.716 | 0.491 | 0.159 | 0.159 | 0.241 | 0.243 |
+| 128³ | 37.811 | 3.101 | 0.320 | 0.482 | 0.650 | 0.879 |
+
+All figures are median milliseconds per completed grid with graph compilation and initial upload outside timing. Resident timings include encoding, submission and waiting on a private output buffer. Readback measures a separate run that writes a reusable shared buffer and copies it to a Java array. The two timings can cross on small grids. At 128³, readback on Metal was 6.4× faster than the parallel CPU pass and readback on MoltenVK was 3.5× faster.
+
+To reproduce, use the hardware and CPU benchmark commands below on the graph branch with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#compiledGraph`, `MetalGpuNoiseBenchmarkTest#compiledGraph` or `VulkanGpuNoiseBenchmarkTest#compiledGraph`. Run each suite separately under `scripts/with-benchmark-lock.py`. The raw GPU files also include kernel-only medians. [CPU timings](evidence/benchmarks-noise-graphs/cpu.csv) · [Metal timings](evidence/benchmarks-noise-graphs/metal.csv) · [MoltenVK timings](evidence/benchmarks-noise-graphs/vulkan.csv)
+
 ## Gradients and normals of sampled grids
 
 Measured on the M4 Max with Temurin 25.0.4 on December 2, 2026. Each pass starts with an existing FP32 scalar grid. CPU times use 16 workers. GPU resident times include recording, submission and completion. Readback times also include downloading the packed result into a Java array. Times are median milliseconds per complete derivative pass. The input grid was filled with default OpenSimplex2, seed 1337 and unit spacing. The height scale was 16.

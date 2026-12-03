@@ -1144,6 +1144,39 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 - **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
   argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
 
+### Compiled noise graphs
+
+`GpuNoiseGraph.compile(device, root)` takes a FastNoiseLite Nouveau 1.3.0 `NoiseNode` from the ordinary fluent graph API. The bridge builds and uploads the program once. Each call supplies its own seed, shape and world coordinates. Each GPU thread evaluates one point. Shared node instances run once at that point, and the result is a scalar FP32 grid with X varying fastest. This API is in development after DynamisGPU 1.15.0.
+
+| Graph nodes | Supported operations |
+|---|---|
+| Sources | Constant, Perlin, Value, ValueCubic, Cellular, OpenSimplex2 and OpenSimplex2S with their 3D rotations |
+| Configured facade | `fastNoiseLite(settings)` with its configured sampling fractal, cellular settings and rotation. The call's evaluation seed overrides the stored seed. |
+| Arithmetic | Add, subtract, multiply, min, max, absolute value, invert, clamp and three-input blend. Blend uses the control value directly and supports extrapolation. |
+
+```java
+NoiseGraph g = NoiseGraph.create();
+NoiseNode field = g.perlin().frequency(0.03125)
+        .add(g.value().frequency(0.0625).multiply(0.375)).clamp(-0.75, 0.75);
+var grid = GpuNoise.Grid3D.cube(128, -64, -64, -64);
+try (var graph = GpuNoiseGraph.compile(device, field);
+     var derivatives = new GpuGridDerivatives(device);
+     var encoder = device.encoder()) {
+    // density and normals are caller-owned storage buffers of 4 and 12 bytes per point.
+    graph.encode3D(encoder, 1337, grid, density, 0);
+    derivatives.encodeSurfaceNormals3D(encoder, grid, density, 0, normals, 0);
+    try (var submission = device.queue().submit(encoder)) {
+        if (!submission.await(Duration.ofSeconds(30))) throw new IllegalStateException("GPU timed out");
+    }
+}
+```
+
+Use `fill2D(seed, grid)` or `fill3D(seed, grid)` for synchronous Java readback. Both have overloads accepting a destination array and float offset. `encode2D` and `encode3D` take a device buffer and float offset. All paths reuse the compiled program. Use each instance on one thread and close it after use.
+
+Compilation rejects unsupported nodes such as coordinate transforms, seed offsets, warp nodes, standalone fractal nodes, 4D or user-defined generators. It also rejects constants and bounds that overflow finite FP32, and graphs requiring more than 32 simultaneously live values in dependency order. Slots are reused after last use, so long chains can fit. Each source is subject to the regular GPU lattice reach check at dispatch.
+
+**Precision.** Source nodes follow the FP32 noise contract below. Constants, frequencies and clamp limits round to float. Arithmetic rounds at each node, and errors from a source can propagate or grow along the graph. The Java graph evaluates coordinates and combiners in double. In the M4 Max suite, all 11,792 source samples per backend matched the independent FP32 reference bit for bit. The largest observed difference against the Java graph was 0.00107 at a 3D simplex branch boundary. The shared-subgraph arithmetic test matched its independent FP32 expression on both backends. [Measured graph throughput](benchmarks-noise.md#compiled-noise-graphs)
+
 ### Gradients and normals from device buffers
 
 `GpuGridDerivatives` takes a scalar grid already in device memory and writes one packed vector per sample. It works with a plain noise fill, a warped fill, or any producer with the same FP32 layout. This pass is in development after 1.15.0.

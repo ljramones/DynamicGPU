@@ -69,12 +69,27 @@ class MockGpuNoiseTest {
         assertThrows(IllegalStateException.class, () -> gpu.fill2D(new Grid2D(1, 1, 0, 0, 1, 1)));
     }
 
+    @Test void graphValidatesBeforeDispatchAndCanBeClosedTwice() {
+        var graph = com.cognitivedynamics.noisegen.graph.NoiseGraph.create();
+        var tile = new Grid2D(33, 32, 0, 0, 1, 1);
+        try (var gpu = GpuNoiseGraph.compile(device, graph.perlin().frequency(2)); var e = device.encoder()) {
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, 2, tile, out, 0));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode3D(e, 2, Grid3D.cube(1, 0, 0, 0), out, Long.MAX_VALUE));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode2D(e, 2, new Grid2D(1, 1, 1e10f, 0, 1, 1), out, 0));
+            assertThrows(IllegalArgumentException.class, () -> gpu.fill2D(2, tile, new float[10], 0));
+            gpu.close();
+            assertThrows(IllegalStateException.class, () -> gpu.fill3D(2, Grid3D.cube(1, 0, 0, 0)));
+        }
+    }
+
     @Test void theParameterBlocksFitThePortableMinimum() {
         for (String k : GpuNoise.KERNELS.kernels()) {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(5, GpuNoise.KERNELS.kernels().size());
+        assertEquals(7, GpuNoise.KERNELS.kernels().size());
+        assertEquals(36, GpuNoise.KERNELS.parameterBytes("noise_graph_2d"));
+        assertEquals(44, GpuNoise.KERNELS.parameterBytes("noise_graph_3d"));
         assertEquals(44, GpuNoise.KERNELS.parameterBytes("grid_derivatives"));
         assertEquals(124, GpuNoise.KERNELS.parameterBytes(GpuNoise.WARP_3D));
     }

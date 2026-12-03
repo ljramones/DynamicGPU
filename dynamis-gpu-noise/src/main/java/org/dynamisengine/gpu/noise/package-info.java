@@ -3,6 +3,7 @@
  * <ul>
  * <li>{@link org.dynamisengine.gpu.noise.GpuNoise}: plain and domain-warped 2D and 3D grids into a device buffer, or read
  * back into a {@code float[]}; created from a device and a {@code FastNoiseLite} or its settings words.</li>
+ * <li>{@link org.dynamisengine.gpu.noise.GpuNoiseGraph} evaluates a compiled FastNoiseLite graph into a 2D or 3D scalar grid.</li>
  * <li>{@link org.dynamisengine.gpu.noise.GpuGridDerivatives} computes packed gradients and unit normals from scalar tiles and volumes already on the device.</li>
  * <li>{@link org.dynamisengine.gpu.noise.GpuNoiseReference}: the same float pipeline on the CPU, the reference of the
  * accuracy contract.</li>

@@ -4,6 +4,8 @@ import com.cognitivedynamics.noisegen.FastNoiseLite;
 import com.cognitivedynamics.noisegen.FastNoiseLite.DomainWarpType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.FractalType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.NoiseType;
+import com.cognitivedynamics.noisegen.graph.NoiseGraph;
+import com.cognitivedynamics.noisegen.graph.NoiseNode;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -18,6 +20,15 @@ import java.util.function.LongSupplier;
 final class NoiseBenchmarkConfigs {
     /** One configuration: the noise facade, and the warp facade for the warped one. */
     record Config(String name, FastNoiseLite noise, FastNoiseLite warp) { }
+
+    static final int GRAPH_SEED = 1337;
+    static final int[] GRAPH_TILES = {256, 1024};
+    static final int[] GRAPH_VOLUMES = {64, 128};
+
+    static NoiseNode graph() {
+        var g = NoiseGraph.create();
+        return g.perlin().frequency(0.03125).add(g.value().frequency(0.0625).multiply(0.375)).clamp(-0.75, 0.75);
+    }
 
     static List<Config> configs() {
         List<Config> c = new ArrayList<>();

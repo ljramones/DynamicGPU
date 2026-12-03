@@ -9,6 +9,10 @@ import com.cognitivedynamics.noisegen.FastNoiseLite.DomainWarpType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.FractalType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.NoiseType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.RotationType3D;
+import com.cognitivedynamics.noisegen.NoiseSettings;
+import com.cognitivedynamics.noisegen.NoiseTypes;
+import com.cognitivedynamics.noisegen.graph.NoiseGraph;
+import com.cognitivedynamics.noisegen.graph.NoiseNode;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.time.Duration;
@@ -422,10 +426,158 @@ abstract class GpuNoiseConformance {
     }
 
     private static void checkSlope(float[] field, int i, int axis, int size, int stride, float step, float result) {
+        double expected = slope(field, i, axis, size, stride, step);
+        assertEquals(expected, result, 1e-7 + Math.abs(expected) * 2e-6);
+    }
+
+    private static double slope(float[] field, int i, int axis, int size, int stride, float step) {
         int left = Math.max(axis - 1, 0), right = Math.min(axis + 1, size - 1);
         double delta = (double) field[i + (right - axis) * stride] - field[i + (left - axis) * stride];
-        double expected = delta / ((double) step * (right - left));
-        assertEquals(expected, result, 1e-7 + Math.abs(expected) * 2e-6);
+        return delta / ((double) step * (right - left));
+    }
+
+    private record GraphLeaf(NoiseNode node, Settings settings) { }
+
+    private static GraphLeaf leaf(NoiseNode node, NoiseType type, float frequency, RotationType3D rotation) {
+        var noise = new FastNoiseLite();
+        noise.SetNoiseType(type);
+        noise.SetFrequency(frequency);
+        noise.SetRotationType3D(rotation);
+        return new GraphLeaf(node, Settings.of(noise));
+    }
+
+    @Test void graphLeavesMatchIndependentFp32SourcesIn2DAnd3D() {
+        var g = NoiseGraph.create();
+        var configured = new FastNoiseLite(17);
+        configured.SetFractalType(FractalType.FBm);
+        configured.SetFrequency(0.0625f);
+        configured.SetFractalOctaves(4);
+        var cell = new FastNoiseLite();
+        cell.SetNoiseType(NoiseType.Cellular);
+        cell.SetFrequency(0.125f);
+        cell.SetCellularDistanceFunction(CellularDistanceFunction.Manhattan);
+        cell.SetCellularReturnType(CellularReturnType.Distance2Add);
+        cell.SetCellularJitter(0.75f);
+        var tile = new Grid2D(67, 5, -19, 2.25f, 0.5f, -0.25f);
+        var volume = new Grid3D(67, 3, 2, -7, 3, -2, 0.5f, -0.25f, 1.25f);
+        for (var test : java.util.List.of(
+                leaf(g.perlin().frequency(0.25), NoiseType.Perlin, 0.25f, RotationType3D.None),
+                leaf(g.simplex().frequency(0.0625), NoiseType.OpenSimplex2, 0.0625f, RotationType3D.None),
+                leaf(g.simplexSmooth().rotation(NoiseTypes.RotationType3D.ImproveXYPlanes).frequency(0.125),
+                        NoiseType.OpenSimplex2S, 0.125f, RotationType3D.ImproveXYPlanes),
+                leaf(g.simplex().rotation(NoiseTypes.RotationType3D.ImproveXZPlanes).frequency(0.125),
+                        NoiseType.OpenSimplex2, 0.125f, RotationType3D.ImproveXZPlanes),
+                leaf(g.value().frequency(-0.125), NoiseType.Value, -0.125f, RotationType3D.None),
+                leaf(g.valueCubic().frequency(0.25), NoiseType.ValueCubic, 0.25f, RotationType3D.None),
+                new GraphLeaf(g.cellular(NoiseTypes.CellularDistanceFunction.Manhattan,
+                        NoiseTypes.CellularReturnType.Distance2Add, 0.75).frequency(0.125), Settings.of(cell)),
+                new GraphLeaf(g.fastNoiseLite(NoiseSettings.from(configured)), Settings.of(configured)))) {
+            var ref = new GpuNoiseReference(test.settings());
+            try (var gpu = GpuNoiseGraph.compile(device, test.node())) {
+                for (int seed : new int[]{0, -939}) {
+                    float[] actual = gpu.fill2D(seed, tile), expected = new float[actual.length], java = new float[actual.length];
+                    for (int y = 0, i = 0; y < tile.height(); y++) for (int x = 0; x < tile.width(); x++, i++) {
+                        expected[i] = ref.noise2D(seed, tile.x(x), tile.y(y));
+                        java[i] = (float) test.node().evaluate2D(seed, tile.x(x), tile.y(y));
+                    }
+                    compare("graph 2D " + test.node().getNodeType(), test.settings(), null, actual, expected, java);
+                    actual = run(volume.count(), 7, 11, (e, b, o) -> gpu.encode3D(e, seed, volume, b, o));
+                    expected = new float[actual.length]; java = new float[actual.length];
+                    int i = 0;
+                    for (int z = 0; z < volume.depth(); z++) for (int y = 0; y < volume.height(); y++) for (int x = 0; x < volume.width(); x++, i++) {
+                        expected[i] = ref.noise3D(seed, volume.x(x), volume.y(y), volume.z(z));
+                        java[i] = (float) test.node().evaluate3D(seed, volume.x(x), volume.y(y), volume.z(z));
+                    }
+                    compare("graph 3D " + test.node().getNodeType(), test.settings(), null, actual, expected, java);
+                }
+            }
+        }
+    }
+
+    @Test void graphCombinersMatchTheFp32ExpressionAndRespectOutputRanges() {
+        var g = NoiseGraph.create();
+        var a = g.perlin().frequency(0.03125);
+        var b = g.value().frequency(0.0625);
+        var shared = a.add(b).abs();
+        var root = g.blend(shared.multiply(a).min(b), shared.subtract(b).invert().max(a),
+                b.add(g.constant(0.375))).clamp(-0.6, 0.7);
+        var na = new FastNoiseLite(); na.SetNoiseType(NoiseType.Perlin); na.SetFrequency(0.03125f);
+        var nb = new FastNoiseLite(); nb.SetNoiseType(NoiseType.Value); nb.SetFrequency(0.0625f);
+        var refA = new GpuNoiseReference(Settings.of(na));
+        var refB = new GpuNoiseReference(Settings.of(nb));
+        var tile = new Grid2D(131, 7, -93.25f, 51.5f, 1.25f, -3.5f);
+        var volume = new Grid3D(67, 4, 3, -16, 7, 2, 0.5f, -0.25f, 1.5f);
+        double worst = 0;
+        try (var gpu = GpuNoiseGraph.compile(device, root)) {
+            for (int seed : new int[]{Integer.MIN_VALUE, 441}) {
+                float[] v = run(tile.count(), 5, 8, (e, buf, o) -> gpu.encode2D(e, seed, tile, buf, o));
+                for (int y = 0; y < tile.height(); y++) for (int x = 0; x < tile.width(); x++) {
+                    float expected = graphExpression(refA.noise2D(seed, tile.x(x), tile.y(y)), refB.noise2D(seed, tile.x(x), tile.y(y)));
+                    worst = Math.max(worst, Math.abs(expected - v[y * tile.width() + x]));
+                }
+                float[] result = new float[(int) volume.count() + 8];
+                java.util.Arrays.fill(result, SENTINEL);
+                gpu.fill3D(seed, volume, result, 3);
+                for (int z = 0; z < volume.depth(); z++) for (int y = 0; y < volume.height(); y++) for (int x = 0; x < volume.width(); x++) {
+                    float expected = graphExpression(refA.noise3D(seed, volume.x(x), volume.y(y), volume.z(z)),
+                            refB.noise3D(seed, volume.x(x), volume.y(y), volume.z(z)));
+                    worst = Math.max(worst, Math.abs(expected - result[3 + (z * volume.height() + y) * volume.width() + x]));
+                }
+                assertEquals(SENTINEL, result[2]);
+                assertEquals(SENTINEL, result[3 + (int) volume.count()]);
+            }
+        }
+        System.out.println(device.adapter().backend() + " composed graph max absolute error vs FP32 expression: " + worst);
+        assertEquals(0, worst, 0);
+    }
+
+    private static float graphExpression(float a, float b) {
+        float shared = Math.abs(a + b);
+        float low = Math.min(shared * a, b), high = Math.max(-(shared - b), a);
+        return Math.clamp(low + (high - low) * (b + 0.375f), -0.6f, 0.7f);
+    }
+
+    @Test void graphConstantsAndLongSharedChains() {
+        var g = NoiseGraph.create();
+        var tile = new Grid2D(1, 1, 0, 0, 0, 0);
+        var minus = g.constant(-0.0);
+        var plus = g.constant(0.0);
+        for (var root : java.util.List.of(minus, minus.min(plus), minus.max(plus), minus.clamp(-0.0, 0.0))) {
+            try (var gpu = GpuNoiseGraph.compile(device, root)) {
+                assertEquals(Float.floatToRawIntBits((float) root.evaluate2D(0, 0, 0)),
+                        Float.floatToRawIntBits(gpu.fill2D(0, tile)[0]));
+            }
+        }
+        NoiseNode chain = g.constant(0.125);
+        var increment = g.constant(0.25);
+        for (int i = 0; i < 200; i++) chain = chain.add(increment);
+        try (var gpu = GpuNoiseGraph.compile(device, chain)) {
+            assertEquals(50.125f, gpu.fill2D(42, tile)[0]);
+        }
+    }
+
+    @Test void graphFeedsNormalsWithoutAnIntermediateReadback() {
+        var g = NoiseGraph.create();
+        var root = g.perlin().frequency(0.0625).add(g.valueCubic().frequency(0.125));
+        var volume = new Grid3D(69, 4, 3, -5, -2, 1, 1, 1, 1);
+        try (var graph = GpuNoiseGraph.compile(device, root); var op = new GpuGridDerivatives(device);
+             var field = buffer(volume.count() + 7)) {
+            float[] normals = run(3 * volume.count(), 1, 7, (e, out, o) -> {
+                graph.encode3D(e, 73, volume, field, 7);
+                op.encodeSurfaceNormals3D(e, volume, field, 7, out, o);
+            });
+            float[] sampled = new float[(int) volume.count()];
+            for (int z = 0; z < volume.depth(); z++) for (int y = 0; y < volume.height(); y++) for (int x = 0; x < volume.width(); x++) {
+                int i = (z * volume.height() + y) * volume.width() + x;
+                sampled[i] = (float) root.evaluate3D(73, volume.x(x), volume.y(y), volume.z(z));
+            }
+            for (int z = 0; z < volume.depth(); z++) for (int y = 0; y < volume.height(); y++) for (int x = 0; x < volume.width(); x++) {
+                int i = (z * volume.height() + y) * volume.width() + x;
+                assertUnit(normals, i, slope(sampled, i, x, volume.width(), 1, 1),
+                        slope(sampled, i, y, volume.height(), volume.width(), 1),
+                        slope(sampled, i, z, volume.depth(), volume.width() * volume.height(), 1));
+            }
+        }
     }
 
     @Test void genericKernelsMatchTheSpecializedOnes() {

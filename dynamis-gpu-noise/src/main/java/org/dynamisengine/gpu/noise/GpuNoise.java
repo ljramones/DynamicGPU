@@ -2,17 +2,12 @@ package org.dynamisengine.gpu.noise;
 
 import com.cognitivedynamics.noisegen.FastNoiseLite;
 import com.cognitivedynamics.noisegen.shaders.NoiseShaders;
-import java.nio.ByteOrder;
-import java.time.Duration;
 import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.dynamisengine.gpu.api.compute.Access;
-import org.dynamisengine.gpu.api.compute.BufferDescriptor;
-import org.dynamisengine.gpu.api.compute.BufferUsage;
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.Dimensions;
 import org.dynamisengine.gpu.api.compute.GpuBuffer;
@@ -21,7 +16,6 @@ import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuComputePipeline;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.KernelLibrary;
-import org.dynamisengine.gpu.api.compute.Placement;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.Checks;
 import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
@@ -87,7 +81,6 @@ public final class GpuNoise implements AutoCloseable {
     public static final double MAX_LATTICE = 0x1p30;
     /** Package-private switch for benchmarks: compile the generic (unspecialized) kernels instead. */
     static boolean specialize = true;
-    private static final Duration WAIT = Duration.ofMinutes(5);
     private static final String[] SETTING_FIELDS = {"seed", "frequency", "noiseType", "rotationType3D", "fractalType",
         "octaves", "lacunarity", "gain", "weightedStrength", "pingPongStrength", "cellularDistanceFunction",
         "cellularReturnType", "cellularJitter", "domainWarpType", "domainWarpAmp", "reserved"};
@@ -230,13 +223,14 @@ public final class GpuNoise implements AutoCloseable {
     private final Settings noise;
     private final Settings warp;          // null for a plain instance
     private final Map<String, GpuComputePipeline> pipelines = new HashMap<>();
-    private GpuBuffer readback;
+    private final NoiseReadback readback;
     private boolean closed;
 
     private GpuNoise(GpuDevice device, Settings noise, Settings warp) {
         this.device = Checks.notNull(device, "device");
         this.noise = Checks.notNull(noise, "settings");
         this.warp = warp;
+        readback = new NoiseReadback(device);
         for (String k : warp == null ? List.of(GRID_2D, GRID_3D) : List.of(WARP_2D, WARP_3D)) {
             int bytes = KERNELS.parameterBytes(k);
             if (bytes > device.capabilities().maxParameterBytes()) {
@@ -329,8 +323,8 @@ public final class GpuNoise implements AutoCloseable {
 
     /** Fills {@code grid} on the GPU, waits, and copies it into {@code dest} from {@code destOffset}. */
     public void fill2D(Grid2D grid, float[] dest, int destOffset) {
-        int n = hostRange(grid.count(), dest, destOffset);
-        run(n, (e, b) -> encode2D(e, grid, b, 0), dest, destOffset);
+        open();
+        readback.fill(grid.count(), dest, destOffset, (e, b) -> encode2D(e, grid, b, 0));
     }
 
     /** Fills {@code grid} on the GPU, waits, and returns it (x fastest, then y, then z). */
@@ -342,38 +336,8 @@ public final class GpuNoise implements AutoCloseable {
 
     /** Fills {@code grid} on the GPU, waits, and copies it into {@code dest} from {@code destOffset}. */
     public void fill3D(Grid3D grid, float[] dest, int destOffset) {
-        int n = hostRange(grid.count(), dest, destOffset);
-        run(n, (e, b) -> encode3D(e, grid, b, 0), dest, destOffset);
-    }
-
-    private interface Body { void encode(GpuCommandEncoder e, GpuBuffer out); }
-
-    private static int hostRange(long count, float[] dest, int destOffset) {
-        Checks.notNull(dest, "dest");
-        if (destOffset < 0 || destOffset > dest.length || dest.length - destOffset < count) {
-            throw new IllegalArgumentException("dest holds " + dest.length + " floats; the grid needs " + count + " from " + destOffset);
-        }
-        return (int) count;
-    }
-
-    /** Encodes into a reused shared buffer, submits, waits and copies out through a mapping. */
-    private void run(int n, Body body, float[] dest, int destOffset) {
         open();
-        long bytes = 4L * n;
-        if (readback == null || readback.bytes() < bytes) {
-            if (readback != null) { readback.close(); readback = null; }
-            readback = device.allocate(new BufferDescriptor(bytes, EnumSet.of(BufferUsage.STORAGE, BufferUsage.MAP_READ),
-                    Placement.SHARED).withLabel("noise"));
-        }
-        try (var encoder = device.encoder()) {
-            body.encode(encoder, readback);
-            try (var submission = device.queue().submit(encoder)) {
-                if (!submission.await(WAIT)) throw new ComputeException(ComputeException.Code.TIMEOUT, "noise fill timed out after " + WAIT);
-            }
-        }
-        try (var mapping = readback.map(Access.READ)) {
-            mapping.bytes().order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(0, dest, destOffset, n);
-        }
+        readback.fill(grid.count(), dest, destOffset, (e, b) -> encode3D(e, grid, b, 0));
     }
 
     private void checkTarget(GpuBuffer out, long offset, long count) {
@@ -495,6 +459,6 @@ public final class GpuNoise implements AutoCloseable {
         closed = true;
         for (var p : pipelines.values()) p.close();
         pipelines.clear();
-        if (readback != null) { readback.close(); readback = null; }
+        readback.close();
     }
 }

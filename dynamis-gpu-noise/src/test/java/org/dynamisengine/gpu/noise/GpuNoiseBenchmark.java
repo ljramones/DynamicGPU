@@ -143,6 +143,41 @@ abstract class GpuNoiseBenchmark {
         }
     }
 
+    @Test void compiledGraph() {
+        int seed = NoiseBenchmarkConfigs.GRAPH_SEED;
+        try (var graph = GpuNoiseGraph.compile(device, NoiseBenchmarkConfigs.graph())) {
+            for (int n : NoiseBenchmarkConfigs.GRAPH_TILES) {
+                var grid = NoiseBenchmarkConfigs.grid2D(n);
+                try (var out = buffer(grid.count())) {
+                    float[] dest = new float[(int) grid.count()];
+                    measureGraph("2D", n, dest.length, e -> graph.encode2D(e, seed, grid, out, 0),
+                            () -> graph.fill2D(seed, grid, dest, 0));
+                }
+            }
+            for (int n : NoiseBenchmarkConfigs.GRAPH_VOLUMES) {
+                var grid = NoiseBenchmarkConfigs.grid3D(n);
+                try (var out = buffer(grid.count())) {
+                    float[] dest = new float[(int) grid.count()];
+                    measureGraph("3D", n, dest.length, e -> graph.encode3D(e, seed, grid, out, 0),
+                            () -> graph.fill3D(seed, grid, dest, 0));
+                }
+            }
+        }
+    }
+
+    private void measureGraph(String dims, int n, int samples, Consumer<GpuCommandEncoder> encode, Runnable read) {
+        double kernel = kernelNanos(encode), resident = residentNanos(encode);
+        double readback = NoiseBenchmarkConfigs.median(() -> {
+            long start = System.nanoTime();
+            read.run();
+            return System.nanoTime() - start;
+        }, 7, 300_000_000L);
+        String backend = device.adapter().backend().toString();
+        NoiseBenchmarkConfigs.csv("graph-" + backend + ".csv", "backend,dimensions,edge,samples,kernel_ns,resident_ns,readback_ns",
+                String.join(",", backend, dims, "" + n, "" + samples, "%.1f".formatted(kernel),
+                        "%.1f".formatted(resident), "%.1f".formatted(readback)));
+    }
+
     @Test void throughput() {
         System.out.println("noise-bench device " + device.adapter().name() + " (" + device.adapter().backend() + ")");
         // The write ceiling: the device's own buffer fill of a 4096^2 FP32 grid (64 MiB), for the simplest fields

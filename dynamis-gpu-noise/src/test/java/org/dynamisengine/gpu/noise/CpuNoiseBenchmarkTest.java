@@ -3,6 +3,9 @@ package org.dynamisengine.gpu.noise;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cognitivedynamics.noisegen.FastNoiseLite;
+import com.cognitivedynamics.noisegen.field.FieldSampler;
+import com.cognitivedynamics.noisegen.field.NoiseFields;
+import java.util.Arrays;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import org.dynamisengine.gpu.noise.NoiseBenchmarkConfigs.Config;
@@ -31,6 +34,43 @@ class CpuNoiseBenchmarkTest {
             throw new IllegalStateException(e);
         }
         if (FastNoiseLite.isSimdActive() != on) throw new IllegalStateException("SIMD did not switch " + (on ? "on" : "off"));
+    }
+
+    @Test void compiledGraph() {
+        var graph = NoiseBenchmarkConfigs.graph();
+        var tile = NoiseFields.of2D(graph, NoiseBenchmarkConfigs.GRAPH_SEED);
+        var volume = NoiseFields.of3D(graph, NoiseBenchmarkConfigs.GRAPH_SEED);
+        try (var pool = new ForkJoinPool(Runtime.getRuntime().availableProcessors())) {
+            for (int n : NoiseBenchmarkConfigs.GRAPH_TILES) {
+                var g = NoiseBenchmarkConfigs.grid2D(n);
+                float[] single = new float[(int) g.count()], parallel = single.clone();
+                graphRow("2D", n, single, parallel,
+                        () -> FieldSampler.fillGrid2D(tile, single, 0, n, n, g.originX(), g.originY(), 1, 1),
+                        () -> FieldSampler.fillGrid2D(tile, parallel, 0, n, n, g.originX(), g.originY(), 1, 1, pool));
+            }
+            for (int n : NoiseBenchmarkConfigs.GRAPH_VOLUMES) {
+                var g = NoiseBenchmarkConfigs.grid3D(n);
+                float[] single = new float[(int) g.count()], parallel = single.clone();
+                graphRow("3D", n, single, parallel,
+                        () -> FieldSampler.fillGrid3D(volume, single, 0, n, n, n, g.originX(), g.originY(), g.originZ(), 1, 1, 1),
+                        () -> FieldSampler.fillGrid3D(volume, parallel, 0, n, n, n, g.originX(), g.originY(), g.originZ(), 1, 1, 1, pool));
+            }
+        }
+    }
+
+    private static void graphRow(String dims, int n, float[] single, float[] parallel, Runnable one, Runnable many) {
+        double seq = graphTime(one), par = graphTime(many);
+        assertTrue(Arrays.equals(single, parallel));
+        NoiseBenchmarkConfigs.csv("graph-cpu.csv", "dimensions,edge,samples,sequential_ns,parallel_ns",
+                String.join(",", dims, "" + n, "" + single.length, "%.1f".formatted(seq), "%.1f".formatted(par)));
+    }
+
+    private static double graphTime(Runnable fill) {
+        return NoiseBenchmarkConfigs.median(() -> {
+            long start = System.nanoTime();
+            fill.run();
+            return System.nanoTime() - start;
+        }, 9, 700_000_000L);
     }
 
     @Test void throughput() throws Exception {
