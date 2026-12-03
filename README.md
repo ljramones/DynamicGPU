@@ -90,7 +90,7 @@ for actual hardware results and remaining validation.
 ## Runtime Geometry Upload Path
 
 Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
-graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.1.0 supplies
+graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.2.0 supplies
 the packed bytes. This connector first appears in source after the 1.15.0 release.
 
 ```java

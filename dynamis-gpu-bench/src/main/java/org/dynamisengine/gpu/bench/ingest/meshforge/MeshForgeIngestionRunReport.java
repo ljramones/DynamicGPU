@@ -1,7 +1,7 @@
 package org.dynamisengine.gpu.bench.ingest.meshforge;
 
 import org.dynamisengine.gpu.bench.ingest.ValidationSummary;
-import org.dynamisengine.meshforge.gpu.cache.RuntimeGeometryLoader;
+import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 /**
  * Report for one MeshForge fixture ingestion run.

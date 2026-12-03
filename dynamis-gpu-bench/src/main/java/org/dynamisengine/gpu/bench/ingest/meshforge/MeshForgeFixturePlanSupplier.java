@@ -6,7 +6,7 @@ import java.util.Objects;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
 import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
 import org.dynamisengine.gpu.bench.ingest.GpuGeometryUploadPlanSupplier;
-import org.dynamisengine.meshforge.gpu.cache.RuntimeGeometryLoader;
+import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 /**
  * MeshForge-backed plan supplier for one fixture path.

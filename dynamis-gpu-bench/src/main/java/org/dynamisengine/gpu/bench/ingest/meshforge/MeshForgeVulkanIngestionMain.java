@@ -3,7 +3,7 @@ package org.dynamisengine.gpu.bench.ingest.meshforge;
 import org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutor;
 import org.dynamisengine.gpu.bench.ingest.DefaultGeometryUploadValidation;
 import org.dynamisengine.meshforge.api.Packers;
-import org.dynamisengine.meshforge.gpu.cache.RuntimeGeometryLoader;
+import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 import org.dynamisengine.meshforge.loader.MeshLoaders;
 
 import java.nio.file.Files;
