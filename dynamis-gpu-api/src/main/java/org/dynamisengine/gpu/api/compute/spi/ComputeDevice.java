@@ -152,7 +152,7 @@ public final class ComputeDevice implements GpuDevice {
                 Encoder e = (Encoder) encoder; e.valid();
                 require(e.batchStorage == null && e.errorChecks.isEmpty() && e.commands.stream().noneMatch(c -> c instanceof Download), "External recordings hold no readbacks");
                 require(e.waits.isEmpty() && e.signals.isEmpty(), "External recordings take no fence operations: the caller's submission orders them");
-                var prepared = driver.recordInto(commandBuffer, List.copyOf(e.commands));
+                var prepared = driver.recordOperationsInto(commandBuffer, List.copyOf(e.commands));
                 e.consumed = true; handles.remove(e);
                 // the resources stay in use (recorded) until the caller says its command buffer has completed
                 AutoCloseable[] self = new AutoCloseable[1];
@@ -370,7 +370,7 @@ public final class ComputeDevice implements GpuDevice {
         }
     }
     private final class Encoder implements GpuCommandEncoder {
-        final List<Command> commands = new ArrayList<>();
+        final List<Operation> commands = new ArrayList<>();
         /** The resources each command uses, parallel to {@code commands} (for recordings, which rebind). */
         final List<List<Resource>> commandResources = new ArrayList<>();
         final Set<Resource> used = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -516,7 +516,7 @@ public final class ComputeDevice implements GpuDevice {
             dispatchLabels.add(effective);
             return this;
         }
-        void add(Command c, Resource... rs) { commands.add(c); commandResources.add(List.of(rs)); }
+        void add(Operation c, Resource... rs) { commands.add(c); commandResources.add(List.of(rs)); }
         @Override public GpuCommandEncoder profile() { valid(); profile = true; return this; }
         @Override public GpuCommandEncoder label(String label) { valid(); this.label = label == null ? "" : label; return this; }
         @Override public GpuCommandEncoder name(String name) { valid(); this.name = name == null ? "" : name; return this; }
@@ -559,7 +559,7 @@ public final class ComputeDevice implements GpuDevice {
         var fences = new ArrayList<Fence>(); e.waits.forEach(u -> fences.add(u.fence())); e.signals.forEach(u -> fences.add(u.fence()));
         try {
             if (e.batchStorage != null) e.download(e.batchStorage, e.batchReadback);
-            job = driver.submit(q.hardware, List.copyOf(e.commands), e.profile, ops(e.waits), ops(e.signals));
+            job = driver.submitOperations(q.hardware, List.copyOf(e.commands), e.profile, ops(e.waits), ops(e.signals));
         }
         catch (RuntimeException ex) {
             var reads = e.commands.stream().filter(c -> c instanceof Download).map(c -> ((Download) c).result()).toList();
@@ -579,7 +579,7 @@ public final class ComputeDevice implements GpuDevice {
     private final class Submission implements GpuSubmission {
         final List<ErrorCheck> errorChecks;
         final GpuReadback batchReadback;
-        final List<Command> commands;
+        final List<Operation> commands;
         final Runnable done;
         final Job job;
         String name = "";
@@ -590,7 +590,7 @@ public final class ComputeDevice implements GpuDevice {
         ComputeException error;
         java.util.OptionalLong gpuNanos = java.util.OptionalLong.empty();
         List<Duration> dispatchTimes = List.of();
-        Submission(List<ErrorCheck> errorChecks, GpuReadback batchReadback, List<Command> commands, Runnable done, Job job) {
+        Submission(List<ErrorCheck> errorChecks, GpuReadback batchReadback, List<Operation> commands, Runnable done, Job job) {
             this.errorChecks = errorChecks; this.batchReadback = batchReadback; this.commands = commands; this.done = done; this.job = job;
         }
         void poll() {
@@ -663,7 +663,7 @@ public final class ComputeDevice implements GpuDevice {
         }
     }
     private final class Recording implements GpuRecording {
-        final List<Command> commands;
+        final List<Operation> commands;
         final List<List<Resource>> commandResources;
         /** How many commands use each resource; each resource is retained once while counted. */
         final Map<Resource, Integer> counts = new IdentityHashMap<>();
@@ -682,7 +682,7 @@ public final class ComputeDevice implements GpuDevice {
             for (var r : e.used) if (!counts.containsKey(r)) r.release(); // never the case; keeps the books exact
             dispatchIndex = java.util.stream.IntStream.range(0, commands.size()).filter(i -> commands.get(i) instanceof Dispatch).toArray();
             Prepared p;
-            try { p = driver.prepare(List.copyOf(commands), e.profile); }
+            try { p = driver.prepareOperations(List.copyOf(commands), e.profile); }
             catch (RuntimeException ex) { counts.keySet().forEach(Resource::release); throw ex; }
             prepared = p; handles.add(this);
         }
@@ -754,7 +754,7 @@ public final class ComputeDevice implements GpuDevice {
         for (var res : inUse) res.recorded++;
         Job job;
         var fences = new ArrayList<Fence>(); r.waits.forEach(u -> fences.add(u.fence())); r.signals.forEach(u -> fences.add(u.fence()));
-        try { job = driver.submit(r.prepared, List.copyOf(r.commands), ops(r.waits), ops(r.signals)); }
+        try { job = driver.submitOperations(r.prepared, List.copyOf(r.commands), ops(r.waits), ops(r.signals)); }
         catch (RuntimeException ex) {
             for (var res : inUse) res.recorded--;
             if (ex instanceof ComputeException error && error.code() == DEVICE_LOST) queueFailure = error;
@@ -766,7 +766,7 @@ public final class ComputeDevice implements GpuDevice {
         var q = (Queue) queue(QueueKind.COMPUTE);
         submission.queue = q; q.submitted++; r.running = submission; queuesPending.get(0).add(submission); return submission;
     }
-    private static long transferBytes(List<Command> commands) {
+    private static long transferBytes(List<Operation> commands) {
         long bytes = 0;
         for (var c : commands) {
             if (c instanceof Upload u) bytes += u.data().length;

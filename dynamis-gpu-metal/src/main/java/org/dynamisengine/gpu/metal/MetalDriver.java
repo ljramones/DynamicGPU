@@ -147,6 +147,13 @@ final class MetalDriver implements ComputeDriver {
     }
     @Override public long nativeFence(Object fence) { return n.pointer("dg_event_native", (MemorySegment) fence).address(); }
     @Override public Job submit(int q, List<Command> commands, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
+        return submitOperations(q, commands, profile, waits, signals);
+    }
+    @Override public Prepared prepareOperations(List<? extends Operation> commands, boolean profile) { return new Unprepared(profile); }
+    @Override public Job submitOperations(Prepared prepared, List<? extends Operation> commands, List<FenceOp> waits, List<FenceOp> signals) {
+        return submitOperations(0, commands, prepared instanceof Unprepared u && u.profile(), waits, signals);
+    }
+    @Override public Job submitOperations(int q, List<? extends Operation> commands, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
         int dispatches = (int) commands.stream().filter(c -> c instanceof Dispatch).count();
         return submitBatch(q, commands, profile ? dispatches : 0, waits, signals);
     }
@@ -161,7 +168,7 @@ final class MetalDriver implements ComputeDriver {
         int r = n.integer("dg_event_wait", (MemorySegment) fence, value, nanos); if (r < 0) throw n.error("event wait"); return r == 1;
     }
     @Override public void releaseFence(Object fence) { n.release("dg_event_release", (MemorySegment) fence); }
-    private Job submitBatch(int q, List<Command> commands, int profiled, List<FenceOp> waits, List<FenceOp> signals) {
+    private Job submitBatch(int q, List<? extends Operation> commands, int profiled, List<FenceOp> waits, List<FenceOp> signals) {
         var batch = n.pointer("dg_batch_create_on", device, q);
         for (var w : waits) n.check("dg_batch_wait_event", batch, (MemorySegment) w.fence(), w.value());
         // a device without stage-boundary counters runs unprofiled

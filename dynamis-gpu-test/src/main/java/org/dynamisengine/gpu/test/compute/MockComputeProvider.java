@@ -47,7 +47,17 @@ public final class MockComputeProvider implements GpuProvider {
             return d;
         }
         @Override public void releasePipeline(Object p) { pipelinesReleased++; }
-        @Override public Job submit(List<Command> commands) {
+        @Override public Prepared prepareOperations(List<? extends Operation> commands, boolean profile) { return new Unprepared(profile); }
+        @Override public Job submitOperations(Prepared prepared, List<? extends Operation> commands, List<FenceOp> waits, List<FenceOp> signals) {
+            return submitOperations(0, commands, false, waits, signals);
+        }
+        @Override public Job submitOperations(int queue, List<? extends Operation> commands, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
+            if (queue != 0 || !waits.isEmpty() || !signals.isEmpty())
+                throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Mock has one queue and no fences");
+            return scheduled(commands);
+        }
+        @Override public Job submit(List<Command> commands) { return scheduled(commands); }
+        private Job scheduled(List<? extends Operation> commands) {
             ComputeException failure = nextFailure; nextFailure = null;
             return new Job() {
                 int polls = pollsBeforeCompletion;
@@ -61,7 +71,7 @@ public final class MockComputeProvider implements GpuProvider {
                 @Override public void close() { jobsClosed++; }
             };
         }
-        private void execute(Command command) {
+        private void execute(Operation command) {
             switch (command) {
                 case Upload u -> region(u.destination()).put(u.data());
                 case Download d -> {

@@ -358,7 +358,7 @@ final class VulkanComputeDriver implements ComputeDriver {
         Allocation[] stages;               // per command index: upload source or download destination
         final Map<GpuReadback, Allocation> reads = new LinkedHashMap<>();
         VkCommandBuffer cmd;
-        List<Command> recorded;            // the commands the command buffer holds
+        List<? extends Operation> recorded;            // the commands the command buffer holds
         final boolean profile;             // a timestamp pair around each dispatch, after the submission's pair
         int queryCount;
         final VkQueue target;              // the queue it is submitted to, and the pool its command buffer comes from
@@ -369,9 +369,9 @@ final class VulkanComputeDriver implements ComputeDriver {
         /** Records into a caller's command buffer: no fence, no timestamps, no begin/end; the caller submits it. */
         final boolean external;
 
-        Batch(List<Command> commands, boolean profile) { this(commands, profile, 0, null); }
-        Batch(List<Command> commands, boolean profile, int q) { this(commands, profile, q, null); }
-        Batch(List<Command> commands, boolean profile, int q, VkCommandBuffer externalCommands) {
+        Batch(List<? extends Operation> commands, boolean profile) { this(commands, profile, 0, null); }
+        Batch(List<? extends Operation> commands, boolean profile, int q) { this(commands, profile, q, null); }
+        Batch(List<? extends Operation> commands, boolean profile, int q, VkCommandBuffer externalCommands) {
             this.profile = profile; this.external = externalCommands != null;
             boolean onTransfer = q == 1 && transfer != null;
             target = onTransfer ? transfer : queue; commandPool = onTransfer ? transferPool : pool;
@@ -435,7 +435,7 @@ final class VulkanComputeDriver implements ComputeDriver {
         }
 
         /** (Re-)records the command buffer for {@code commands}, which match the batch's command list in shape. */
-        void record(List<Command> commands) {
+        void record(List<? extends Operation> commands) {
             try (var stack = MemoryStack.stackPush()) {
                 if (!external) {
                     if (recorded != null) check(vkResetCommandBuffer(cmd, 0), "reset compute commands");
@@ -479,8 +479,8 @@ final class VulkanComputeDriver implements ComputeDriver {
         }
 
         /** Brings the batch up to date with {@code commands} (new parameters or bindings) and submits it. */
-        Job submit(List<Command> commands, boolean oneShot) { return submit(commands, oneShot, List.of(), List.of()); }
-        Job submit(List<Command> commands, boolean oneShot, List<FenceOp> waits, List<FenceOp> signals) {
+        Job submit(List<? extends Operation> commands, boolean oneShot) { return submit(commands, oneShot, List.of(), List.of()); }
+        Job submit(List<? extends Operation> commands, boolean oneShot, List<FenceOp> waits, List<FenceOp> signals) {
             if (recorded != null && !commands.equals(recorded)) {
                 boolean rerecord = false;
                 for (int i = 0; i < commands.size(); i++) {
@@ -685,9 +685,15 @@ final class VulkanComputeDriver implements ComputeDriver {
     }
     @Override public long nativeFence(Object fence) { return (Long) fence; }
     @Override public Prepared recordInto(long commandBuffer, List<Command> commands) {
+        return recordOperationsInto(commandBuffer, commands);
+    }
+    @Override public Prepared recordOperationsInto(long commandBuffer, List<? extends Operation> commands) {
         return new Batch(commands, false, 0, new VkCommandBuffer(commandBuffer, device));
     }
     @Override public Job submit(int q, List<Command> commands, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
+        return submitOperations(q, commands, profile, waits, signals);
+    }
+    @Override public Job submitOperations(int q, List<? extends Operation> commands, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
         var batch = new Batch(commands, profile, q);
         try { return batch.submit(commands, true, waits, signals); } catch (RuntimeException | Error ex) { batch.close(); throw ex; }
     }
@@ -696,6 +702,9 @@ final class VulkanComputeDriver implements ComputeDriver {
         try { return batch.submit(commands, true, waits, signals); } catch (RuntimeException | Error ex) { batch.close(); throw ex; }
     }
     @Override public Job submit(Prepared prepared, List<Command> commands, List<FenceOp> waits, List<FenceOp> signals) {
+        return submitOperations(prepared, commands, waits, signals);
+    }
+    @Override public Job submitOperations(Prepared prepared, List<? extends Operation> commands, List<FenceOp> waits, List<FenceOp> signals) {
         return ((Batch) prepared).submit(commands, false, waits, signals);
     }
     // Fences: timeline semaphores (Vulkan 1.2 timelineSemaphore).
@@ -729,6 +738,7 @@ final class VulkanComputeDriver implements ComputeDriver {
         var batch = new Batch(commands, profile);
         try { return batch.submit(commands, true); } catch (RuntimeException | Error ex) { batch.close(); throw ex; }
     }
+    @Override public Prepared prepareOperations(List<? extends Operation> commands, boolean profile) { return new Batch(commands, profile); }
     @Override public Prepared prepare(List<Command> commands) { return prepare(commands, false); }
     @Override public Prepared prepare(List<Command> commands, boolean profile) { return new Batch(commands, profile); }
     @Override public Job submit(Prepared prepared, List<Command> commands) { return ((Batch) prepared).submit(commands, false); }
