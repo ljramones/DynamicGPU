@@ -52,7 +52,7 @@ jobs:
           esac
           # Until 1.2.0 is published, verify against the exact producer commit in its review PR.
           mkdir "$RUNNER_TEMP/meshforge-runtime"
-          curl -fsSL --retry 3 https://codeload.github.com/ljramones/MeshForge/tar.gz/13a0d68394f8055482b32ddd72e72439495f98d4 |
+          curl -fsSL --retry 3 https://codeload.github.com/ljramones/MeshForge/tar.gz/4ffb01aa7ec2daaa8f14a668913c70428c62b710 |
             tar -xz --strip-components=1 -C "$RUNNER_TEMP/meshforge-runtime"
           mvn -B -ntp -f "$RUNNER_TEMP/meshforge-runtime/pom.xml" -pl meshforge-runtime -am -DskipTests install
       - name: Verify
