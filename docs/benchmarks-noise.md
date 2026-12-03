@@ -1,13 +1,16 @@
 # GPU noise benchmarks: `GpuNoise` against FastNoiseLite on the CPU
 
-This page measures what the GPU can do with FastNoiseLite noise. It compares `GpuNoise` (module `dynamis-gpu-noise`,
-see [GPU noise](primitives.md#gpu-noise-dynamis-gpu-noise)) with FastNoiseLite Nouveau 1.3.0's own CPU bulk fills,
-on the same grids and the same machine. Both sides compute the same function: the hardware tests check every GPU
-element against the CPU reference (bit for bit on this machine) and the facade.
+On the Apple M4 Max, DynamisGPU 1.15.0’s native Metal backend beat the fastest CPU fill in **58 of 91 cases**
+after returning the results to Java. MoltenVK won **51 of 91**. Both won all 15 comparisons at 4096² or 256³.
+The largest Metal speedup was **30.2×** for a 4096² domain-warped, four-octave OpenSimplex2 field.
+
+Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU and both GPU backends.
+The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
+[Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
 ## Machine and software
 
-| | |
+| Component | Benchmark environment |
 |---|---|
 | Machine | MacBook Pro, Apple M4 Max: 16 CPU cores (12 performance, 4 efficiency), 40-core GPU, 128 GB unified memory |
 | OS | macOS 27.0.1 (build 26A434) |
@@ -16,7 +19,8 @@ element against the CPU reference (bit for bit on this machine) and the facade.
 | Vulkan | MoltenVK 1.4.1 (Vulkan 1.4.334) from the Vulkan SDK 1.4.341.0; fast math off through `VK_EXT_layer_settings` |
 | Shader build | slangc 2026.1-52-gc8ddf20bb, through `ShaderBuild` (`-O0`, no contraction) |
 | Noise library | `com.cognitivedynamics:fastnoiselitenouveau:1.3.0` |
-| DynamisGPU | branch `feat/gpu-noise` on 1.14.1 |
+| DynamisGPU | Release `v1.15.0`, commit `4b5dd57` |
+| Run | December 2, 2026, 19:23–19:29 EST. The machine began on battery at 65%. |
 
 ## What is measured
 
@@ -30,7 +34,7 @@ element against the CPU reference (bit for bit on this machine) and the facade.
   - Warped OpenSimplex2 FBm 4, 2D only: a single OpenSimplex2 domain warp (amplitude 30, frequency 0.005), then the
     FBm.
 - **GPU kernel:** GPU time per fill, from `GpuSubmission.gpuTime()` (device timestamps). Fills run back to back in one
-  submission of at least 20 ms of GPU time; the figure is the median of five such rounds, after a warm-up round.
+  submission targeting 20 ms of GPU time, capped at 4096 fills. The figure is the median of five rounds after warm-up.
 - **GPU resident:** the wall time of one fill into a device buffer, from encoding to completion. The results stay on the
   GPU, for a consumer such as a renderer.
 - **GPU read-back:** the wall time of `GpuNoise.fill2D/fill3D` into a `float[]`. It encodes into a shared buffer the
@@ -43,14 +47,15 @@ element against the CPU reference (bit for bit on this machine) and the facade.
 
   The warped configuration has no bulk fill in the library. Its CPU time is `DomainWarp(Vector2)` then `GetNoise` per
   point, with rows split across the pool for the parallel time.
-- **Timing:** every wall-time figure is a median, after at least 0.3 s of warm-up. There are at least 3 timed runs
-  (7 for the GPU wall times), and more until a second has passed (0.3 s for the GPU wall times). The desktop was
-  idle apart from the benchmark.
+- Each wall time is a median. Warm-up targets 0.3 s (2 to 51 fills). The timed CPU rounds target 1 s with at least
+  three fills. GPU wall-time rounds target 0.3 s with at least seven fills. Both stop after at most 200 timed fills.
+  The three suites ran sequentially under the project benchmark lock.
 
 ## Reproducing
 
 ```sh
 cd DynamisGPU
+# Start in a fresh checkout of v1.15.0 with the release dependencies installed.
 # native Metal
 mvn -pl dynamis-gpu-metal,dynamis-gpu-noise -am -Pmetal-native,metal-hardware -Dnoise.benchmark=true \
   -Dtest=MetalGpuNoiseBenchmarkTest -Dsurefire.failIfNoSpecifiedTests=false test
@@ -60,244 +65,237 @@ VK_DRIVER_FILES=$SDK/share/vulkan/icd.d/MoltenVK_icd.json mvn -pl dynamis-gpu-vu
   -Pvulkan-hardware -Ddynamisgpu.vk.loader=$SDK/lib/libvulkan.1.dylib -Dnoise.benchmark=true \
   -Dtest=VulkanGpuNoiseBenchmarkTest -Dsurefire.failIfNoSpecifiedTests=false test
 # CPU baselines (the module's surefire line adds --add-modules jdk.incubator.vector)
-mvn -pl dynamis-gpu-noise -Dnoise.benchmark=true -Dtest=CpuNoiseBenchmarkTest -Dsurefire.failIfNoSpecifiedTests=false test
+mvn -pl dynamis-gpu-noise -am -Dnoise.benchmark=true -Dtest=CpuNoiseBenchmarkTest -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-Results print to stdout (kept in `target/surefire-reports`) and go to `dynamis-gpu-noise/target/noise-benchmark/`:
-`gpu-METAL.csv`, `gpu-VULKAN.csv`, `cpu.csv` and `ablation-*.csv`. Run the three commands one after another, never
-together, so that they do not compete for the machine.
+Run the three commands in order. The harness appends to `gpu-METAL.csv`, `gpu-VULKAN.csv`, `cpu.csv` and
+`ablation-*.csv` under `dynamis-gpu-noise/target/noise-benchmark/`. Start each sweep with an empty benchmark
+output directory to keep its results together. Surefire also captures the console output in `target/surefire-reports`.
 
 ## Summary
 
-Measured on 2026-12-02. The M4 Max GPU and the native Metal backend:
+- **Keeping data on the GPU.** At 4096², Metal ran the Perlin kernel in 0.425 ms. A single fill into a device buffer
+  took 0.592 ms including submission and completion. Returning the same 64 MiB to a Java array took 1.744 ms.
+- **Returning data to Java.** Speedups over the fastest CPU fill on the largest grids ranged from 1.40× to
+  30.25× on Metal and from 1.38× to 16.55× on MoltenVK. The endpoints were 2D Value and warped FBm.
+- **Grid size.** For unwarped 2D OpenSimplex2 and Perlin, both GPU backends first won at 1024². Value needed
+  2048² on both. Native Metal first won at 128² for Cellular and four-octave FBm and at 64² for eight-octave FBm.
+- **Heavy 3D fields.** At 256³, eight-octave FBm took 104.39 ms on the fastest CPU path, 6.15 ms on Metal,
+  and 14.48 ms on MoltenVK including read-back. The two GPU kernels took 4.81 ms and 13.01 ms respectively.
 
-- **GPU throughput (kernel time, native Metal):**
-  - **Simple fields:** OpenSimplex2, Perlin, Value and OpenSimplex2 FBm 1 run at 0.025 to 0.034 ns/sample, or 29 to
-    40 Gsamples/s, in 2D and 3D. They run at the same speed whatever the noise type, so writing the output limits
-    them, not arithmetic. 64 MiB of floats in about 0.43 ms is about 155 GB/s.
-  - **Heavier fields:**
+### Comparison with the earlier run
 
-    | Field | 2D | 3D |
-    |---|---|---|
-    | Cellular | 24 Gsamples/s | 8.4 Gsamples/s |
-    | OpenSimplex2 FBm 4 | 14.4 Gsamples/s | 7.4 Gsamples/s |
-    | OpenSimplex2 FBm 8 | 7.4 Gsamples/s | 3.5 Gsamples/s |
-    | Warped FBm 4 | 11.7 Gsamples/s | |
+The original `feat/gpu-noise` measurements used FastNoiseLite Nouveau 1.3.0 on the same M4 Max.
+The table gives the median percentage change in elapsed time across the 15 largest grids, weighting each
+configuration and dimension equally. Negative values indicate shorter times. The release figures come from one
+repeat that started on battery. The earlier power source is unknown.
+[Earlier measurements](https://github.com/ljramones/DynamicGPU/blob/v1.15.0/docs/benchmarks-noise.md#all-measurements) · [Per-grid comparison (CSV)](evidence/benchmarks-noise-1.15.0/comparison.csv)
 
-- **The best CPU** is FastNoiseLite's SIMD fill on all 16 cores. It reaches 6.8 Gsamples/s for Value 2D, 2.6 for
-  OpenSimplex2 2D, 0.70 for Cellular 2D, 0.41 for FBm 8 2D and 0.19 for the warped fill.
-  - **Parallel scaling:** 10 to 12.6 times over one thread at the largest grids.
-  - **SIMD on one thread:** 1.4 to 3.6 times scalar where it applies; Cellular and the warp have no SIMD path.
-- **GPU over the best CPU at the largest grids:**
-  - **Kernel time:** 6 times faster (Value 2D) to 61 times faster (the warped fill).
-  - **End to end, including read-back into a `float[]`:** 1.4 times faster (Value 2D) to 31 times faster (warped).
-  - **Read-back cost:** about 0.08 ns/sample, a copy out of the mapped buffer at about 50 GB/s. At 4096² that is
-    1.3 ms of the 1.75 ms read-back time for the simple fields.
-- **Fixed cost and crossover:**
-  - **Fixed cost:** one GPU submission, from encoding to completion, has a floor of about 105 to 125 us on native
-    Metal and 170 to 190 us on MoltenVK.
-  - **When the CPU wins:** below that work, end to end. That is under 1024² for the simple 2D fields (2048² for
-    Value), under 128² for Cellular, FBm 4 and the warped fill in 2D, and under 64² for FBm 8. In 3D, the GPU wins
-    from 32³ to 64³ for the simple fields, and at every size measured (from 16³) for Cellular, FBm 4 and FBm 8.
-  - **Results kept on the GPU** (for a renderer, say) avoid the read-back. From about 1024² the GPU's resident
-    time is a fraction of the CPU's.
-- **MoltenVK against native Metal:**
-  - **Write-bound fields:** the same kernel time (Value, Perlin 2D).
-  - **Compute-bound kernels:** 2.1 to 2.8 times slower.
-  - **Fixed cost:** about 1.6 times native Metal's.
-  - This is a DynamisGPU/MoltenVK observation; see [Open questions](#open-questions).
-- **Specialization:** specializing the kernel per noise type and fractal type has no effect on the write-bound fields
-  on Metal. It is 1.1 to 1.24 times faster on compute-bound ones, and up to 1.43 times faster on MoltenVK.
+| Measurement | Median change in time |
+|---|---:|
+| Metal kernel | +0.16% |
+| Metal read-back | -1.27% |
+| MoltenVK kernel | +0.04% |
+| MoltenVK read-back | -0.41% |
+| Fastest CPU fill | -4.43% |
 
 ## Headline: the largest grids
 
-ns/sample (lower is better). Best CPU is the fastest of scalar, SIMD and parallel. Speed-ups are best CPU time / GPU time.
+Median milliseconds per fill. Both 4096² and 256³ produce 16,777,216 floats. The speedups include read-back to Java.
 
-| Configuration | Grid | Metal kernel | Metal read-back | MoltenVK kernel | MoltenVK read-back | Best CPU | GPU kernel speed-up | GPU read-back speed-up |
-|---|---|---|---|---|---|---|---|---|
-| OpenSimplex2 | 4096² | 0.026 | 0.105 | 0.038 | 0.123 | 0.38 (parallel) | 15x | 3.6x |
-| OpenSimplex2 | 256³ | 0.030 | 0.111 | 0.080 | 0.167 | 0.88 (parallel) | 29x | 7.9x |
-| Perlin | 4096² | 0.025 | 0.103 | 0.028 | 0.112 | 0.35 (parallel) | 14x | 3.4x |
-| Perlin | 256³ | 0.025 | 0.107 | 0.069 | 0.156 | 0.68 (parallel) | 27x | 6.3x |
-| Value | 4096² | 0.026 | 0.105 | 0.025 | 0.108 | 0.15 (parallel) | 5.9x | 1.4x |
-| Value | 256³ | 0.025 | 0.103 | 0.032 | 0.118 | 0.25 (parallel) | 10.0x | 2.4x |
-| Cellular | 4096² | 0.041 | 0.120 | 0.088 | 0.171 | 1.44 (parallel) | 35x | 12x |
-| Cellular | 256³ | 0.119 | 0.201 | 0.330 | 0.417 | 3.44 (parallel) | 29x | 17x |
-| OpenSimplex2 FBm 1 | 4096² | 0.025 | 0.106 | 0.047 | 0.132 | 0.37 (parallel) | 15x | 3.5x |
-| OpenSimplex2 FBm 1 | 256³ | 0.034 | 0.117 | 0.089 | 0.175 | 0.88 (parallel) | 26x | 7.6x |
-| OpenSimplex2 FBm 4 | 4096² | 0.069 | 0.150 | 0.169 | 0.253 | 1.29 (parallel) | 19x | 8.6x |
-| OpenSimplex2 FBm 4 | 256³ | 0.136 | 0.220 | 0.371 | 0.455 | 3.33 (parallel) | 25x | 15x |
-| OpenSimplex2 FBm 8 | 4096² | 0.136 | 0.215 | 0.328 | 0.414 | 2.42 (parallel) | 18x | 11x |
-| OpenSimplex2 FBm 8 | 256³ | 0.286 | 0.370 | 0.774 | 0.868 | 6.43 (parallel) | 22x | 17x |
-| Warped OpenSimplex2 FBm 4 | 4096² | 0.085 | 0.166 | 0.219 | 0.303 | 5.18 (parallel) | 61x | 31x |
+| Configuration | Grid | Best CPU | Metal kernel | Metal read-back | MoltenVK kernel | MoltenVK read-back | Metal speedup | MoltenVK speedup |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| OpenSimplex2 | 4096² | 5.765 | 0.431 | 1.714 | 0.637 | 2.076 | 3.36× | 2.78× |
+| OpenSimplex2 | 256³ | 13.521 | 0.512 | 1.811 | 1.336 | 2.784 | 7.47× | 4.86× |
+| Perlin | 4096² | 5.423 | 0.425 | 1.744 | 0.463 | 1.884 | 3.11× | 2.88× |
+| Perlin | 256³ | 10.812 | 0.424 | 1.743 | 1.164 | 2.596 | 6.20× | 4.17× |
+| Value | 4096² | 2.444 | 0.429 | 1.743 | 0.418 | 1.776 | 1.40× | 1.38× |
+| Value | 256³ | 3.983 | 0.418 | 1.754 | 0.531 | 1.952 | 2.27× | 2.04× |
+| Cellular | 4096² | 22.694 | 0.689 | 1.974 | 1.474 | 2.857 | 11.50× | 7.94× |
+| Cellular | 256³ | 55.283 | 1.997 | 3.319 | 5.537 | 7.035 | 16.65× | 7.86× |
+| OpenSimplex2 FBm 1 | 4096² | 6.091 | 0.425 | 1.752 | 0.793 | 2.198 | 3.48× | 2.77× |
+| OpenSimplex2 FBm 1 | 256³ | 13.918 | 0.572 | 1.930 | 1.497 | 2.938 | 7.21× | 4.74× |
+| OpenSimplex2 FBm 4 | 4096² | 20.898 | 1.167 | 2.477 | 2.828 | 4.243 | 8.44× | 4.92× |
+| OpenSimplex2 FBm 4 | 256³ | 53.090 | 2.288 | 3.626 | 6.213 | 7.625 | 14.64× | 6.96× |
+| OpenSimplex2 FBm 8 | 4096² | 40.065 | 2.274 | 3.591 | 5.515 | 6.920 | 11.16× | 5.79× |
+| OpenSimplex2 FBm 8 | 256³ | 104.390 | 4.808 | 6.152 | 13.012 | 14.478 | 16.97× | 7.21× |
+| Warped OpenSimplex2 FBm 4 | 4096² | 84.114 | 1.432 | 2.781 | 3.676 | 5.083 | 30.25× | 16.55× |
 
 ## Crossover: where the GPU starts to win end to end
 
-The smallest grid at which the GPU's read-back fill (into a `float[]`) beats the best CPU fill, and the CPU's lead below it. Sizes measured: 2D 32² to 4096², 3D 16³ to 256³.
+Smallest tested grid where a fill into a Java array beat the fastest CPU fill and stayed ahead at every larger
+tested size for that configuration. The 2D sweep jumps from 256² to 1024².
 
-| Configuration | Dims | Metal: GPU wins from | MoltenVK: GPU wins from | Below that, best CPU vs Metal read-back |
-|---|---|---|---|---|
-| OpenSimplex2 | 2D | 1024² | 1024² | at 256²: CPU 82.9 us (parallel) vs GPU 113.5 us |
-| OpenSimplex2 | 3D | 64³ | 64³ | at 32³: CPU 111.2 us (parallel) vs GPU 111.7 us |
-| Perlin | 2D | 1024² | 1024² | at 256²: CPU 89.2 us (parallel) vs GPU 107.3 us |
-| Perlin | 3D | 64³ | 64³ | at 32³: CPU 100.1 us (parallel) vs GPU 111.4 us |
-| Value | 2D | 2048² | 2048² | at 1024²: CPU 208.0 us (parallel) vs GPU 209.5 us |
-| Value | 3D | 64³ | 128³ | at 32³: CPU 56.2 us (parallel) vs GPU 105.0 us |
-| Cellular | 2D | 128² | 1024² | at 64²: CPU 55.0 us (scalar) vs GPU 103.6 us |
-| Cellular | 3D | 16³ | 32³ | GPU wins at every size measured |
-| OpenSimplex2 FBm 1 | 2D | 1024² | 1024² | at 256²: CPU 77.3 us (parallel) vs GPU 107.9 us |
-| OpenSimplex2 FBm 1 | 3D | 32³ | 64³ | at 16³: CPU 51.4 us (SIMD) vs GPU 102.2 us |
-| OpenSimplex2 FBm 4 | 2D | 128² | 1024² | at 64²: CPU 61.2 us (parallel) vs GPU 102.0 us |
-| OpenSimplex2 FBm 4 | 3D | 16³ | 16³ | GPU wins at every size measured |
-| OpenSimplex2 FBm 8 | 2D | 64² | 128² | at 32²: CPU 36.0 us (parallel) vs GPU 96.6 us |
-| OpenSimplex2 FBm 8 | 3D | 16³ | 16³ | GPU wins at every size measured |
-| Warped OpenSimplex2 FBm 4 | 2D | 128² | 256² | at 64²: CPU 68.6 us (parallel) vs GPU 106.5 us |
+| Configuration | Dimensions | Metal wins from | MoltenVK wins from |
+|---|---|---:|---:|
+| OpenSimplex2 | 2D | 1024² | 1024² |
+| OpenSimplex2 | 3D | 64³ | 64³ |
+| Perlin | 2D | 1024² | 1024² |
+| Perlin | 3D | 64³ | 64³ |
+| Value | 2D | 2048² | 2048² |
+| Value | 3D | 128³ | 128³ |
+| Cellular | 2D | 128² | 1024² |
+| Cellular | 3D | 16³ | 32³ |
+| OpenSimplex2 FBm 1 | 2D | 1024² | 1024² |
+| OpenSimplex2 FBm 1 | 3D | 64³ | 64³ |
+| OpenSimplex2 FBm 4 | 2D | 128² | 1024² |
+| OpenSimplex2 FBm 4 | 3D | 16³ | 16³ |
+| OpenSimplex2 FBm 8 | 2D | 64² | 128² |
+| OpenSimplex2 FBm 8 | 3D | 16³ | 16³ |
+| Warped OpenSimplex2 FBm 4 | 2D | 128² | 256² |
 
 ## All measurements
 
-Microseconds per fill (median). Kernel is GPU time per fill; resident is wall time of one fill into a device buffer; read-back is `GpuNoise.fill2D/fill3D` into a `float[]`. CPU columns are FastNoiseLite's `fillGrid2D/3D`.
+Median microseconds per fill. The last two columns give throughput in millions of samples per second.
+The source CSVs record nanoseconds per complete fill.
+[CPU](evidence/benchmarks-noise-1.15.0/cpu.csv) · [Metal](evidence/benchmarks-noise-1.15.0/gpu-METAL.csv) · [MoltenVK](evidence/benchmarks-noise-1.15.0/gpu-VULKAN.csv)
 
 ### OpenSimplex2
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 1.8 | 137.8 | 126.0 | 8.1 | 212.7 | 191.6 | 10.0 | 6.7 | 5.4 | 560 | 189 |
-| 64² | 2.4 | 131.2 | 111.3 | 10.7 | 197.5 | 187.6 | 41.0 | 16.8 | 16.7 | 1,702 | 245 |
-| 128² | 2.0 | 125.1 | 108.8 | 10.0 | 196.8 | 172.5 | 143.7 | 68.9 | 53.0 | 8,321 | 309 |
-| 256² | 3.3 | 129.0 | 113.5 | 9.2 | 177.1 | 176.6 | 515.9 | 268.0 | 82.9 | 20,005 | 790 |
-| 1024² | 30.6 | 158.0 | 242.9 | 46.0 | 211.5 | 310.2 | 8,150.5 | 4,187.3 | 430.2 | 34,267 | 2,437 |
-| 2048² | 114.7 | 252.5 | 530.4 | 166.5 | 335.8 | 652.5 | 32,397 | 16,860 | 1,626.4 | 36,563 | 2,579 |
-| 4096² | 431.0 | 594.1 | 1,764.1 | 636.6 | 894.1 | 2,066.4 | 125,298 | 66,661 | 6,379.2 | 38,926 | 2,630 |
-| 16³ | 2.1 | 130.2 | 106.4 | 9.8 | 197.2 | 188.3 | 38.9 | 108.9 | 50.7 | 1,905 | 105 |
-| 32³ | 4.0 | 131.9 | 111.7 | 9.0 | 172.2 | 174.8 | 542.9 | 332.4 | 111.2 | 8,134 | 295 |
-| 64³ | 10.4 | 134.6 | 142.7 | 28.2 | 183.3 | 210.7 | 4,925.3 | 2,533.1 | 286.8 | 25,152 | 914 |
-| 128³ | 68.8 | 213.0 | 369.1 | 171.9 | 350.9 | 527.5 | 43,880 | 20,313 | 1,845.3 | 30,503 | 1,136 |
-| 256³ | 511.2 | 715.9 | 1,858.2 | 1,343.2 | 1,598.0 | 2,795.4 | 353,324 | 164,280 | 14,765 | 32,816 | 1,136 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 1.9 | 140.0 | 119.2 | 8.6 | 210.9 | 189.4 | 10.0 | 6.7 | 5.4 | 543 | 191 |
+| 64² | 2.1 | 142.6 | 115.6 | 9.7 | 201.9 | 190.9 | 41.6 | 16.8 | 16.5 | 1,911 | 249 |
+| 128² | 2.0 | 140.6 | 112.1 | 12.9 | 218.0 | 191.3 | 125.5 | 64.7 | 53.0 | 8,170 | 309 |
+| 256² | 3.4 | 137.0 | 115.7 | 10.8 | 220.5 | 189.0 | 475.9 | 261.6 | 82.0 | 19,327 | 799 |
+| 1024² | 30.4 | 159.7 | 226.9 | 46.7 | 221.6 | 297.2 | 7,687.4 | 4,178.3 | 435.8 | 34,514 | 2,406 |
+| 2048² | 114.7 | 264.2 | 540.2 | 167.2 | 339.6 | 669.1 | 30,779.0 | 16,669.6 | 1,434.2 | 36,568 | 2,924 |
+| 4096² | 431.3 | 623.3 | 1,714.3 | 636.9 | 916.2 | 2,076.0 | 123,281.5 | 66,827.5 | 5,765.4 | 38,901 | 2,910 |
+| 16³ | 2.2 | 139.0 | 118.1 | 10.5 | 204.8 | 186.6 | 38.4 | 108.4 | 52.0 | 1,849 | 107 |
+| 32³ | 4.2 | 129.8 | 120.7 | 10.5 | 191.6 | 193.4 | 525.7 | 337.3 | 110.0 | 7,811 | 298 |
+| 64³ | 10.6 | 143.9 | 145.8 | 29.0 | 195.0 | 210.6 | 4,949.5 | 2,605.0 | 275.0 | 24,777 | 953 |
+| 128³ | 68.2 | 201.0 | 375.4 | 172.9 | 341.8 | 540.5 | 41,264.8 | 21,060.8 | 1,684.5 | 30,730 | 1,245 |
+| 256³ | 511.9 | 716.3 | 1,810.7 | 1,336.4 | 1,602.1 | 2,784.0 | 330,878.3 | 170,436.4 | 13,521.2 | 32,773 | 1,241 |
 
 ### Perlin
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 1.3 | 125.9 | 106.0 | 8.0 | 185.3 | 177.8 | 17.4 | 5.4 | 5.5 | 765 | 191 |
-| 64² | 1.8 | 123.2 | 101.5 | 10.7 | 195.7 | 176.2 | 31.0 | 16.7 | 16.3 | 2,231 | 251 |
-| 128² | 1.9 | 133.2 | 118.0 | 6.6 | 173.6 | 179.2 | 105.9 | 62.7 | 42.2 | 8,519 | 389 |
-| 256² | 3.0 | 125.1 | 107.3 | 10.6 | 189.9 | 183.7 | 443.7 | 244.5 | 89.2 | 21,537 | 735 |
-| 1024² | 30.4 | 157.5 | 213.7 | 35.8 | 184.9 | 277.8 | 6,936.9 | 3,890.1 | 378.1 | 34,544 | 2,773 |
-| 2048² | 113.1 | 255.5 | 532.7 | 123.5 | 281.9 | 601.4 | 28,066 | 15,567 | 1,466.4 | 37,077 | 2,860 |
-| 4096² | 425.8 | 577.8 | 1,727.4 | 464.9 | 714.4 | 1,879.7 | 110,860 | 62,453 | 5,823.0 | 39,401 | 2,881 |
-| 16³ | 1.7 | 127.1 | 104.7 | 9.2 | 190.2 | 170.3 | 48.1 | 49.9 | 47.7 | 2,461 | 86 |
-| 32³ | 3.1 | 125.4 | 111.4 | 9.3 | 180.5 | 176.5 | 378.9 | 304.0 | 100.1 | 10,445 | 327 |
-| 64³ | 8.5 | 126.6 | 131.0 | 25.5 | 173.0 | 194.7 | 2,959.7 | 2,230.4 | 267.7 | 30,882 | 979 |
-| 128³ | 56.6 | 186.5 | 359.8 | 150.6 | 308.8 | 482.3 | 23,617 | 17,082 | 1,456.1 | 37,065 | 1,440 |
-| 256³ | 422.3 | 577.6 | 1,791.1 | 1,161.5 | 1,411.9 | 2,619.3 | 193,256 | 136,562 | 11,350 | 39,727 | 1,478 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 1.3 | 142.9 | 103.5 | 8.8 | 189.2 | 171.0 | 16.8 | 5.4 | 5.5 | 798 | 191 |
+| 64² | 2.0 | 138.9 | 112.5 | 10.5 | 194.2 | 170.9 | 32.2 | 18.1 | 18.1 | 2,083 | 226 |
+| 128² | 2.1 | 134.4 | 113.0 | 15.9 | 204.5 | 177.1 | 109.2 | 64.0 | 43.4 | 7,696 | 378 |
+| 256² | 3.1 | 131.1 | 114.9 | 10.7 | 185.8 | 178.5 | 431.7 | 254.6 | 73.4 | 21,452 | 892 |
+| 1024² | 30.0 | 162.0 | 216.2 | 36.9 | 189.5 | 264.0 | 6,931.1 | 4,053.0 | 372.5 | 35,003 | 2,815 |
+| 2048² | 112.1 | 267.1 | 526.8 | 123.7 | 282.9 | 587.9 | 27,668.5 | 16,193.1 | 1,370.2 | 37,404 | 3,061 |
+| 4096² | 425.5 | 591.6 | 1,744.3 | 462.8 | 727.3 | 1,883.6 | 110,784.5 | 64,728.4 | 5,422.9 | 39,432 | 3,094 |
+| 16³ | 1.7 | 103.2 | 104.0 | 10.3 | 184.1 | 172.1 | 43.3 | 49.4 | 46.3 | 2,382 | 95 |
+| 32³ | 3.2 | 130.0 | 110.8 | 10.5 | 191.1 | 168.7 | 343.9 | 303.5 | 99.6 | 10,359 | 329 |
+| 64³ | 8.4 | 131.6 | 139.6 | 27.1 | 190.7 | 193.9 | 2,716.1 | 2,237.4 | 248.6 | 31,096 | 1,055 |
+| 128³ | 55.9 | 211.9 | 344.4 | 151.5 | 309.0 | 493.4 | 21,637.3 | 17,152.0 | 1,413.1 | 37,500 | 1,484 |
+| 256³ | 424.0 | 607.9 | 1,742.6 | 1,164.1 | 1,425.2 | 2,595.7 | 176,432.4 | 136,697.7 | 10,811.9 | 39,572 | 1,552 |
 
 ### Value
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 1.1 | 122.4 | 101.8 | 8.3 | 169.4 | 168.6 | 8.2 | 2.4 | 2.5 | 894 | 424 |
-| 64² | 1.3 | 127.6 | 102.7 | 10.3 | 177.0 | 168.2 | 21.3 | 8.2 | 8.2 | 3,192 | 502 |
-| 128² | 2.2 | 124.4 | 102.7 | 6.7 | 179.1 | 165.8 | 90.1 | 29.4 | 25.3 | 7,286 | 647 |
-| 256² | 2.9 | 123.0 | 108.8 | 7.9 | 179.5 | 174.8 | 355.9 | 116.5 | 45.7 | 22,733 | 1,433 |
-| 1024² | 30.3 | 152.5 | 209.5 | 32.0 | 177.8 | 271.2 | 5,798.0 | 1,822.9 | 208.0 | 34,610 | 5,041 |
-| 2048² | 113.5 | 245.6 | 539.6 | 111.7 | 267.3 | 583.2 | 23,057 | 7,298.2 | 639.1 | 36,939 | 6,563 |
-| 4096² | 428.3 | 581.0 | 1,757.4 | 417.7 | 624.9 | 1,818.6 | 91,695 | 29,044 | 2,471.3 | 39,168 | 6,789 |
-| 16³ | 1.6 | 124.0 | 102.4 | 8.6 | 190.1 | 182.7 | 33.9 | 22.7 | 22.7 | 2,610 | 181 |
-| 32³ | 2.9 | 124.1 | 105.0 | 10.7 | 196.9 | 169.7 | 243.4 | 132.6 | 56.2 | 11,164 | 583 |
-| 64³ | 8.1 | 126.5 | 126.5 | 13.6 | 186.4 | 202.0 | 1,901.4 | 878.1 | 128.6 | 32,396 | 2,038 |
-| 128³ | 55.9 | 183.9 | 325.1 | 73.2 | 235.0 | 404.7 | 15,203 | 6,252.3 | 556.8 | 37,549 | 3,766 |
-| 256³ | 417.3 | 567.1 | 1,732.4 | 529.4 | 772.6 | 1,975.0 | 120,974 | 49,326 | 4,167.5 | 40,209 | 4,026 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 1.2 | 138.5 | 111.8 | 8.8 | 188.5 | 170.2 | 8.0 | 2.7 | 2.6 | 866 | 390 |
+| 64² | 1.5 | 99.9 | 101.6 | 9.7 | 195.2 | 168.6 | 21.0 | 8.6 | 8.6 | 2,662 | 475 |
+| 128² | 1.8 | 122.0 | 108.7 | 8.4 | 183.6 | 167.2 | 82.5 | 30.0 | 25.6 | 9,018 | 639 |
+| 256² | 2.8 | 134.4 | 109.4 | 10.3 | 198.9 | 178.7 | 354.8 | 119.2 | 47.9 | 23,555 | 1,368 |
+| 1024² | 29.4 | 167.4 | 219.7 | 32.3 | 183.5 | 261.0 | 5,657.1 | 1,875.1 | 210.2 | 35,620 | 4,987 |
+| 2048² | 113.6 | 248.3 | 536.1 | 111.1 | 263.0 | 600.0 | 22,667.3 | 7,471.4 | 643.6 | 36,924 | 6,517 |
+| 4096² | 429.4 | 636.3 | 1,743.0 | 417.6 | 645.4 | 1,775.9 | 90,741.8 | 29,883.1 | 2,444.0 | 39,072 | 6,865 |
+| 16³ | 1.6 | 128.9 | 108.3 | 8.6 | 184.5 | 174.1 | 29.5 | 25.7 | 25.8 | 2,529 | 160 |
+| 32³ | 3.1 | 133.8 | 114.6 | 9.8 | 178.9 | 176.8 | 236.4 | 133.5 | 55.9 | 10,672 | 586 |
+| 64³ | 8.3 | 133.5 | 138.7 | 15.6 | 176.9 | 195.0 | 1,863.6 | 884.4 | 132.6 | 31,562 | 1,977 |
+| 128³ | 55.4 | 204.5 | 354.1 | 72.6 | 232.7 | 394.6 | 14,838.6 | 6,262.9 | 549.5 | 37,879 | 3,816 |
+| 256³ | 417.7 | 578.5 | 1,753.9 | 531.2 | 789.0 | 1,952.0 | 118,533.9 | 49,924.1 | 3,982.8 | 40,168 | 4,212 |
 
 ### Cellular
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 2.8 | 126.6 | 105.7 | 10.4 | 199.4 | 175.3 | 13.9 | 14.4 | 14.3 | 370 | 74 |
-| 64² | 2.7 | 126.5 | 103.6 | 10.9 | 196.4 | 170.6 | 55.0 | 55.2 | 56.3 | 1,505 | 74 |
-| 128² | 2.8 | 114.1 | 94.5 | 10.7 | 176.9 | 168.5 | 232.4 | 225.2 | 125.6 | 5,901 | 130 |
-| 256² | 5.0 | 124.0 | 110.4 | 12.5 | 168.4 | 171.8 | 941.5 | 906.1 | 152.6 | 13,220 | 429 |
-| 1024² | 47.3 | 164.7 | 227.0 | 98.4 | 253.4 | 342.6 | 15,393 | 15,097 | 1,403.6 | 22,178 | 747 |
-| 2048² | 179.0 | 310.3 | 605.4 | 375.6 | 564.1 | 859.8 | 61,853 | 61,841 | 5,900.9 | 23,436 | 711 |
-| 4096² | 687.5 | 887.7 | 2,013.0 | 1,472.4 | 1,720.9 | 2,872.0 | 245,794 | 246,271 | 24,076 | 24,401 | 697 |
-| 16³ | 5.1 | 135.9 | 113.7 | 18.6 | 186.4 | 167.1 | 157.0 | 156.1 | 151.5 | 796 | 27 |
-| 32³ | 7.5 | 129.6 | 115.6 | 18.0 | 167.1 | 172.7 | 1,208.2 | 1,211.7 | 332.5 | 4,353 | 99 |
-| 64³ | 35.7 | 164.1 | 162.6 | 96.9 | 253.3 | 276.4 | 9,623.4 | 9,688.9 | 989.7 | 7,336 | 265 |
-| 128³ | 254.6 | 400.7 | 542.8 | 698.4 | 935.9 | 1,143.1 | 78,673 | 78,566 | 7,164.1 | 8,237 | 293 |
-| 256³ | 1,998.7 | 2,213.1 | 3,380.2 | 5,539.7 | 5,784.0 | 6,992.4 | 633,073 | 631,616 | 57,743 | 8,394 | 291 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 2.8 | 125.2 | 114.2 | 10.9 | 194.6 | 173.6 | 14.0 | 14.1 | 14.1 | 368 | 73 |
+| 64² | 2.9 | 130.0 | 107.7 | 10.9 | 203.2 | 175.9 | 55.4 | 55.4 | 55.4 | 1,433 | 74 |
+| 128² | 3.0 | 128.6 | 109.6 | 12.4 | 194.5 | 175.8 | 228.8 | 227.4 | 127.8 | 5,547 | 128 |
+| 256² | 5.0 | 130.8 | 114.0 | 15.0 | 185.6 | 170.6 | 901.3 | 903.0 | 152.4 | 12,984 | 430 |
+| 1024² | 47.0 | 184.5 | 275.5 | 99.3 | 279.2 | 356.6 | 15,132.7 | 15,127.1 | 1,322.0 | 22,308 | 793 |
+| 2048² | 179.3 | 315.3 | 605.1 | 375.7 | 577.6 | 851.8 | 61,912.7 | 61,610.4 | 5,498.1 | 23,388 | 763 |
+| 4096² | 689.1 | 889.4 | 1,973.7 | 1,474.2 | 1,733.7 | 2,857.2 | 245,629.8 | 247,564.5 | 22,693.9 | 24,345 | 739 |
+| 16³ | 5.2 | 139.6 | 117.1 | 18.8 | 185.6 | 181.5 | 158.0 | 153.6 | 152.3 | 787 | 27 |
+| 32³ | 7.5 | 136.3 | 127.7 | 18.4 | 173.1 | 172.9 | 1,207.6 | 1,208.5 | 336.8 | 4,369 | 97 |
+| 64³ | 35.9 | 162.9 | 165.1 | 97.2 | 251.0 | 266.8 | 9,627.0 | 9,659.4 | 967.0 | 7,302 | 271 |
+| 128³ | 256.0 | 413.4 | 560.5 | 700.2 | 949.4 | 1,143.2 | 79,215.5 | 79,163.9 | 6,911.6 | 8,192 | 303 |
+| 256³ | 1,996.6 | 2,210.6 | 3,319.4 | 5,536.9 | 5,800.2 | 7,035.5 | 631,058.4 | 632,134.4 | 55,282.9 | 8,403 | 303 |
 
 ### OpenSimplex2 FBm 1
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 2.0 | 125.2 | 103.4 | 8.6 | 170.2 | 154.9 | 10.2 | 7.5 | 5.9 | 519 | 173 |
-| 64² | 1.9 | 123.0 | 103.5 | 9.1 | 191.9 | 167.7 | 42.2 | 19.7 | 19.2 | 2,193 | 213 |
-| 128² | 2.1 | 124.3 | 105.0 | 8.4 | 183.0 | 172.5 | 173.0 | 72.3 | 46.4 | 7,858 | 353 |
-| 256² | 3.5 | 123.1 | 107.9 | 9.6 | 171.5 | 158.6 | 714.8 | 289.3 | 77.3 | 18,595 | 848 |
-| 1024² | 29.0 | 155.0 | 212.1 | 56.5 | 211.6 | 302.2 | 11,169 | 4,458.5 | 426.6 | 36,168 | 2,458 |
-| 2048² | 112.2 | 248.4 | 555.1 | 205.3 | 368.1 | 693.2 | 44,642 | 17,812 | 1,529.3 | 37,368 | 2,743 |
-| 4096² | 424.4 | 584.7 | 1,771.0 | 792.9 | 1,043.4 | 2,214.1 | 179,851 | 71,435 | 6,258.8 | 39,533 | 2,681 |
-| 16³ | 2.2 | 126.4 | 102.2 | 9.5 | 179.2 | 159.3 | 73.9 | 51.4 | 51.6 | 1,863 | 80 |
-| 32³ | 4.0 | 124.5 | 104.8 | 9.9 | 166.4 | 154.9 | 662.5 | 342.0 | 110.6 | 8,115 | 296 |
-| 64³ | 12.1 | 134.4 | 136.0 | 30.4 | 170.7 | 193.1 | 5,929.1 | 2,662.4 | 281.0 | 21,624 | 933 |
-| 128³ | 75.9 | 214.9 | 365.7 | 191.9 | 351.5 | 527.0 | 49,832 | 21,457 | 1,870.3 | 27,642 | 1,121 |
-| 256³ | 569.8 | 763.1 | 1,955.5 | 1,496.2 | 1,746.2 | 2,939.0 | 396,490 | 173,600 | 14,820 | 29,446 | 1,132 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 2.0 | 141.2 | 106.1 | 9.0 | 176.7 | 158.2 | 10.8 | 13.3 | 5.3 | 517 | 192 |
+| 64² | 2.0 | 132.3 | 102.5 | 12.8 | 228.6 | 187.7 | 42.8 | 19.3 | 19.0 | 2,006 | 216 |
+| 128² | 2.2 | 129.7 | 108.5 | 10.3 | 196.6 | 173.9 | 178.5 | 71.0 | 47.3 | 7,527 | 346 |
+| 256² | 3.6 | 121.1 | 107.7 | 10.6 | 175.2 | 157.3 | 718.9 | 283.2 | 77.4 | 18,332 | 846 |
+| 1024² | 30.3 | 160.6 | 221.4 | 55.9 | 214.1 | 297.5 | 11,541.8 | 4,546.3 | 434.9 | 34,559 | 2,411 |
+| 2048² | 113.2 | 264.0 | 536.1 | 205.7 | 364.5 | 696.3 | 46,256.0 | 18,137.0 | 1,563.0 | 37,067 | 2,684 |
+| 4096² | 425.1 | 590.3 | 1,751.6 | 793.3 | 1,051.5 | 2,198.4 | 185,631.1 | 72,554.4 | 6,091.2 | 39,469 | 2,754 |
+| 16³ | 2.4 | 125.4 | 106.1 | 9.3 | 189.7 | 174.9 | 73.5 | 51.9 | 52.1 | 1,739 | 79 |
+| 32³ | 4.2 | 128.8 | 119.1 | 11.8 | 205.8 | 181.1 | 653.5 | 344.5 | 108.8 | 7,842 | 301 |
+| 64³ | 11.5 | 133.3 | 138.9 | 33.3 | 196.6 | 192.4 | 5,757.5 | 2,822.0 | 281.2 | 22,723 | 932 |
+| 128³ | 76.1 | 221.8 | 376.4 | 192.4 | 354.5 | 540.5 | 47,691.8 | 21,949.9 | 1,725.4 | 27,557 | 1,215 |
+| 256³ | 571.8 | 778.0 | 1,929.6 | 1,496.8 | 1,762.5 | 2,938.4 | 385,562.7 | 177,779.5 | 13,918.2 | 29,343 | 1,205 |
 
 ### OpenSimplex2 FBm 4
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 3.6 | 122.2 | 103.1 | 10.5 | 173.2 | 157.8 | 36.9 | 19.6 | 19.7 | 288 | 52 |
-| 64² | 3.4 | 123.1 | 102.0 | 8.6 | 157.9 | 161.4 | 139.2 | 62.2 | 61.2 | 1,193 | 67 |
-| 128² | 3.4 | 127.4 | 104.8 | 9.4 | 153.2 | 154.9 | 535.8 | 236.4 | 130.3 | 4,857 | 126 |
-| 256² | 7.2 | 125.6 | 113.1 | 17.0 | 168.3 | 172.4 | 2,212.7 | 948.5 | 162.8 | 9,118 | 403 |
-| 1024² | 76.8 | 217.3 | 293.9 | 183.4 | 342.0 | 424.5 | 36,037 | 15,116 | 1,342.5 | 13,656 | 781 |
-| 2048² | 298.9 | 444.9 | 735.3 | 713.8 | 943.6 | 1,288.7 | 146,182 | 60,463 | 5,783.9 | 14,033 | 725 |
-| 4096² | 1,164.1 | 1,364.6 | 2,509.2 | 2,830.9 | 3,076.0 | 4,249.0 | 582,185 | 241,590 | 21,559 | 14,412 | 778 |
-| 16³ | 4.6 | 128.3 | 106.8 | 14.9 | 182.1 | 168.5 | 297.2 | 184.8 | 182.3 | 893 | 22 |
-| 32³ | 8.3 | 125.2 | 107.1 | 21.7 | 171.2 | 173.1 | 2,932.4 | 1,342.9 | 359.5 | 3,947 | 91 |
-| 64³ | 39.3 | 159.1 | 167.2 | 105.4 | 254.3 | 274.7 | 28,146 | 10,770 | 1,021.9 | 6,673 | 257 |
-| 128³ | 292.3 | 440.1 | 597.1 | 783.0 | 1,010.0 | 1,221.6 | 234,860 | 83,292 | 7,110.6 | 7,174 | 295 |
-| 256³ | 2,281.2 | 2,488.9 | 3,683.1 | 6,221.4 | 6,496.9 | 7,634.1 | 1,944,498 | 671,890 | 55,911 | 7,355 | 300 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 3.6 | 134.7 | 106.1 | 10.4 | 182.9 | 164.7 | 31.5 | 16.2 | 16.2 | 288 | 63 |
+| 64² | 3.4 | 119.6 | 108.0 | 10.8 | 186.9 | 172.1 | 133.1 | 61.0 | 61.3 | 1,194 | 67 |
+| 128² | 3.5 | 133.4 | 108.6 | 14.9 | 194.1 | 178.9 | 548.1 | 240.7 | 138.6 | 4,735 | 118 |
+| 256² | 7.0 | 136.6 | 122.2 | 18.8 | 195.9 | 179.6 | 2,277.4 | 967.5 | 166.6 | 9,347 | 393 |
+| 1024² | 77.4 | 223.8 | 297.2 | 183.4 | 366.2 | 482.2 | 37,139.2 | 15,484.5 | 1,318.5 | 13,553 | 795 |
+| 2048² | 298.1 | 444.7 | 724.4 | 714.2 | 967.0 | 1,282.6 | 149,256.5 | 62,006.9 | 5,221.8 | 14,068 | 803 |
+| 4096² | 1,166.6 | 1,366.2 | 2,477.3 | 2,827.6 | 3,095.7 | 4,243.3 | 596,670.0 | 247,142.6 | 20,897.7 | 14,381 | 803 |
+| 16³ | 4.6 | 138.3 | 108.4 | 15.7 | 191.9 | 177.3 | 276.3 | 184.2 | 184.4 | 892 | 22 |
+| 32³ | 8.5 | 129.4 | 110.1 | 22.3 | 180.2 | 181.1 | 2,760.1 | 1,331.0 | 360.2 | 3,874 | 91 |
+| 64³ | 41.0 | 166.0 | 165.7 | 105.3 | 250.2 | 275.0 | 27,085.1 | 11,276.9 | 1,009.6 | 6,388 | 260 |
+| 128³ | 291.7 | 447.8 | 589.7 | 785.8 | 1,030.5 | 1,227.5 | 226,780.1 | 85,095.7 | 6,679.8 | 7,188 | 314 |
+| 256³ | 2,287.5 | 2,485.4 | 3,626.5 | 6,212.6 | 6,463.6 | 7,625.5 | 1,887,474.1 | 687,547.6 | 53,089.7 | 7,334 | 316 |
 
 ### OpenSimplex2 FBm 8
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 5.5 | 124.8 | 96.6 | 15.0 | 187.8 | 175.3 | 57.6 | 36.6 | 36.0 | 187 | 28 |
-| 64² | 5.3 | 130.3 | 106.2 | 11.7 | 174.9 | 169.3 | 279.0 | 118.9 | 118.8 | 778 | 34 |
-| 128² | 5.2 | 124.2 | 110.1 | 12.2 | 177.7 | 176.5 | 1,330.6 | 458.2 | 241.5 | 3,156 | 68 |
-| 256² | 12.3 | 129.9 | 117.7 | 30.2 | 178.4 | 175.7 | 6,035.2 | 1,838.1 | 281.6 | 5,346 | 233 |
-| 1024² | 147.1 | 272.1 | 365.8 | 353.0 | 507.1 | 617.1 | 102,773 | 29,370 | 2,571.2 | 7,128 | 408 |
-| 2048² | 575.5 | 751.9 | 1,093.9 | 1,386.7 | 1,622.6 | 1,960.2 | 414,271 | 116,977 | 10,127 | 7,288 | 414 |
-| 4096² | 2,273.5 | 2,471.9 | 3,612.9 | 5,506.3 | 5,795.1 | 6,951.0 | 1,671,624 | 472,513 | 40,619 | 7,380 | 413 |
-| 16³ | 7.8 | 125.5 | 104.9 | 23.9 | 192.3 | 167.5 | 758.7 | 402.3 | 398.9 | 523 | 10 |
-| 32³ | 17.0 | 136.0 | 119.8 | 40.3 | 182.6 | 183.4 | 8,584.0 | 2,894.4 | 756.9 | 1,922 | 43 |
-| 64³ | 80.5 | 204.4 | 228.6 | 216.2 | 363.2 | 388.1 | 71,082 | 22,520 | 2,107.6 | 3,256 | 124 |
-| 128³ | 606.4 | 789.4 | 998.0 | 1,653.4 | 1,876.2 | 2,077.8 | 561,500 | 168,535 | 13,935 | 3,459 | 150 |
-| 256³ | 4,804.2 | 4,993.0 | 6,205.3 | 12,987 | 13,302 | 14,556 | 4,362,207 | 1,354,737 | 107,847 | 3,492 | 156 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 5.3 | 132.3 | 114.2 | 15.0 | 201.0 | 177.8 | 53.1 | 30.9 | 31.2 | 192 | 33 |
+| 64² | 5.2 | 126.5 | 93.8 | 12.1 | 178.7 | 163.9 | 299.5 | 118.4 | 122.3 | 785 | 35 |
+| 128² | 5.3 | 129.5 | 113.2 | 12.7 | 186.0 | 172.5 | 1,374.1 | 468.4 | 251.3 | 3,116 | 65 |
+| 256² | 14.2 | 136.4 | 130.6 | 30.1 | 178.9 | 183.9 | 6,186.0 | 1,875.5 | 283.5 | 4,603 | 231 |
+| 1024² | 147.7 | 282.5 | 368.3 | 352.2 | 506.3 | 634.2 | 106,479.8 | 30,123.4 | 2,529.4 | 7,099 | 415 |
+| 2048² | 576.5 | 781.3 | 1,098.7 | 1,388.3 | 1,632.6 | 1,965.6 | 431,832.6 | 119,682.1 | 10,021.5 | 7,276 | 419 |
+| 4096² | 2,273.6 | 2,478.8 | 3,591.5 | 5,514.8 | 5,789.6 | 6,920.5 | 1,728,064.6 | 478,736.5 | 40,065.5 | 7,379 | 419 |
+| 16³ | 7.9 | 129.7 | 109.9 | 24.4 | 171.2 | 174.9 | 695.0 | 392.9 | 396.5 | 519 | 10 |
+| 32³ | 16.4 | 152.5 | 126.8 | 41.0 | 193.3 | 191.5 | 8,256.0 | 2,906.1 | 762.4 | 1,994 | 43 |
+| 64³ | 82.2 | 223.6 | 252.0 | 215.6 | 369.7 | 396.6 | 68,606.3 | 23,793.5 | 2,099.9 | 3,188 | 125 |
+| 128³ | 607.5 | 806.4 | 993.5 | 1,639.7 | 1,890.9 | 2,084.9 | 545,760.9 | 173,119.5 | 13,383.0 | 3,452 | 157 |
+| 256³ | 4,807.9 | 5,008.6 | 6,151.8 | 13,012.2 | 13,345.0 | 14,478.5 | 4,215,640.8 | 1,388,236.2 | 104,390.5 | 3,490 | 161 |
 
 ### Warped OpenSimplex2 FBm 4
 
 | Grid | Metal kernel | Metal resident | Metal read-back | MoltenVK kernel | MoltenVK resident | MoltenVK read-back | CPU scalar | CPU SIMD | CPU parallel | Metal kernel Msamples/s | Best CPU Msamples/s |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 32² | 4.2 | 127.2 | 107.0 | 12.2 | 183.9 | 166.9 | 52.8 | 48.2 | 61.0 | 243 | 21 |
-| 64² | 4.2 | 124.9 | 106.5 | 9.8 | 157.9 | 160.2 | 192.5 | 194.8 | 68.6 | 980 | 60 |
-| 128² | 4.0 | 128.6 | 107.5 | 9.5 | 161.5 | 160.0 | 823.3 | 821.7 | 125.4 | 4,129 | 131 |
-| 256² | 8.5 | 128.2 | 112.2 | 21.0 | 172.3 | 176.5 | 3,532.1 | 3,531.9 | 375.3 | 7,677 | 175 |
-| 1024² | 93.4 | 224.4 | 317.4 | 237.1 | 400.1 | 511.0 | 60,374 | 60,266 | 5,408.9 | 11,227 | 194 |
-| 2048² | 366.3 | 502.9 | 805.0 | 925.4 | 1,174.4 | 1,509.3 | 240,522 | 240,825 | 21,240 | 11,450 | 197 |
-| 4096² | 1,428.6 | 1,620.8 | 2,779.6 | 3,679.8 | 3,947.7 | 5,090.4 | 967,236 | 960,879 | 86,897 | 11,744 | 193 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32² | 4.2 | 130.7 | 116.9 | 12.5 | 185.6 | 176.9 | 52.2 | 46.8 | 60.2 | 241 | 22 |
+| 64² | 4.1 | 123.6 | 103.4 | 10.1 | 181.2 | 179.2 | 193.5 | 198.7 | 71.7 | 988 | 57 |
+| 128² | 4.0 | 127.5 | 108.3 | 12.2 | 182.2 | 187.4 | 839.8 | 836.5 | 131.5 | 4,048 | 125 |
+| 256² | 8.5 | 128.9 | 114.0 | 22.3 | 200.1 | 188.0 | 3,574.9 | 3,591.1 | 356.4 | 7,687 | 184 |
+| 1024² | 94.0 | 231.6 | 316.0 | 237.1 | 426.0 | 515.7 | 60,835.4 | 60,634.9 | 5,283.9 | 11,158 | 198 |
+| 2048² | 365.5 | 526.2 | 802.5 | 926.1 | 1,180.9 | 1,515.8 | 242,162.7 | 243,128.7 | 20,788.3 | 11,475 | 202 |
+| 4096² | 1,432.5 | 1,634.3 | 2,780.9 | 3,676.3 | 3,949.6 | 5,083.5 | 982,863.8 | 969,344.7 | 84,114.2 | 11,712 | 199 |
 
 ## Specialized against generic kernels
 
 | Backend | Configuration | 2048² specialized | 2048² generic | 128³ specialized | 128³ generic |
 |---|---|---|---|---|---|
-| Metal | Value | 114.1 us | 109.8 us | 55.6 us | 56.6 us |
-| Metal | Cellular | 180.1 us | 210.9 us | 256.2 us | 282.0 us |
-| Metal | OpenSimplex2 FBm 4 | 297.6 us | 370.2 us | 290.3 us | 330.9 us |
-| Vulkan | Value | 114.0 us | 118.2 us | 75.2 us | 107.5 us |
-| Vulkan | Cellular | 373.8 us | 414.7 us | 699.1 us | 829.6 us |
-| Vulkan | OpenSimplex2 FBm 4 | 714.1 us | 822.2 us | 783.3 us | 931.5 us |
+| Metal | Value | 113.2 µs | 110.1 µs | 55.0 µs | 57.1 µs |
+| Metal | Cellular | 179.9 µs | 210.7 µs | 255.6 µs | 282.1 µs |
+| Metal | OpenSimplex2 FBm 4 | 298.4 µs | 368.4 µs | 291.3 µs | 329.7 µs |
+| MoltenVK | Value | 115.1 µs | 117.5 µs | 74.3 µs | 107.4 µs |
+| MoltenVK | Cellular | 375.8 µs | 415.0 µs | 699.3 µs | 825.4 µs |
+| MoltenVK | OpenSimplex2 FBm 4 | 712.8 µs | 818.3 µs | 782.8 µs | 933.0 µs |
+
+Specialization sped up Cellular and four-octave FBm in both dimensions on both backends. On Metal, the generic
+Value kernel was faster at 2048² (110.1 µs versus 113.2 µs). On MoltenVK, specializing 3D Value reduced 128³
+kernel time from 107.4 µs to 74.3 µs.
+[Metal specialization timings](evidence/benchmarks-noise-1.15.0/ablation-METAL.csv) · [MoltenVK specialization timings](evidence/benchmarks-noise-1.15.0/ablation-VULKAN.csv)
 
 The specialized kernels compile one pipeline per noise type and fractal type (`GpuNoise`'s default). The generic
 kernel reads both from the parameter block (`GpuNoise.specialize = false`, package-private, for this comparison
@@ -314,6 +312,6 @@ only). Both give identical results (`genericKernelsMatchTheSpecializedOnes`).
       375 us at `-O0`, 379 us optimized; Perlin 124 and 123 us). It also changed OpenSimplex2 FBm 4 results by an
       ulp, which is why `ShaderBuild` compiles at `-O0`.
   - **Not tried:** comparing the two MSL sources on one backend.
-- **Buffer-fill reference figures:** the device's own buffer fill of 64 MiB takes 304 us on Metal (221 GB/s) and
-  101 us on MoltenVK (665 GB/s). The MoltenVK figure is above the M4 Max's DRAM bandwidth, so caching is likely, and
-  neither is a clean write ceiling. The noise kernels' 0.43 ms at 4096² is the more useful figure.
+- The device buffer-fill control wrote 64 MiB in 307 µs on Metal (219 GB/s) and 106 µs on MoltenVK
+  (633 GB/s). The MoltenVK figure exceeds the M4 Max’s DRAM bandwidth and likely includes cache effects.
+  The 4096² Value noise kernel took about 0.43 ms on Metal.
