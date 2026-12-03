@@ -1,6 +1,6 @@
 # DynamisGPU
 
-Headless compute for native Metal and Vulkan, plus Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
+Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
 ## Release 1.15.0
 
@@ -88,16 +88,28 @@ and NeuralNetworks adapter handoff. See the [implementation record](docs/compute
 for actual hardware results and remaining validation.
 
 ## Runtime Geometry Upload Path
-Current canonical flow:
 
-```text
-RuntimeGeometryLoader
--> RuntimeGeometryPayload
--> MeshForgeGpuBridge
--> GpuGeometryUploadPlan
--> VulkanGpuUploadExecutor
--> GpuMeshResource
+Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
+graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.1.0 supplies
+the packed bytes. This connector first appears in source after the 1.15.0 release.
+
+```java
+// executor is the renderer's GpuUploadExecutor. The renderer owns the returned GpuMeshResource.
+var payload = runtimeGeometryLoader.load(assetPath).payload();
+var plan = org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter.borrowPlan(payload);
+var meshResource = executor.upload(plan);
 ```
+
+`borrowPlan` retains the source bytes. Keep them stable until upload completion.
+`toApiPlan(payload)` snapshots the bytes for applications that immediately reuse their packing
+workspace. Both accept heap and direct buffers, preserve packed-layout order for shader locations,
+and emit each nonempty source draw range in order. The renderer keeps the source material bindings.
+With a caller-owned Metal device, create a `MetalGpuUploadExecutor(device)` and reuse it across
+uploads. It can retain one released dedicated vertex buffer and one released dedicated index buffer,
+up to 64 MiB each by default. Set a smaller per-buffer limit with the two-argument constructor.
+Closing the executor releases staging and retired destinations. Each returned graphics buffer binds at
+`buffer.offsetBytes()` within `buffer.handle().value()`. Keep its mesh resource open until all
+draws using it finish. [MeshForge upload measurements and reproduction](docs/meshforge-upload.md)
 
 `VulkanGpuUploadExecutor` supports three internal modes:
 - `SIMPLE`: baseline, per-upload staging/allocation path

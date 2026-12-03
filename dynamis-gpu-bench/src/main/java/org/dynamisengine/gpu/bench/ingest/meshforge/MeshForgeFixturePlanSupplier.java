@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
+import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
 import org.dynamisengine.gpu.bench.ingest.GpuGeometryUploadPlanSupplier;
 import org.dynamisengine.meshforge.gpu.cache.RuntimeGeometryLoader;
 
@@ -23,7 +24,7 @@ public final class MeshForgeFixturePlanSupplier implements GpuGeometryUploadPlan
   public GpuGeometryUploadPlan get() {
     try {
       RuntimeGeometryLoader.Result loaded = loader.load(sourceMesh);
-      return MeshForgeRuntimePlanAdapter.toApiPlan(loaded.payload());
+      return MeshForgeRuntimePlanAdapter.borrowPlan(loaded.payload());
     } catch (IOException e) {
       throw new IllegalStateException("Failed loading fixture: " + sourceMesh, e);
     }

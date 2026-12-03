@@ -9,6 +9,9 @@ public interface GpuBuffer extends AutoCloseable {
    */
   GpuBufferHandle handle();
 
+  /** Byte offset to bind within the native buffer. Dedicated allocations start at zero. */
+  default long offsetBytes() { return 0L; }
+
   /**
    * @return size in bytes
    */
