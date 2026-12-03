@@ -105,7 +105,9 @@ var meshResource = executor.upload(plan);
 workspace. Both accept heap and direct buffers, preserve packed-layout order for shader locations,
 and emit each nonempty source draw range in order. The renderer keeps the source material bindings.
 With a caller-owned Metal device, create a `MetalGpuUploadExecutor(device)` and reuse it across
-uploads. Close the executor to release its staging buffers. Each returned graphics buffer binds at
+uploads. It can retain one released dedicated vertex buffer and one released dedicated index buffer,
+up to 64 MiB each by default. Set a smaller per-buffer limit with the two-argument constructor.
+Closing the executor releases staging and retired destinations. Each returned graphics buffer binds at
 `buffer.offsetBytes()` within `buffer.handle().value()`. Keep its mesh resource open until all
 draws using it finish. [MeshForge upload measurements and reproduction](docs/meshforge-upload.md)
 

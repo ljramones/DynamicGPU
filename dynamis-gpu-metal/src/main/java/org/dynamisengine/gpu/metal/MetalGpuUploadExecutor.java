@@ -2,6 +2,7 @@ package org.dynamisengine.gpu.metal;
 
 import java.nio.ByteBuffer;
 import java.time.Duration;
+import java.util.EnumMap;
 import java.util.Objects;
 import java.util.Set;
 import org.dynamisengine.gpu.api.buffer.GpuBufferHandle;
@@ -17,18 +18,31 @@ import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 /**
  * Blocking geometry uploads on a caller-owned Metal device. Use the device's owner thread for
  * upload and resource release. Bind each returned MTLBuffer at its offsetBytes() and retain
- * the resource until the renderer completes its last use. Close this executor to release its reusable staging buffers.
+ * the resource until the renderer completes its last use. Close this executor to release staging and retired destinations. Live mesh resources can outlast the executor.
  */
 public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoCloseable {
     private static final Set<BufferUsage> STAGING = Set.of(BufferUsage.MAP_WRITE, BufferUsage.TRANSFER_SOURCE);
     private static final Duration BLOCKING_WAIT = Duration.ofNanos(Long.MAX_VALUE);
     private static final Set<BufferUsage> GEOMETRY = Set.of(BufferUsage.TRANSFER_DESTINATION, BufferUsage.TRANSFER_SOURCE);
+    private final Thread owner = Thread.currentThread();
     private final GpuDevice device;
+    private final long maxRetainedBytesPerStream;
+    private final EnumMap<GpuBufferUsage, GpuBuffer> retired = new EnumMap<>(GpuBufferUsage.class);
     private GpuBuffer vertexStaging;
     private GpuBuffer indexStaging;
     private boolean closed;
 
     public MetalGpuUploadExecutor(GpuDevice device) {
+        this(device, MetalDriver.BLOCK_BYTES);
+    }
+
+    /**
+     * Retains at most one released dedicated vertex buffer and one released dedicated index buffer.
+     * The byte limit applies to each retained buffer. Zero disables dedicated destination reuse.
+     */
+    public MetalGpuUploadExecutor(GpuDevice device, long maxRetainedBytesPerStream) {
+        if (maxRetainedBytesPerStream < 0) throw new IllegalArgumentException("Negative retention limit");
+        this.maxRetainedBytesPerStream = maxRetainedBytesPerStream;
         this.device = Objects.requireNonNull(device, "device");
         if (device.adapter().backend() != Backend.METAL) {
             throw new IllegalArgumentException("A native Metal device is required");
@@ -36,6 +50,7 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
     }
 
     @Override public GpuMeshResource upload(GpuGeometryUploadPlan plan) throws GpuException {
+        checkOwner();
         Objects.requireNonNull(plan, "plan");
         if (closed) throw new IllegalStateException("Metal upload executor is closed");
         Binding vertices = null;
@@ -59,9 +74,9 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
         } finally {
             if (!complete) {
                 try {
-                    if (indices != null) indices.close();
+                    if (indices != null) indices.discard();
                 } finally {
-                    if (vertices != null) vertices.close();
+                    if (vertices != null) vertices.discard();
                 }
             }
         }
@@ -81,10 +96,10 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
                     while (pad.hasRemaining()) pad.put((byte) 0);
                 }
             }
-            var allocation = device.allocate(new BufferDescriptor(aligned, GEOMETRY, Placement.PRIVATE));
-            try {
-                encoder.copy(staging, allocation);
-                var nativeBuffer = device.interop().nativeBuffer(allocation);
+            var allocation = destination(usage, aligned);
+            try (var target = allocation.slice(0, aligned)) {
+                encoder.copy(staging, target);
+                var nativeBuffer = device.interop().nativeBuffer(target);
                 return new Binding(allocation, new GpuBufferHandle(nativeBuffer.handle()), nativeBuffer.offset(), bytes, usage);
             } catch (RuntimeException | Error e) {
                 allocation.close();
@@ -105,17 +120,82 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
         return buffer.slice(0, size);
     }
 
+    private void checkOwner() {
+        if (Thread.currentThread() != owner) throw new IllegalStateException("Metal upload resources require their owner thread");
+    }
+
+    private boolean retains(long bytes) {
+        return bytes > MetalDriver.DEDICATED_BYTES && bytes <= maxRetainedBytesPerStream;
+    }
+
+    private GpuBuffer destination(GpuBufferUsage usage, long bytes) {
+        if (retains(bytes)) {
+            var available = retired.remove(usage);
+            if (available != null) {
+                if (available.bytes() >= bytes) return available;
+                available.close();
+            }
+        }
+        return device.allocate(new BufferDescriptor(bytes, GEOMETRY, Placement.PRIVATE));
+    }
+
+    private void retire(GpuBufferUsage usage, GpuBuffer allocation) {
+        if (!closed && retains(allocation.bytes())) {
+            var previous = retired.get(usage);
+            if (previous == null || previous.bytes() < allocation.bytes()) {
+                retired.put(usage, allocation);
+                if (previous != null) previous.close();
+                return;
+            }
+        }
+        allocation.close();
+    }
+
     @Override public void close() {
+        checkOwner();
         if (!closed) {
+            closed = true;
+            retired.values().forEach(GpuBuffer::close);
+            retired.clear();
             if (vertexStaging != null) vertexStaging.close();
             if (indexStaging != null) indexStaging.close();
-            closed = true;
         }
     }
 
-    record Binding(GpuBuffer allocation, GpuBufferHandle handle, long offsetBytes, long sizeBytes, GpuBufferUsage usage)
-            implements org.dynamisengine.gpu.api.buffer.GpuBuffer {
+    final class Binding implements org.dynamisengine.gpu.api.buffer.GpuBuffer {
+        private final GpuBuffer allocation;
+        private final GpuBufferHandle handle;
+        private final long offsetBytes;
+        private final long sizeBytes;
+        private final GpuBufferUsage usage;
+        private boolean released;
+
+        Binding(GpuBuffer allocation, GpuBufferHandle handle, long offsetBytes, long sizeBytes, GpuBufferUsage usage) {
+            this.allocation = allocation;
+            this.handle = handle;
+            this.offsetBytes = offsetBytes;
+            this.sizeBytes = sizeBytes;
+            this.usage = usage;
+        }
+
+        GpuBuffer allocation() { return allocation; }
+        @Override public GpuBufferHandle handle() { return handle; }
+        @Override public long offsetBytes() { return offsetBytes; }
+        @Override public long sizeBytes() { return sizeBytes; }
+        @Override public GpuBufferUsage usage() { return usage; }
         @Override public GpuMemoryLocation memoryLocation() { return GpuMemoryLocation.DEVICE_LOCAL; }
-        @Override public void close() { allocation.close(); }
+
+        @Override public void close() {
+            checkOwner();
+            if (!released) {
+                retire(usage, allocation);
+                released = true;
+            }
+        }
+
+        void discard() {
+            allocation.close();
+            released = true;
+        }
     }
 }
