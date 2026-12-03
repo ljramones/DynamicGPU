@@ -30,6 +30,19 @@ final class NoiseBenchmarkConfigs {
         return g.perlin().frequency(0.03125).add(g.value().frequency(0.0625).multiply(0.375)).clamp(-0.75, 0.75);
     }
 
+    static final int[] SLICE_EDGES = {32, 128};
+
+    static List<Config> slices() {
+        return List.of(new Config("Perlin", noise(NoiseType.Perlin, FractalType.None, 1), null),
+                new Config("Simplex FBm 4", noise(NoiseType.OpenSimplex2, FractalType.FBm, 4), null));
+    }
+
+    /** Cycle through four fixed-w frames at the same xyz coordinates. */
+    static final class FrameClock {
+        private int frame;
+        float next() { return ((frame++ & 3) - 1) * 0.25f; }
+    }
+
     static List<Config> configs() {
         List<Config> c = new ArrayList<>();
         c.add(new Config("OpenSimplex2", noise(NoiseType.OpenSimplex2, FractalType.None, 1), null));

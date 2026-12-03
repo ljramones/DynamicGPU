@@ -35,6 +35,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
   [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in
   [Noise benchmarks](docs/benchmarks-noise.md)
+  `GpuNoise.encode4D` fills a volume at a per-frame fourth coordinate. [Animated 4D slices](docs/primitives.md#animated-4d-slices)
   `GpuNoiseGraph` runs a supported FastNoiseLite `NoiseNode` graph in a single dispatch. [Supported nodes and example](docs/primitives.md#compiled-noise-graphs)
   `GpuGridDerivatives` also computes packed 2D/3D gradients and unit surface normals from existing device buffers. [Sampled-grid derivatives](docs/primitives.md#gradients-and-normals-from-device-buffers)
 - `dynamis-gpu-shaders`: the shader build, which compiles Slang kernels to SPIR-V and Metal with every rounding kept

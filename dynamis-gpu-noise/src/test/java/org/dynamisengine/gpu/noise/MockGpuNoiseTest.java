@@ -57,6 +57,23 @@ class MockGpuNoiseTest {
         }
     }
 
+    @Test void sliceValidatesTimeRangeDestinationAndInstance() {
+        var n = new FastNoiseLite();
+        n.SetFrequency(1f);
+        var grid = Grid3D.cube(2, 0, 0, 0);
+        try (var gpu = GpuNoise.create(device, n); var warped = GpuNoise.createWarped(device, n, n);
+             var e = device.encoder()) {
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode4D(e, grid, Float.NaN, out, 0));
+            assertThrows(IllegalArgumentException.class, () -> gpu.fill4D(grid, Float.POSITIVE_INFINITY));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode4D(e, grid, 0x1p29f, out, 0));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encode4D(e, grid, 1, out, Long.MAX_VALUE));
+            assertThrows(IllegalArgumentException.class, () -> gpu.fill4D(grid, 1, new float[8], 1));
+            assertThrows(IllegalStateException.class, () -> warped.fill4D(grid, 1));
+            gpu.close();
+            assertThrows(IllegalStateException.class, () -> gpu.encode4D(e, grid, 1, out, 0));
+        }
+    }
+
     @Test void theMockRefusesThePipeline() {
         try (var gpu = GpuNoise.create(device, new FastNoiseLite()); var e = device.encoder()) {
             var ex = assertThrows(ComputeException.class, () -> gpu.encode2D(e, new Grid2D(8, 8, 0, 0, 1, 1), out, 0));
@@ -87,7 +104,8 @@ class MockGpuNoiseTest {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(7, GpuNoise.KERNELS.kernels().size());
+        assertEquals(8, GpuNoise.KERNELS.kernels().size());
+        assertEquals(108, GpuNoise.KERNELS.parameterBytes(GpuNoise.SLICE_4D));
         assertEquals(36, GpuNoise.KERNELS.parameterBytes("noise_graph_2d"));
         assertEquals(44, GpuNoise.KERNELS.parameterBytes("noise_graph_3d"));
         assertEquals(44, GpuNoise.KERNELS.parameterBytes("grid_derivatives"));

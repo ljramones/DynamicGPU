@@ -27,6 +27,9 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  * has in 2D and 3D. Results stay in a device buffer ({@link #encode2D}, {@link #encode3D}), or the convenience
  * methods ({@link #fill2D}, {@link #fill3D}) run, wait and read back into a {@code float[]}.
  *
+ * <p>A plain instance also samples an xyz slice of the four-dimensional field at a per-dispatch w
+ * ({@link #encode4D}, {@link #fill4D}). The bridge implements the Java facade's 4D lattice and fractal rules in FP32.
+ *
  * <pre>{@code
  * FastNoiseLite noise = new FastNoiseLite(1337);
  * noise.SetFractalType(FastNoiseLite.FractalType.FBm);
@@ -49,7 +52,7 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  * the GPU.
  *
  * <p><b>Accuracy</b> ({@link #contract}). The GPU computes in float, where the Java facade keeps world coordinates in
- * double until it reaches the lattice. Two statements hold for every element:
+ * double until it reaches the lattice. For 2D and 3D grids:
  * <ol>
  * <li><b>Float pipeline.</b> The result equals {@link GpuNoiseReference}, the same float coordinate pipeline evaluated
  * on the CPU with the facade's own generator classes, within {@link #tolerance}: {@code 2^-100} (flushed subnormals,
@@ -73,6 +76,7 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 public final class GpuNoise implements AutoCloseable {
     static final KernelLibrary KERNELS = KernelLibrary.load(GpuNoise.class, "kernels", "kernels.properties", "dynamisgpu.noise.");
     static final String GRID_2D = "noise_grid_2d", GRID_3D = "noise_grid_3d", WARP_2D = "noise_warp_grid_2d", WARP_3D = "noise_warp_grid_3d";
+    static final String SLICE_4D = "noise_slice_4d";
     /** Threads per group along x, the kernels' local size. */
     static final int GROUP = 64;
     /** The largest grid dimension: every index converts to float exactly. */
@@ -271,7 +275,7 @@ public final class GpuNoise implements AutoCloseable {
     /** The device this instance runs on. */
     public GpuDevice device() { return device; }
 
-    /** Compiles the pipelines now rather than on first use. */
+    /** Precompiles the 2D and 3D grid pipelines. A 4D slice compiles its own pipeline on first use. */
     public GpuNoise prepare() {
         open();
         pipeline(warp == null ? GRID_2D : WARP_2D);
@@ -300,17 +304,49 @@ public final class GpuNoise implements AutoCloseable {
     /** Records a fill of {@code grid} into {@code out}, FP32 from element {@code offset} (x fastest, then y, then z). */
     public GpuCommandEncoder encode3D(GpuCommandEncoder encoder, Grid3D grid, GpuBuffer out, long offset) {
         open();
-        Checks.notNull(encoder, "encoder"); Checks.notNull(grid, "grid");
+        Checks.notNull(grid, "grid");
+        checkReach(grid.maxAbs());
+        return encodeVolume(encoder, grid, out, offset, warp == null ? GRID_3D : WARP_3D, 0);
+    }
+
+    /**
+     * Records a volume of the four-dimensional field at fixed world coordinate {@code w}.
+     * Each dispatch may supply a different w. Output is FP32, x fastest, from element {@code offset}.
+     * Uses plain noise or noise fractals on an instance returned by {@link #create}.
+     */
+    public GpuCommandEncoder encode4D(GpuCommandEncoder encoder, Grid3D grid, float w, GpuBuffer out, long offset) {
+        checkSlice(grid, w);
+        return encodeVolume(encoder, grid, out, offset, SLICE_4D, w);
+    }
+
+    private void checkSlice(Grid3D grid, float w) {
+        open();
+        Checks.notNull(grid, "grid");
+        if (warp != null) throw new IllegalStateException("4D slices require a plain GpuNoise.create instance");
+        finite(w, "w");
+        double reach = Math.max(grid.maxAbs(), Math.abs(w));
+        double scale = noise.noiseFractal() ? Math.max(1, Math.pow(Math.abs(noise.lacunarity()), noise.octaves() - 1)) : 1;
+        // Each simplex axis adds (x+y+z+w)*(sqrt(5)-1)/4. Other fields use an unskewed lattice.
+        boolean simplex = noise.noiseType() == FastNoiseLite.NoiseType.OpenSimplex2
+                || noise.noiseType() == FastNoiseLite.NoiseType.OpenSimplex2S;
+        double lattice = reach * Math.abs(noise.frequency()) * scale * (simplex ? Math.sqrt(5) : 1);
+        if (!(lattice < MAX_LATTICE) || scale > Float.MAX_VALUE) {
+            throw new IllegalArgumentException("4D slice exceeds the GPU lattice or octave scale range");
+        }
+    }
+
+    private GpuCommandEncoder encodeVolume(GpuCommandEncoder encoder, Grid3D grid, GpuBuffer out, long offset,
+            String kernel, float w) {
+        Checks.notNull(encoder, "encoder");
         checkTarget(out, offset, grid.count());
         Dimensions groups = groups(device, grid.width(), grid.height(), grid.depth());
-        checkReach(grid.maxAbs());
-        String kernel = warp == null ? GRID_3D : WARP_3D;
         var block = settingsBlock(kernel)
                 .u32("width", grid.width()).u32("height", grid.height()).u32("offset", offset)
                 .f32("originX", grid.originX()).f32("originY", grid.originY()).f32("originZ", grid.originZ())
                 .f32("stepX", grid.stepX()).f32("stepY", grid.stepY()).f32("stepZ", grid.stepZ());
         if (warp == null) block.u32("depth", grid.depth());
         else block.i32("warpRotation", warp.words[3]);
+        if (kernel.equals(SLICE_4D)) block.f32("w", w);
         return encoder.dispatch(pipeline(kernel), Map.of(0, out), block.bytes(), groups, kernel);
     }
 
@@ -340,10 +376,28 @@ public final class GpuNoise implements AutoCloseable {
         readback.fill(grid.count(), dest, destOffset, (e, b) -> encode3D(e, grid, b, 0));
     }
 
+    /** Samples the four-dimensional field at fixed {@code w} and returns one x-fastest volume. */
+    public float[] fill4D(Grid3D grid, float w) {
+        checkSlice(grid, w);
+        float[] dest = new float[Math.toIntExact(grid.count())];
+        readSlice(grid, w, dest, 0);
+        return dest;
+    }
+
+    /** Samples one animation frame into a caller-owned array beginning at {@code destOffset}. */
+    public void fill4D(Grid3D grid, float w, float[] dest, int destOffset) {
+        checkSlice(grid, w);
+        readSlice(grid, w, dest, destOffset);
+    }
+
+    private void readSlice(Grid3D grid, float w, float[] dest, int destOffset) {
+        readback.fill(grid.count(), dest, destOffset, (e, b) -> encodeVolume(e, grid, b, 0, SLICE_4D, w));
+    }
+
     private void checkTarget(GpuBuffer out, long offset, long count) {
         Checks.notNull(out, "out");
         Checks.nonNegative(offset, "offset");
-        if (offset + count - 1 > Checks.MAX_INDEX) throw new IllegalArgumentException("offset + grid exceeds 32-bit indices: " + offset + " + " + count);
+        if (offset > Checks.MAX_INDEX - (count - 1)) throw new IllegalArgumentException("offset + grid exceeds 32-bit indices: " + offset + " + " + count);
         Checks.range(out, offset, count, 4, "output");
     }
 
@@ -424,7 +478,7 @@ public final class GpuNoise implements AutoCloseable {
     private void open() { if (closed) throw new IllegalStateException("GpuNoise is closed"); }
 
     /**
-     * The largest difference allowed between this module's kernels and {@link GpuNoiseReference} for a result
+     * The largest difference allowed between the 2D and 3D grid kernels and {@link GpuNoiseReference} for a result
      * {@code v}: {@code 2^-100} for subnormals the device flushes, plus {@code (8 + 4 octaves) 2^-24 (1 + |v|)} where
      * the configuration evaluates a device division or square root (fractal bounding, domain warp, Euclidean cellular
      * distances, {@code Distance2Div}); octaves counts the noise's and the warp's.

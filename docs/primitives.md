@@ -1144,6 +1144,30 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 - **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
   argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
 
+### Animated 4D slices
+
+A plain `GpuNoise` instance samples the four-dimensional field into one x-fastest FP32 volume. Pass the fourth coordinate in world units for each frame. The same pipeline and output buffer can serve the entire animation. This API is in development after DynamisGPU 1.15.0.
+
+```java
+var noise = new FastNoiseLite(1337);
+noise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
+var grid = GpuNoise.Grid3D.cube(128, -64, -64, -64);
+try (var gpu = GpuNoise.create(device, noise); var encoder = device.encoder()) {
+    float[] frame = gpu.fill4D(grid, 0.0f);
+    gpu.fill4D(grid, 0.25f, frame, 0);                // reuse a Java array
+    gpu.encode4D(encoder, grid, 0.5f, density, 0);    // record a fill into a storage buffer
+    try (var done = device.queue().submit(encoder)) {
+        if (!done.await(Duration.ofMinutes(1))) throw new IllegalStateException("GPU frame timed out");
+    }
+}
+```
+
+Volume element `(z * height + y) * width + x` samples `(originX + x * stepX, originY + y * stepY, originZ + z * stepZ, w)`. Both offsets count floats. `encode4D` can feed a subsequent `GpuGridDerivatives` dispatch on the same encoder. The `noise_slice_4d` kernel takes one writable storage buffer and 108 bytes of parameters.
+
+Perlin, Value, ValueCubic and Cellular use their four-dimensional lattices. OpenSimplex2 and OpenSimplex2S share the Java 4D simplex field. All five noise fractals, cellular distance functions and cellular return types follow the Java facade. The two domain-warp fractal enum values select single-octave sampling, as in Java. Warp composition via `createWarped` and compiled node graphs support 2D and 3D grids.
+
+Java `fillGrid4D` keeps world coordinates in double. The GPU evaluates coordinates, simplex skew and octave scaling in FP32. On M4 Max, all 48 source/fractal combinations on a 67 × 3 × 2 volume at `w = -2.375` agreed with Java within 1.52e-6 on both native Metal and MoltenVK. A separate sweep over every cellular distance and return mode with zero and nonzero jitter matched Java exactly, including half-cell ties. These measurements apply to the tested coordinates. Large coordinates lose fractional precision, and a rounded coordinate near a cellular boundary can select a different cell. The host checks all four axes against the 32-bit lattice limit, including the simplex skew and highest octave. [4D slice timings](benchmarks-noise.md#animated-4d-slices)
+
 ### Compiled noise graphs
 
 `GpuNoiseGraph.compile(device, root)` takes a FastNoiseLite Nouveau 1.3.0 `NoiseNode` from the ordinary fluent graph API. The bridge builds and uploads the program once. Each call supplies its own seed, shape and world coordinates. Each GPU thread evaluates one point. Shared node instances run once at that point, and the result is a scalar FP32 grid with X varying fastest. This API is in development after DynamisGPU 1.15.0.

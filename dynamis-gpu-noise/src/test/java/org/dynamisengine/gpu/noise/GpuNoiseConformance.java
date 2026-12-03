@@ -47,6 +47,8 @@ abstract class GpuNoiseConformance {
     long elements, inexact, signedZeros;
     double worstFacade;
     String worstFacadeAt = "";
+    long slicePoints;
+    double worstSliceError;
 
     @BeforeEach void open() {
         var adapter = provider().adapters().getFirst();
@@ -58,6 +60,10 @@ abstract class GpuNoiseConformance {
         if (elements > 0) {
             System.out.printf("%s %s: %d elements, %d not bit-exact (%d more differ only in the sign of zero), worst error/tolerance %.3g, worst |gpu - facade| %.3g %s%n",
                     device.adapter().backend(), info.getDisplayName(), elements, inexact, signedZeros, worstRatio, worstFacade, worstFacadeAt);
+        }
+        if (slicePoints > 0) {
+            System.out.printf("%s %s: %d 4D samples, max |gpu - fillGrid4D| %.3g%n",
+                    device.adapter().backend(), info.getDisplayName(), slicePoints, worstSliceError);
         }
         device.close();
     }
@@ -304,6 +310,79 @@ abstract class GpuNoiseConformance {
             float[] three = gpu.fill3D(g3);
             compare("fill3D", s, null, three, GpuNoiseReference.fill3D(s, g3), facade3D(s, g3));
             assertThrows(IllegalArgumentException.class, () -> gpu.fill2D(g2, new float[10], 0));
+        }
+    }
+
+    // Binary spacings isolate lattice, hash, normalization and interpolation errors from the
+    // facade's double world coordinates. Simplex also applies an irrational skew on every octave.
+    static final Grid3D SLICE = new Grid3D(67, 3, 2, -7.5f, 2.25f, -1.5f, 0.25f, -0.5f, 0.75f);
+
+    private void compareSlice(FastNoiseLite n, Grid3D g, float w, float[] actual, float tolerance) {
+        float[] expected = new float[(int) g.count()];
+        n.fillGrid4D(expected, 0, g.width(), g.height(), g.depth(), g.originX(), g.originY(), g.originZ(),
+                w, g.stepX(), g.stepY(), g.stepZ());
+        String label = "4D " + Settings.of(n) + " w=" + w;
+        for (int i = 0; i < actual.length; i++) {
+            double error = Math.abs(actual[i] - expected[i]);
+            assertEquals(expected[i], actual[i], tolerance, label + " index=" + i);
+            worstSliceError = Math.max(worstSliceError, error);
+            slicePoints++;
+        }
+    }
+
+    @Test void sliceMatchesJavaForEverySourceAndFractal() {
+        for (var type : NoiseType.values()) {
+            for (var fractal : FractalType.values()) {
+                var n = base(type, fractal, RotationType3D.ImproveXZPlanes, true);
+                n.SetFrequency(0.25f);
+                n.SetFractalLacunarity(1.5f);
+                n.SetSeed(Integer.MAX_VALUE);  // octave seed wraps
+                try (var gpu = GpuNoise.create(device, n)) {
+                    float w = -2.375f;
+                    var output = run(SLICE.count(), 5, 9, (e, b, off) -> gpu.encode4D(e, SLICE, w, b, off));
+                    boolean simplex = type == NoiseType.OpenSimplex2 || type == NoiseType.OpenSimplex2S;
+                    compareSlice(n, SLICE, w, output, simplex ? 1e-5f : 2e-6f);
+                }
+            }
+        }
+    }
+
+    @Test void sliceMatchesAllCellularModesIncludingTies() {
+        var grid = new Grid3D(13, 5, 3, -2.5f, 1.5f, 0, 0.5f, -0.25f, 0.5f);
+        for (var distance : CellularDistanceFunction.values()) for (var result : CellularReturnType.values()) {
+            var n = new FastNoiseLite(-13);
+            n.SetNoiseType(NoiseType.Cellular);
+            n.SetFrequency(1);
+            n.SetCellularDistanceFunction(distance);
+            n.SetCellularReturnType(result);
+            for (float jitter : new float[]{0f, 0.75f}) {
+                n.SetCellularJitter(jitter);
+                try (var gpu = GpuNoise.create(device, n)) {
+                    compareSlice(n, grid, -0.5f, gpu.fill4D(grid, -0.5f), 1e-6f);
+                }
+            }
+        }
+    }
+
+    @Test void consecutiveSliceFramesKeepIndependentTimeAndOutput() {
+        var n = base(NoiseType.OpenSimplex2S, FractalType.FBm, RotationType3D.None, true);
+        int count = (int) SLICE.count();
+        try (var gpu = GpuNoise.create(device, n)) {
+            float[] pair = run(2L * count, 3, 7, (e, b, off) -> {
+                gpu.encode4D(e, SLICE, -0.75f, b, off);
+                gpu.encode4D(e, SLICE, 1.375f, b, off + count);
+            });
+            float[] first = java.util.Arrays.copyOf(pair, count);
+            float[] second = java.util.Arrays.copyOfRange(pair, count, pair.length);
+            compareSlice(n, SLICE, -0.75f, first, 1e-5f);
+            compareSlice(n, SLICE, 1.375f, second, 1e-5f);
+            assertFalse(java.util.Arrays.equals(first, second));
+            float[] reused = new float[count + 2];
+            java.util.Arrays.fill(reused, SENTINEL);
+            gpu.fill4D(SLICE, -0.75f, reused, 1);
+            assertEquals(SENTINEL, reused[0]);
+            assertEquals(SENTINEL, reused[count + 1]);
+            assertArrayEquals(first, java.util.Arrays.copyOfRange(reused, 1, count + 1));
         }
     }
 
@@ -586,6 +665,9 @@ abstract class GpuNoiseConformance {
         try {
             var s = Settings.of(base(NoiseType.Cellular, FractalType.PingPong, RotationType3D.None, true));
             check2D(s, GRID_2D, 0);
+            try (var gpu = GpuNoise.create(device, s)) {
+                compareSlice(s.toFastNoiseLite(), SLICE, 1.25f, gpu.fill4D(SLICE, 1.25f), 1e-5f);
+            }
             check3D(Settings.of(base(NoiseType.OpenSimplex2, FractalType.Ridged, RotationType3D.None, false)), GRID_3D, 0);
             var w = new FastNoiseLite(4); w.SetFractalType(FractalType.DomainWarpIndependent); w.SetDomainWarpType(DomainWarpType.OpenSimplex2Reduced);
             checkWarped(Settings.of(w), s, GRID_2D, 0);

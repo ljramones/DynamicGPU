@@ -143,6 +143,32 @@ abstract class GpuNoiseBenchmark {
         }
     }
 
+    @Test void animatedSlices() {
+        var backend = device.adapter().backend().toString();
+        for (var c : NoiseBenchmarkConfigs.slices()) {
+            try (var gpu = GpuNoise.create(device, c.noise())) {
+                for (int n : NoiseBenchmarkConfigs.SLICE_EDGES) {
+                    var grid = NoiseBenchmarkConfigs.grid3D(n);
+                    float[] dest = new float[(int) grid.count()];
+                    var clock = new NoiseBenchmarkConfigs.FrameClock();
+                    try (var out = buffer(grid.count())) {
+                        Consumer<GpuCommandEncoder> encode = e -> gpu.encode4D(e, grid, clock.next(), out, 0);
+                        double kernel = kernelNanos(encode), resident = residentNanos(encode);
+                        double readback = NoiseBenchmarkConfigs.median(() -> {
+                            long start = System.nanoTime();
+                            gpu.fill4D(grid, clock.next(), dest, 0);
+                            return System.nanoTime() - start;
+                        }, 7, 300_000_000L);
+                        NoiseBenchmarkConfigs.csv("slice4d-" + backend + ".csv",
+                                "backend,config,edge,samples,kernel_ns,resident_ns,readback_ns",
+                                String.join(",", backend, c.name(), "" + n, "" + dest.length, "%.1f".formatted(kernel),
+                                        "%.1f".formatted(resident), "%.1f".formatted(readback)));
+                    }
+                }
+            }
+        }
+    }
+
     @Test void compiledGraph() {
         int seed = NoiseBenchmarkConfigs.GRAPH_SEED;
         try (var graph = GpuNoiseGraph.compile(device, NoiseBenchmarkConfigs.graph())) {

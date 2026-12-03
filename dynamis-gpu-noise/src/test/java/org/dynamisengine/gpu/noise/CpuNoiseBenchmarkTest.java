@@ -36,6 +36,24 @@ class CpuNoiseBenchmarkTest {
         if (FastNoiseLite.isSimdActive() != on) throw new IllegalStateException("SIMD did not switch " + (on ? "on" : "off"));
     }
 
+    @Test void animatedSlices() {
+        try (var pool = new ForkJoinPool(Runtime.getRuntime().availableProcessors())) {
+            for (var c : NoiseBenchmarkConfigs.slices()) for (int n : NoiseBenchmarkConfigs.SLICE_EDGES) {
+                var noise = c.noise();
+                var grid = NoiseBenchmarkConfigs.grid3D(n);
+                float[] dest = new float[(int) grid.count()];
+                var single = new NoiseBenchmarkConfigs.FrameClock();
+                var parallel = new NoiseBenchmarkConfigs.FrameClock();
+                double seq = medianFillNanos(() -> noise.fillGrid4D(dest, 0, n, n, n, grid.originX(), grid.originY(),
+                        grid.originZ(), single.next(), 1, 1, 1));
+                double par = medianFillNanos(() -> noise.fillGrid4D(noise.GetSeed(), dest, 0, n, n, n, grid.originX(),
+                        grid.originY(), grid.originZ(), parallel.next(), 1, 1, 1, pool));
+                NoiseBenchmarkConfigs.csv("slice4d-cpu.csv", "config,edge,samples,sequential_ns,parallel_ns",
+                        String.join(",", c.name(), "" + n, "" + dest.length, "%.1f".formatted(seq), "%.1f".formatted(par)));
+            }
+        }
+    }
+
     @Test void compiledGraph() {
         var graph = NoiseBenchmarkConfigs.graph();
         var tile = NoiseFields.of2D(graph, NoiseBenchmarkConfigs.GRAPH_SEED);
@@ -59,13 +77,13 @@ class CpuNoiseBenchmarkTest {
     }
 
     private static void graphRow(String dims, int n, float[] single, float[] parallel, Runnable one, Runnable many) {
-        double seq = graphTime(one), par = graphTime(many);
+        double seq = medianFillNanos(one), par = medianFillNanos(many);
         assertTrue(Arrays.equals(single, parallel));
         NoiseBenchmarkConfigs.csv("graph-cpu.csv", "dimensions,edge,samples,sequential_ns,parallel_ns",
                 String.join(",", dims, "" + n, "" + single.length, "%.1f".formatted(seq), "%.1f".formatted(par)));
     }
 
-    private static double graphTime(Runnable fill) {
+    private static double medianFillNanos(Runnable fill) {
         return NoiseBenchmarkConfigs.median(() -> {
             long start = System.nanoTime();
             fill.run();

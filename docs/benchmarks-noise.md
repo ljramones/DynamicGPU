@@ -8,6 +8,21 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Animated 4D slices
+
+Median milliseconds per complete frame on the Apple M4 Max, Temurin 25.0.4, December 2, 2026. Each workload cycles through four world-space time coordinates (−0.25, 0, 0.25, 0.5) on the same centered cube with unit spacing, seed 1337 and frequency 0.01. Java uses the 1.3.0 sequential and 16-worker parallel `fillGrid4D` methods. The GPU records one dispatch per frame. Resident times include submission and completion. Readback times also copy the frame into a reused Java array.
+
+| Field | Volume | CPU single | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Perlin | 32³ | 0.791 | 0.234 | 0.150 | 0.139 | 0.267 | 0.229 |
+| Perlin | 128³ | 50.481 | 4.533 | 0.389 | 0.540 | 0.806 | 1.019 |
+| Simplex FBm 4 | 32³ | 3.692 | 1.002 | 0.133 | 0.130 | 0.206 | 0.194 |
+| Simplex FBm 4 | 128³ | 270.021 | 22.423 | 0.511 | 0.664 | 1.293 | 1.482 |
+
+For a 128³ frame, Metal readback was 8.4× faster than the parallel CPU fill for Perlin and 33.8× faster for four-octave simplex FBm. MoltenVK readback was 4.4× and 15.1× faster respectively. Pipeline compilation and initial buffer allocation occur during warmup.
+
+To reproduce, select `CpuNoiseBenchmarkTest#animatedSlices`, `MetalGpuNoiseBenchmarkTest#animatedSlices` or `VulkanGpuNoiseBenchmarkTest#animatedSlices` with `-Dnoise.benchmark=true` using the commands below. Run each segment separately under `scripts/with-benchmark-lock.py`. Raw GPU data includes kernel-only times. [CPU timings](evidence/benchmarks-noise-4d/cpu.csv) · [Metal timings](evidence/benchmarks-noise-4d/metal.csv) · [MoltenVK timings](evidence/benchmarks-noise-4d/vulkan.csv)
+
 ## Compiled noise graphs
 
 Measured on December 2, 2026 with the M4 Max and Temurin 25.0.4. The workload computes `clamp(Perlin(0.03125) + 0.375 × Value(0.0625), -0.75, 0.75)` with evaluation seed 1337, unit spacing and a grid centered at the origin. The GPU executes all six nodes in one dispatch. Java uses the same root through `NoiseFields` and `FieldSampler`. The parallel CPU pass uses 16 workers.
