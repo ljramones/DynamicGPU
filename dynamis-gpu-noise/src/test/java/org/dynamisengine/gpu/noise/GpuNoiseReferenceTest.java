@@ -97,6 +97,24 @@ class GpuNoiseReferenceTest {
         assertTrue(worstWarp < 1e-4, "warp " + worstWarp);       // 2.6e-5
     }
 
+    @Test void volumeWarpMatchesTheFacadeAtExactlyRepresentableLatticeCoordinates() {
+        for (var mode : new FractalType[] {FractalType.None, FractalType.DomainWarpProgressive, FractalType.DomainWarpIndependent}) {
+            var warp = new FastNoiseLite(578);
+            warp.SetDomainWarpType(DomainWarpType.BasicGrid);
+            warp.SetFractalType(mode);
+            warp.SetFrequency(1f / 16);
+            warp.SetDomainWarpAmp(30f);
+            var ref = new GpuNoiseReference(Settings.of(warp));
+            for (int i = -101; i <= 101; i++) {
+                float[] p = {i * 0.5f, 3 - i * 1.75f, 1 + i * 0.25f};
+                var v = new FastNoiseLite.Vector3(p[0], p[1], p[2]);
+                warp.DomainWarp(v);
+                ref.warp3D(p);
+                assertArrayEquals(new float[]{v.x, v.y, v.z}, p);
+            }
+        }
+    }
+
     @Test void settingsAndGridsAreValidated() {
         int[] w = Settings.of(new FastNoiseLite()).words();
         assertEquals(Settings.of(new FastNoiseLite()), new Settings(w));
@@ -111,6 +129,7 @@ class GpuNoiseReferenceTest {
         assertThrows(IllegalArgumentException.class, () -> new Grid2D((1 << 24) + 1, 1, 0, 0, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new Grid2D(1, 1, Float.POSITIVE_INFINITY, 0, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new Grid3D(1 << 12, 1 << 12, 1 << 9, 0, 0, 0, 1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Grid3D(1 << 24, 1 << 24, 1 << 16, 0, 0, 0, 1, 1, 1));
         var n = new FastNoiseLite(); n.SetFrequency(1f); n.SetFractalType(FractalType.FBm); n.SetFractalOctaves(8);
         assertThrows(IllegalArgumentException.class, () -> GpuNoise.checkLattice(Settings.of(n), 1e7, "noise"));   // 1e7 * 2^7 * 2 > 2^30
         GpuNoise.checkLattice(Settings.of(n), 1e6, "noise");

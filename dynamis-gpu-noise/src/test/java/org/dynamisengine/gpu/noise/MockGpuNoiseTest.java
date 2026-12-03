@@ -43,13 +43,15 @@ class MockGpuNoiseTest {
         }
     }
 
-    @Test void warpedInstancesFill2DOnly() {
+    @Test void warpedInstancesValidateVolumesBeforeDispatch() {
         try (var gpu = GpuNoise.createWarped(device, new FastNoiseLite(), new FastNoiseLite()); var e = device.encoder()) {
             assertTrue(gpu.warped());
-            assertThrows(UnsupportedOperationException.class, () -> gpu.encode3D(e, Grid3D.cube(2, 0, 0, 0), out, 0));
+            var error = assertThrows(ComputeException.class, () -> gpu.encode3D(e, Grid3D.cube(2, 0, 0, 0), out, 0));
+            assertEquals(ComputeException.Code.NATIVE_ERROR, error.code());
             var amp = new FastNoiseLite(); amp.SetDomainWarpAmp(3e8f);   // a warp of up to 4 * 3e8 * 3 octaves, at frequency 1, is over 2^30
             amp.SetFrequency(1f);
             try (var far = GpuNoise.createWarped(device, amp, amp)) {
+                assertThrows(IllegalArgumentException.class, () -> far.encode3D(e, Grid3D.cube(2, 0, 0, 0), out, 0));
                 assertThrows(IllegalArgumentException.class, () -> far.encode2D(e, new Grid2D(2, 2, 0, 0, 1, 1), out, 0));
             }
         }
@@ -72,6 +74,7 @@ class MockGpuNoiseTest {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(3, GpuNoise.KERNELS.kernels().size());
+        assertEquals(4, GpuNoise.KERNELS.kernels().size());
+        assertEquals(124, GpuNoise.KERNELS.parameterBytes(GpuNoise.WARP_3D));
     }
 }

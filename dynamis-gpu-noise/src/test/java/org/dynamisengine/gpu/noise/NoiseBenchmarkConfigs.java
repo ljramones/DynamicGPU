@@ -17,22 +17,23 @@ import java.util.function.LongSupplier;
 /** The benchmark's workloads, shared by the GPU and CPU benchmarks, and its timing and output helpers. */
 final class NoiseBenchmarkConfigs {
     /** One configuration: the noise facade, and the warp facade for the warped one. */
-    record Config(String name, FastNoiseLite noise, FastNoiseLite warp, boolean has3D) { }
+    record Config(String name, FastNoiseLite noise, FastNoiseLite warp) { }
 
     static List<Config> configs() {
         List<Config> c = new ArrayList<>();
-        c.add(new Config("OpenSimplex2", noise(NoiseType.OpenSimplex2, FractalType.None, 1), null, true));
-        c.add(new Config("Perlin", noise(NoiseType.Perlin, FractalType.None, 1), null, true));
-        c.add(new Config("Value", noise(NoiseType.Value, FractalType.None, 1), null, true));
-        c.add(new Config("Cellular", noise(NoiseType.Cellular, FractalType.None, 1), null, true));
+        c.add(new Config("OpenSimplex2", noise(NoiseType.OpenSimplex2, FractalType.None, 1), null));
+        c.add(new Config("Perlin", noise(NoiseType.Perlin, FractalType.None, 1), null));
+        c.add(new Config("Value", noise(NoiseType.Value, FractalType.None, 1), null));
+        c.add(new Config("Cellular", noise(NoiseType.Cellular, FractalType.None, 1), null));
         for (int octaves : new int[] {1, 4, 8}) {
-            c.add(new Config("OpenSimplex2 FBm " + octaves, noise(NoiseType.OpenSimplex2, FractalType.FBm, octaves), null, true));
+            c.add(new Config("OpenSimplex2 FBm " + octaves, noise(NoiseType.OpenSimplex2, FractalType.FBm, octaves), null));
         }
         var warp = new FastNoiseLite(4321);
         warp.SetDomainWarpType(DomainWarpType.OpenSimplex2);
         warp.SetDomainWarpAmp(30f);
         warp.SetFrequency(0.005f);
-        c.add(new Config("Warped OpenSimplex2 FBm 4", noise(NoiseType.OpenSimplex2, FractalType.FBm, 4), warp, false));
+        c.add(new Config("Warped OpenSimplex2 FBm 4", noise(NoiseType.OpenSimplex2, FractalType.FBm, 4), warp));
+        if (Boolean.getBoolean("noise.benchmark.warpedOnly")) c.removeIf(config -> config.warp() == null);
         return c;
     }
 

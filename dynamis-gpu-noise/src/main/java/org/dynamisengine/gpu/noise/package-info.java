@@ -1,7 +1,7 @@
 /**
  * GPU noise: FastNoiseLite Nouveau's noise fields filled on the GPU (module {@code dynamis-gpu-noise}).
  * <ul>
- * <li>{@link org.dynamisengine.gpu.noise.GpuNoise}: 2D, 3D and domain-warped 2D grids into a device buffer, or read
+ * <li>{@link org.dynamisengine.gpu.noise.GpuNoise}: plain and domain-warped 2D and 3D grids into a device buffer, or read
  * back into a {@code float[]}; created from a device and a {@code FastNoiseLite} or its settings words.</li>
  * <li>{@link org.dynamisengine.gpu.noise.GpuNoiseReference}: the same float pipeline on the CPU, the reference of the
  * accuracy contract.</li>

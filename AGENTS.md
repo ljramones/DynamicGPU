@@ -37,7 +37,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | `dynamis-gpu-shaders` | `org.dynamisengine.gpu.shaders` | `ShaderBuild`: Slang to SPIR-V + Metal with the rounding rules, plus a manifest (build-time tool) |
 | `dynamis-gpu-primitives` | `org.dynamisengine.gpu.primitives` | the throughput kernels (`GemmF16`, `AttentionF16`, `Softmax`, `Norms`, the kit primitives, `Logic`, `Cast`, `Gather`, `GradientClip`, ...); list in [docs/primitives.md](docs/primitives.md) |
 | `dynamis-gpu-vectrix` | `org.dynamisengine.gpu.vectrix` | GPU data written from Vectrix types (the only module depending on Vectrix) |
-| `dynamis-gpu-noise` | `org.dynamisengine.gpu.noise` | `GpuNoise` (FastNoiseLite 2D, 3D and domain-warped 2D grids on the GPU) and `GpuNoiseReference` (its CPU twin); the only module depending on fastnoiselitenouveau, as `dynamis-gpu-vectrix` is for Vectrix. See [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) |
+| `dynamis-gpu-noise` | `org.dynamisengine.gpu.noise` | `GpuNoise` (FastNoiseLite plain and domain-warped 2D and 3D grids on the GPU) and `GpuNoiseReference` (its CPU twin); the only module depending on fastnoiselitenouveau, as `dynamis-gpu-vectrix` is for Vectrix. See [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) |
 | `dynamis-gpu-test` | `org.dynamisengine.gpu.test` | the mock backend, and the conformance suites every backend inherits (`ComputeConformance`, `CapabilityTierConformance`) |
 | `dynamis-gpu-bench` | | JMH benchmarks of the legacy upload paths |
 

@@ -31,7 +31,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
 - `dynamis-gpu-primitives`: throughput kernels (`GemmF16`, `Softmax`, `AttentionF16`), accuracy-bounded;
   see [Throughput primitives](docs/primitives.md)
-- `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: 2D, 3D and domain-warped 2D fills), from
+- `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: plain and domain-warped 2D and 3D fills), from
   fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
   [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in
   [Noise benchmarks](docs/benchmarks-noise.md)

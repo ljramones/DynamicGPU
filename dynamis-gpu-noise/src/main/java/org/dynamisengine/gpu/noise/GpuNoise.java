@@ -27,7 +27,7 @@ import org.dynamisengine.gpu.api.compute.kit.Checks;
 import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 
 /**
- * FastNoiseLite noise on the GPU: 2D grids, 3D grids and domain-warped 2D grids, computed by FastNoiseLite
+ * FastNoiseLite noise on the GPU: 2D grids, 3D grids and domain-warped grids, computed by FastNoiseLite
  * Nouveau's Slang port ({@code NoiseShaders.slangSource()} of fastnoiselitenouveau 1.3.0, copied into this module's
  * {@code src/main/slang}) for every noise type, fractal type, 3D rotation, cellular variant and warp mode the facade
  * has in 2D and 3D. Results stay in a device buffer ({@link #encode2D}, {@link #encode3D}), or the convenience
@@ -78,7 +78,7 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  */
 public final class GpuNoise implements AutoCloseable {
     static final KernelLibrary KERNELS = KernelLibrary.load(GpuNoise.class, "kernels", "kernels.properties", "dynamisgpu.noise.");
-    static final String GRID_2D = "noise_grid_2d", GRID_3D = "noise_grid_3d", WARP_2D = "noise_warp_grid_2d";
+    static final String GRID_2D = "noise_grid_2d", GRID_3D = "noise_grid_3d", WARP_2D = "noise_warp_grid_2d", WARP_3D = "noise_warp_grid_3d";
     /** Threads per group along x, the kernels' local size. */
     static final int GROUP = 64;
     /** The largest grid dimension: every index converts to float exactly. */
@@ -201,7 +201,7 @@ public final class GpuNoise implements AutoCloseable {
             dimension(width, "width"); dimension(height, "height"); dimension(depth, "depth");
             finite(originX, "originX"); finite(originY, "originY"); finite(originZ, "originZ");
             finite(stepX, "stepX"); finite(stepY, "stepY"); finite(stepZ, "stepZ");
-            if ((long) width * height * depth > Checks.MAX_INDEX + 1) throw new IllegalArgumentException("grid larger than 2^32 elements");
+            if ((long) width * height > (Checks.MAX_INDEX + 1) / depth) throw new IllegalArgumentException("grid larger than 2^32 elements");
         }
         /** A cube of {@code n^3} points with unit spacing from {@code origin}. */
         public static Grid3D cube(int n, float originX, float originY, float originZ) {
@@ -237,7 +237,7 @@ public final class GpuNoise implements AutoCloseable {
         this.device = Checks.notNull(device, "device");
         this.noise = Checks.notNull(noise, "settings");
         this.warp = warp;
-        for (String k : warp == null ? List.of(GRID_2D, GRID_3D) : List.of(WARP_2D)) {
+        for (String k : warp == null ? List.of(GRID_2D, GRID_3D) : List.of(WARP_2D, WARP_3D)) {
             int bytes = KERNELS.parameterBytes(k);
             if (bytes > device.capabilities().maxParameterBytes()) {
                 throw new ComputeException(ComputeException.Code.UNSUPPORTED, k + " needs " + bytes
@@ -253,15 +253,14 @@ public final class GpuNoise implements AutoCloseable {
     public static GpuNoise create(GpuDevice device, Settings settings) { return new GpuNoise(device, settings, null); }
 
     /**
-     * Domain-warped 2D noise: each point is warped with {@code warp}'s settings ({@code DomainWarp(Vector2)}: its warp
-     * type, amplitude, frequency, seed, and its fractal type for single, progressive or independent warping, with its
-     * octaves, lacunarity and gain), then {@code noise} is sampled there ({@code GetNoise}).
+     * Warps each 2D or 3D point before sampling the noise field. The warp has its own seed, frequency,
+     * amplitude, algorithm, fractal settings and 3D rotation. Both configurations are captured at creation.
      */
     public static GpuNoise createWarped(GpuDevice device, FastNoiseLite warp, FastNoiseLite noise) {
         return createWarped(device, Settings.of(warp), Settings.of(noise));
     }
 
-    /** Domain-warped 2D noise from settings (see {@link #createWarped(GpuDevice, FastNoiseLite, FastNoiseLite)}). */
+    /** Domain-warped 2D and 3D noise from settings (see {@link #createWarped(GpuDevice, FastNoiseLite, FastNoiseLite)}). */
     public static GpuNoise createWarped(GpuDevice device, Settings warp, Settings noise) {
         return new GpuNoise(device, noise, Checks.notNull(warp, "warp"));
     }
@@ -272,7 +271,7 @@ public final class GpuNoise implements AutoCloseable {
     /** The warp settings, or null for an instance without domain warp. */
     public Settings warpSettings() { return warp; }
 
-    /** Whether this instance warps its 2D grids (3D grids are not available then). */
+    /** Whether this instance warps each point before sampling. */
     public boolean warped() { return warp != null; }
 
     /** The device this instance runs on. */
@@ -280,8 +279,9 @@ public final class GpuNoise implements AutoCloseable {
 
     /** Compiles the pipelines now rather than on first use. */
     public GpuNoise prepare() {
-        if (warp != null) pipeline(WARP_2D);
-        else { pipeline(GRID_2D); pipeline(GRID_3D); }
+        open();
+        pipeline(warp == null ? GRID_2D : WARP_2D);
+        pipeline(warp == null ? GRID_3D : WARP_3D);
         return this;
     }
 
@@ -295,38 +295,29 @@ public final class GpuNoise implements AutoCloseable {
         checkTarget(out, offset, grid.count());
         Dimensions groups = groups(grid.width(), grid.height(), 1);
         String kernel = warp == null ? GRID_2D : WARP_2D;
-        double reach = grid.maxAbs();
-        if (warp != null) {
-            checkLattice(warp, reach, "warp");
-            reach += 4.0 * Math.abs(warp.domainWarpAmp()) * warp.octaves();   // the warp moves a point by at most ~amp
-        }
-        checkLattice(noise, reach, "noise");
-        var block = settingsBlock(ParameterLayout.of(KERNELS, kernel).block(), noise)
+        checkReach(grid.maxAbs());
+        var block = settingsBlock(kernel)
                 .u32("width", grid.width()).u32("height", grid.height()).u32("offset", offset)
                 .f32("originX", grid.originX()).f32("originY", grid.originY())
                 .f32("stepX", grid.stepX()).f32("stepY", grid.stepY());
-        if (warp != null) {
-            block.i32("warpSeed", warp.seed()).f32("warpFrequency", warp.frequency())
-                    .i32("warpFractalType", warp.words[4]).i32("warpOctaves", warp.octaves())
-                    .f32("warpLacunarity", warp.lacunarity()).f32("warpGain", warp.gain())
-                    .i32("warpType", warp.words[13]).f32("warpAmp", warp.domainWarpAmp());
-        }
         return encoder.dispatch(pipeline(kernel), Map.of(0, out), block.bytes(), groups, kernel);
     }
 
     /** Records a fill of {@code grid} into {@code out}, FP32 from element {@code offset} (x fastest, then y, then z). */
     public GpuCommandEncoder encode3D(GpuCommandEncoder encoder, Grid3D grid, GpuBuffer out, long offset) {
         open();
-        if (warp != null) throw new UnsupportedOperationException("a warped instance fills 2D grids only");
         Checks.notNull(encoder, "encoder"); Checks.notNull(grid, "grid");
         checkTarget(out, offset, grid.count());
         Dimensions groups = groups(grid.width(), grid.height(), grid.depth());
-        checkLattice(noise, grid.maxAbs(), "noise");
-        byte[] params = settingsBlock(ParameterLayout.of(KERNELS, GRID_3D).block(), noise)
-                .u32("width", grid.width()).u32("height", grid.height()).u32("depth", grid.depth()).u32("offset", offset)
+        checkReach(grid.maxAbs());
+        String kernel = warp == null ? GRID_3D : WARP_3D;
+        var block = settingsBlock(kernel)
+                .u32("width", grid.width()).u32("height", grid.height()).u32("offset", offset)
                 .f32("originX", grid.originX()).f32("originY", grid.originY()).f32("originZ", grid.originZ())
-                .f32("stepX", grid.stepX()).f32("stepY", grid.stepY()).f32("stepZ", grid.stepZ()).bytes();
-        return encoder.dispatch(pipeline(GRID_3D), Map.of(0, out), params, groups, GRID_3D);
+                .f32("stepX", grid.stepX()).f32("stepY", grid.stepY()).f32("stepZ", grid.stepZ());
+        if (warp == null) block.u32("depth", grid.depth());
+        else block.i32("warpRotation", warp.words[3]);
+        return encoder.dispatch(pipeline(kernel), Map.of(0, out), block.bytes(), groups, kernel);
     }
 
     /** Fills {@code grid} on the GPU, waits, and returns it (row-major). */
@@ -403,6 +394,16 @@ public final class GpuNoise implements AutoCloseable {
         return new Dimensions(gx, height, depth);
     }
 
+    private void checkReach(double reach) {
+        if (warp != null) {
+            double warpedReach = reach + 4.0 * Math.abs(warp.domainWarpAmp()) * warp.octaves();
+            boolean progressive = warp.fractalType() == FastNoiseLite.FractalType.DomainWarpProgressive && warp.octaves() > 1;
+            checkLattice(warp, progressive ? warpedReach : reach, "warp");
+            reach = warpedReach;
+        }
+        checkLattice(noise, reach, "noise");
+    }
+
     /** Rejects grids whose lattice coordinates would overflow the GPU's 32-bit cells. */
     static void checkLattice(Settings s, double maxAbs, String what) {
         double scale = 1;
@@ -417,17 +418,26 @@ public final class GpuNoise implements AutoCloseable {
         }
     }
 
-    private static ParameterLayout.Block settingsBlock(ParameterLayout.Block b, Settings s) {
-        int[] w = s.words;
-        for (int i = 0; i < w.length; i++) {
+    private ParameterLayout.Block settingsBlock(String kernel) {
+        var block = ParameterLayout.of(KERNELS, kernel).block();
+        int[] w = noise.words;
+        // The compact 3D warp ABI ends the sampled field at cellularJitter.
+        int wordCount = kernel.equals(WARP_3D) ? 13 : w.length;
+        for (int i = 0; i < wordCount; i++) {
             String f = SETTING_FIELDS[i];
             switch (i) {
-                case 1, 6, 7, 8, 9, 12, 14 -> b.f32(f, Float.intBitsToFloat(w[i]));
-                case 15 -> b.i32(f, 0);
-                default -> b.i32(f, w[i]);
+                case 1, 6, 7, 8, 9, 12, 14 -> block.f32(f, Float.intBitsToFloat(w[i]));
+                case 15 -> block.i32(f, 0);
+                default -> block.i32(f, w[i]);
             }
         }
-        return b;
+        if (warp != null) {
+            block.i32("warpSeed", warp.seed()).f32("warpFrequency", warp.frequency())
+                    .i32("warpFractalType", warp.words[4]).i32("warpOctaves", warp.octaves())
+                    .f32("warpLacunarity", warp.lacunarity()).f32("warpGain", warp.gain())
+                    .i32("warpType", warp.words[13]).f32("warpAmp", warp.domainWarpAmp());
+        }
+        return block;
     }
 
     private GpuComputePipeline pipeline(String kernel) {
@@ -472,7 +482,7 @@ public final class GpuNoise implements AutoCloseable {
 
     /** The accuracy contract (see the class description). */
     public static AccuracyContract contract() {
-        return new AccuracyContract("GpuNoise: FastNoiseLite 2D, 3D and warped 2D grids", List.of("FP32 settings and grid"),
+        return new AccuracyContract("GpuNoise: FastNoiseLite plain and domain-warped 2D and 3D grids", List.of("FP32 settings and grid"),
                 "none", "FP32", AccuracyContract.Order.FIXED,
                 AccuracyContract.Bound.formula("|v - GpuNoiseReference| <= 2^-100 + k (8 + 4 octaves) 2^-24 (1 + |v|), k = 1 where a "
                         + "device division or sqrt is evaluated (fractals, warp, Euclidean cellular, Distance2Div), else 0; "

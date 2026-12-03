@@ -27,7 +27,7 @@ exact GPU twins of Vectrix's kernels are vectrix-gpu.
 | `Cast` | conversions among FP32, FP16, BF16, INT32 and BOOL; bit for bit | 1.14.0 |
 | `Gather` | gather along any dimension by GPU-resident indices, and its gradient, a fixed-order scatter-add (the embedding's backward pass); bit for bit | 1.14.0 |
 | `GradientClip` | a fixed-order global squared norm over many tensors, and clipping by it on the GPU | 1.14.0 |
-| `GpuNoise` (module `dynamis-gpu-noise`) | FastNoiseLite 2D, 3D and domain-warped 2D noise grids, every noise, fractal, rotation, cellular and warp mode; see [GPU noise](#gpu-noise-dynamis-gpu-noise) | unreleased |
+| `GpuNoise` (module `dynamis-gpu-noise`) | FastNoiseLite plain and domain-warped 2D and 3D grids, every noise, fractal, rotation, cellular and warp mode; see [GPU noise](#gpu-noise-dynamis-gpu-noise) | unreleased |
 
 Every primitive since 1.7.0 publishes its accuracy contract as data (`contract(...)`, a kit `AccuracyContract`):
 - **What it says:** the input types, the accumulation type, the output rounding, the order class and the bound.
@@ -1117,17 +1117,19 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 }
 ```
 
-- **Three kernels:**
+- **Grid kernels**
   - `noise_grid_2d` and `noise_grid_3d` (`encode2D`, `encode3D`);
-  - `noise_warp_grid_2d`, from `GpuNoise.createWarped(device, warpFacade, noiseFacade)`. It applies
-    `DomainWarp(Vector2)` with one facade's settings, then `GetNoise` with the other's.
+  - `noise_warp_grid_2d` and the new `noise_warp_grid_3d` use separate warp and sampling settings.
+    Create either with `GpuNoise.createWarped(device, warpFacade, noiseFacade)`. Call `encode3D` to write a warped
+    volume directly into a device buffer, or `fill3D` to read it into a Java array. The warp and the sampled field
+    each use their own 3D rotation. The 3D warped fill is in development after 1.15.0.
 - **Grid points:** point `(x, y[, z])` is at `origin + float(index) * step` per axis, computed in float. Outputs are
   FP32: 2D grids are row-major; 3D grids have x fastest, then y, then z.
 - **Convenience fills:** `fill2D`/`fill3D` encode into a shared buffer that the instance reuses, wait, and copy out
   through a mapping.
-- **Parameter block:** the facade's 16 settings words (`NoiseShaders.settingsWords`), then the grid's dimensions,
-  output offset, origin and step, all flat 32-bit fields. The warp kernel adds 8 of the warp facade's words, so its
-  block is 124 bytes, inside the 128 bytes every Vulkan device accepts.
+- Plain fills pack the facade's 16 settings words (`NoiseShaders.settingsWords`) followed by grid dimensions,
+  offset, origins and steps. Both warped blocks use 124 bytes. The 3D warp packs
+  13 sampling words, 9 warp words including rotation, and 9 grid words. The dispatch supplies the exact depth.
 - **Dispatch:** groups of 64 threads, `(ceil(width / 64), height, depth)` groups. The kernels guard the last partial
   group.
 - **Specialization:** each instance compiles its pipeline on first use, with the noise type and fractal type (and the
@@ -1148,7 +1150,7 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
   `NoiseShaders.slangSource()`, copied byte for byte. `NoiseSlangSourceTest` fails, naming the first differing line,
   when it differs from the library jar on the class path.
 - **The kernels:** `noise_common.slang` (the flattened settings and the specialization constants),
-  `noise_grid_2d.slang`, `noise_grid_3d.slang` and `noise_warp_grid_2d.slang`, listed in `kernels.list`. They
+  `noise_grid_2d.slang`, `noise_grid_3d.slang`, `noise_warp_grid_2d.slang` and `noise_warp_grid_3d.slang`, listed in `kernels.list`. They
   `#include` the module.
 - **After updating the library** (bump `fastnoiselitenouveau.version` in the root POM):
 
@@ -1170,7 +1172,7 @@ contract is `GpuNoise.contract()`, with two statements for every element:
 
 1. **The float pipeline, exact up to the device's division and square root.**
    - **The reference:** `GpuNoiseReference` replays the kernels' coordinate pipeline in Java float arithmetic: grid
-     point, frequency, 2D skew, 3D rotation, octave scaling and the 2D warp. It evaluates the facade's own generator
+     point, frequency, 2D skew, 3D rotation, octave scaling and the 2D or 3D warp. It evaluates the facade's own generator
      classes on the result.
    - **The bound:** `|gpu - reference| <= 2^-100 + k (8 + 4 octaves) 2^-24 (1 + |v|)`, where `k = 1` if a device
      division or `sqrt` is evaluated (fractal bounding, the warp, Euclidean cellular, `Distance2Div`) and `k = 0`

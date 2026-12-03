@@ -103,7 +103,6 @@ abstract class GpuNoiseBenchmark {
                         report(c.name(), "2D", n, g.count(), kernel, resident, readback);
                     }
                 }
-                if (!c.has3D()) continue;
                 for (int n : NoiseBenchmarkConfigs.SIZES_3D) {
                     var g = NoiseBenchmarkConfigs.grid3D(n);
                     float[] dest = new float[(int) g.count()];

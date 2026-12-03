@@ -8,6 +8,22 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Warped volumes in development after 1.15.0
+
+The new kernel warps and samples each 3D point in one dispatch. These medians were measured on December 2, 2026 on the M4 Max described below, using JDK 25.0.4. Each grid uses a single OpenSimplex2 warp (seed 4321, frequency 0.005, amplitude 30) followed by four-octave OpenSimplex2 FBm (seed 1337, frequency 0.01). All times are milliseconds per volume.
+
+| Volume | Fastest CPU (1.3.0) | Metal kernel | Metal through Java readback | MoltenVK kernel | MoltenVK through Java readback |
+|---|---:|---:|---:|---:|---:|
+| 16³ | 0.084 | 0.005 | 0.109 | 0.017 | 0.188 |
+| 32³ | 0.313 | 0.009 | 0.122 | 0.025 | 0.194 |
+| 64³ | 2.703 | 0.047 | 0.198 | 0.128 | 0.340 |
+| 128³ | 22.425 | 0.354 | 0.672 | 0.970 | 1.425 |
+| 256³ | 190.334 | 2.798 | 4.130 | 7.683 | 9.119 |
+
+The CPU column includes the per-point warp and sample using the float coordinate vector in FastNoiseLite Nouveau 1.3.0. The GPU includes FP32 coordinate math and uses the same settings. At 16³, CPU won on end-to-end time. From 32³ through 256³, both GPU backends won on the measured sizes. The *kernel* columns exclude submission and transfer time.
+
+For a focused rerun on this branch, add `-Dnoise.benchmark.warpedOnly=true` to the three benchmark commands below. The raw timings also include all seven 2D sizes and the GPU-resident submission times. [CPU CSV](evidence/benchmarks-noise-warped-grids/cpu.csv) · [Metal CSV](evidence/benchmarks-noise-warped-grids/gpu-METAL.csv) · [MoltenVK CSV](evidence/benchmarks-noise-warped-grids/gpu-VULKAN.csv)
+
 ## Machine and software
 
 | Component | Benchmark environment |

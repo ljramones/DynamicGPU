@@ -12,8 +12,8 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 /**
  * The CPU baselines on the same grids (opt-in: -Dnoise.benchmark=true): FastNoiseLite's bulk fills, scalar (SIMD off),
  * SIMD (the Vector API module is on surefire's command line; SIMD kernels cover Value, Perlin and OpenSimplex2) and
- * parallel (the SIMD fill on a ForkJoinPool of every core). The warped configuration has no bulk fill in the
- * library, so it is DomainWarp then GetNoise per point, rows split across the pool for the parallel time. Medians
+ * parallel (the SIMD fill on a ForkJoinPool of every core). The warped configuration has no bulk fill in
+ * FastNoiseLite 1.3.0, so it is DomainWarp then GetNoise per point, rows split across the pool for the parallel time. Medians
  * after warm-up; results print and go to target/noise-benchmark/cpu.csv.
  */
 @EnabledIfSystemProperty(named = "noise.benchmark", matches = "true")
@@ -42,7 +42,7 @@ class CpuNoiseBenchmarkTest {
         try {
             for (Config c : NoiseBenchmarkConfigs.configs()) {
                 for (int n : NoiseBenchmarkConfigs.SIZES_2D) run(c, n, false, pool);
-                if (c.has3D()) for (int n : NoiseBenchmarkConfigs.SIZES_3D) run(c, n, true, pool);
+                for (int n : NoiseBenchmarkConfigs.SIZES_3D) run(c, n, true, pool);
             }
         } finally {
             simd(true);
@@ -65,7 +65,7 @@ class CpuNoiseBenchmarkTest {
             final boolean parallel = mode == 2;
             t[mode] = NoiseBenchmarkConfigs.median(() -> {
                 long t0 = System.nanoTime();
-                if (c.warp() != null) warped(c, n, dest, parallel ? pool : null);
+                if (c.warp() != null) warped(c, n, threeD, dest, parallel ? pool : null);
                 else if (threeD) {
                     if (parallel) f.fillGrid3D(seed, dest, 0, n, n, n, start, start, start, 1, 1, 1, pool);
                     else f.fillGrid3D(seed, dest, 0, n, n, n, start, start, start, 1, 1, 1);
@@ -84,20 +84,34 @@ class CpuNoiseBenchmarkTest {
                 "%.1f".formatted(t[0]), "%.1f".formatted(t[1]), "%.1f".formatted(t[2])));
     }
 
-    /** DomainWarp then GetNoise for every point of an n x n grid, rows split across the pool when it is given. */
-    static void warped(Config c, int n, float[] dest, ForkJoinPool pool) {
+    /** DomainWarp then GetNoise for every point of a square or cube, rows split across the pool when it is given. */
+    static void warped(Config c, int n, boolean volume, float[] dest, ForkJoinPool pool) {
         float start = -0.5f * n;
-        if (pool == null) { warpRows(c.warp(), c.noise(), n, 0, n, start, dest); return; }
-        int tasks = Math.min(n, pool.getParallelism() * 4), per = Math.ceilDiv(n, tasks);
+        int rows = volume ? n * n : n;
+        if (pool == null) { warpRows(c.warp(), c.noise(), volume, n, 0, rows, start, dest); return; }
+        int tasks = Math.min(rows, pool.getParallelism() * 4), per = Math.ceilDiv(rows, tasks);
         var futures = new java.util.ArrayList<java.util.concurrent.ForkJoinTask<?>>();
-        for (int r = 0; r < n; r += per) {
-            int from = r, to = Math.min(n, r + per);
-            futures.add(pool.submit(() -> warpRows(c.warp(), c.noise(), n, from, to, start, dest)));
+        for (int r = 0; r < rows; r += per) {
+            int from = r, to = Math.min(rows, r + per);
+            futures.add(pool.submit(() -> warpRows(c.warp(), c.noise(), volume, n, from, to, start, dest)));
         }
         for (var t : futures) t.join();
     }
 
-    static void warpRows(FastNoiseLite warp, FastNoiseLite noise, int n, int from, int to, float start, float[] dest) {
+    static void warpRows(FastNoiseLite warp, FastNoiseLite noise, boolean volume, int n, int from, int to, float start, float[] dest) {
+        if (volume) {
+            var point = new FastNoiseLite.Vector3(0, 0, 0);
+            for (int row = from; row < to; row++) {
+                for (int x = 0; x < n; x++) {
+                    point.x = start + x;
+                    point.y = start + row % n;
+                    point.z = start + row / n;
+                    warp.DomainWarp(point);
+                    dest[row * n + x] = noise.GetNoise(point.x, point.y, point.z);
+                }
+            }
+            return;
+        }
         var v = new FastNoiseLite.Vector2(0, 0);
         for (int j = from; j < to; j++) {
             for (int i = 0; i < n; i++) {

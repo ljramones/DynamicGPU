@@ -2,6 +2,7 @@ package org.dynamisengine.gpu.noise;
 
 import com.cognitivedynamics.noisegen.NoiseGradients;
 import com.cognitivedynamics.noisegen.NoiseTypes;
+import com.cognitivedynamics.noisegen.NoiseUtils;
 import com.cognitivedynamics.noisegen.generators.CellularNoiseGen;
 import com.cognitivedynamics.noisegen.generators.NoiseGenerator;
 import com.cognitivedynamics.noisegen.generators.PerlinNoiseGen;
@@ -13,7 +14,7 @@ import org.dynamisengine.gpu.noise.GpuNoise.Settings;
 
 /**
  * The CPU twin of {@link GpuNoise}: the kernels' float coordinate pipeline (grid coordinates, frequency, 2D skew, 3D
- * rotation, fractal octaves and the 2D domain warp, each operation in Java float arithmetic in the Slang module's
+ * rotation, fractal octaves and the domain warp, each operation in Java float arithmetic in the Slang module's
  * order) around FastNoiseLite's own lattice-space generators ({@code SimplexNoiseGen}, {@code CellularNoiseGen},
  * ...). Java rounds every float operation as written, so where the device's division and square root are correctly
  * rounded the GPU gives these bits (see {@link GpuNoise#tolerance}).
@@ -101,6 +102,27 @@ public final class GpuNoiseReference {
         return out;
     }
 
+    /** Warps and samples a volume using the kernels' FP32 operation order. */
+    public static float[] fillWarped3D(Settings warp, Settings noise, Grid3D grid) {
+        var wr = new GpuNoiseReference(warp);
+        var field = new GpuNoiseReference(noise);
+        float[] out = new float[Math.toIntExact(grid.count())];
+        float[] point = new float[3];
+        int index = 0;
+        for (int z = 0; z < grid.depth(); z++) {
+            for (int y = 0; y < grid.height(); y++) {
+                for (int x = 0; x < grid.width(); x++) {
+                    point[0] = grid.x(x);
+                    point[1] = grid.y(y);
+                    point[2] = grid.z(z);
+                    wr.warp3D(point);
+                    out[index++] = field.noise3D(noise.seed(), point[0], point[1], point[2]);
+                }
+            }
+        }
+        return out;
+    }
+
     /** {@code fnlGetNoiseWithSeed2D}: 2D noise at world coordinates. */
     public float noise2D(int seed, float x, float y) {
         x *= s.frequency();
@@ -118,7 +140,14 @@ public final class GpuNoiseReference {
         x *= s.frequency();
         y *= s.frequency();
         z *= s.frequency();
-        switch (transformType3D(w[3], w[2] <= 1)) {
+        Point3 q = transform3D(transformType3D(w[3], w[2] <= 1), x, y, z);
+        return s.noiseFractal() ? fractal(3, seed, q.x, q.y, q.z) : generator.single3D(seed, q.x, q.y, q.z);
+    }
+
+    private record Point3(float x, float y, float z) { }
+
+    private static Point3 transform3D(int transform, float x, float y, float z) {
+        switch (transform) {
             case 1 -> {
                 float xy = x + y;
                 float s2 = xy * ROT_S2;
@@ -143,7 +172,7 @@ public final class GpuNoiseReference {
             }
             default -> { }
         }
-        return s.noiseFractal() ? fractal(3, seed, x, y, z) : generator.single3D(seed, x, y, z);
+        return new Point3(x, y, z);
     }
 
     private static int transformType3D(int rotation, boolean openSimplex) {
@@ -356,5 +385,114 @@ public final class GpuNoiseReference {
             if (b > 0) vertex(v, (b * b) * (b * b), seed, i + PRIME_X, j, x1, y1, outGradOnly);
         }
         return new float[] {v[0] * warpAmp, v[1] * warpAmp};
+    }
+
+    /** Warps the first three coordinates in place, rounding each operation as in fnlDomainWarp3D. */
+    public void warp3D(float[] p) {
+        int transform = transformType3D(w[3], skews());
+        Point3 origin = transform3D(transform, p[0], p[1], p[2]);
+        int seed = s.seed();
+        float amp = s.domainWarpAmp() * fractalBounding(s.gain(), s.octaves());
+        float freq = s.frequency();
+        boolean progressive = w[4] == WARP_PROGRESSIVE;
+        int octaves = progressive || w[4] == WARP_INDEPENDENT ? s.octaves() : 1;
+        for (int i = 0; i < octaves; i++) {
+            Point3 q = progressive && i != 0 ? transform3D(transform, p[0], p[1], p[2]) : origin;
+            float x = q.x * freq, y = q.y * freq, z = q.z * freq;
+            switch (s.domainWarpType()) {
+                case BasicGrid -> gridWarp3D(p, seed, amp, x, y, z);
+                case OpenSimplex2 -> simplexWarp3D(p, seed, amp * 32.69428253173828125f, x, y, z, false);
+                case OpenSimplex2Reduced -> simplexWarp3D(p, seed, amp * 7.71604938271605f, x, y, z, true);
+            }
+            seed++;
+            freq *= s.lacunarity();
+            amp *= s.gain();
+        }
+    }
+
+    private static void gridWarp3D(float[] p, int seed, float amp, float x, float y, float z) {
+        int i = (int) Math.floor(x), j = (int) Math.floor(y), k = (int) Math.floor(z);
+        float xs = hermite(x - i), ys = hermite(y - j), zs = hermite(z - k);
+        i *= PRIME_X;
+        j *= PRIME_Y;
+        k *= NoiseUtils.PrimeZ;
+        for (int c = 0; c < 3; c++) {
+            float low = gridPlane(seed, i, j, k, c, xs, ys);
+            float high = gridPlane(seed, i, j, k + NoiseUtils.PrimeZ, c, xs, ys);
+            p[c] += lerp(low, high, zs) * amp;
+        }
+    }
+
+    private static float gridPlane(int seed, int i, int j, int k, int c, float xs, float ys) {
+        float lo = lerp(gridCorner(seed, i, j, k, c), gridCorner(seed, i + PRIME_X, j, k, c), xs);
+        float hi = lerp(gridCorner(seed, i, j + PRIME_Y, k, c), gridCorner(seed, i + PRIME_X, j + PRIME_Y, k, c), xs);
+        return lerp(lo, hi, ys);
+    }
+
+    private static float gridCorner(int seed, int i, int j, int k, int c) {
+        return NoiseGradients.randomVector3D((NoiseUtils.Hash(seed, i, j, k) & (255 << 2)) | c);
+    }
+
+    private static void simplexWarp3D(float[] p, int seed, float amp, float x, float y, float z, boolean reduced) {
+        int i = (int) NoiseUtils.roundLattice(x), j = (int) NoiseUtils.roundLattice(y), k = (int) NoiseUtils.roundLattice(z);
+        x -= i;
+        y -= j;
+        z -= k;
+        int sx = (int) (-x - 1) | 1, sy = (int) (-y - 1) | 1, sz = (int) (-z - 1) | 1;
+        float ax = sx * -x, ay = sy * -y, az = sz * -z;
+        i *= PRIME_X;
+        j *= PRIME_Y;
+        k *= NoiseUtils.PrimeZ;
+        float a = (0.6f - x * x) - (y * y + z * z);
+        float[] v = new float[3];
+        for (int pass = 0; pass < 2; pass++) {
+            if (a > 0) vertex3D(v, a, seed, i, j, k, x, y, z, reduced);
+            float b;
+            int ni = i, nj = j, nk = k;
+            float nx = x, ny = y, nz = z;
+            if (ax >= ay && ax >= az) {
+                nx += sx;
+                ni -= sx * PRIME_X;
+                b = a + ax + ax;
+            } else if (ay > ax && ay >= az) {
+                ny += sy;
+                nj -= sy * PRIME_Y;
+                b = a + ay + ay;
+            } else {
+                nz += sz;
+                nk -= sz * NoiseUtils.PrimeZ;
+                b = a + az + az;
+            }
+            if (b > 1) vertex3D(v, b - 1, seed, ni, nj, nk, nx, ny, nz, reduced);
+            if (pass == 1) break;
+            ax = 0.5f - ax;
+            ay = 0.5f - ay;
+            az = 0.5f - az;
+            x = sx * ax;
+            y = sy * ay;
+            z = sz * az;
+            a += (0.75f - ax) - (ay + az);
+            i += (sx >> 1) & PRIME_X;
+            j += (sy >> 1) & PRIME_Y;
+            k += (sz >> 1) & NoiseUtils.PrimeZ;
+            sx = -sx;
+            sy = -sy;
+            sz = -sz;
+            seed += 1293373;
+        }
+        for (int c = 0; c < 3; c++) p[c] += v[c] * amp;
+    }
+
+    private static void vertex3D(float[] v, float a, int seed, int i, int j, int k, float x, float y, float z, boolean reduced) {
+        int hash = NoiseUtils.Hash(seed, i, j, k);
+        int index = hash & (255 << 2);
+        float dot = 1;
+        if (!reduced) {
+            int grad = hash & (63 << 2);
+            dot = x * NoiseGradients.gradient3D(grad) + y * NoiseGradients.gradient3D(grad | 1) + z * NoiseGradients.gradient3D(grad | 2);
+            index = (hash >> 6) & (255 << 2);
+        }
+        float weight = (a * a) * (a * a);
+        for (int c = 0; c < 3; c++) v[c] += weight * (dot * NoiseGradients.randomVector3D(index | c));
     }
 }

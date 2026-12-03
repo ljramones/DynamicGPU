@@ -154,6 +154,30 @@ abstract class GpuNoiseConformance {
         }
     }
 
+    void checkWarped(Settings warp, Settings noise, Grid3D grid, long offset) {
+        var w = warp.toFastNoiseLite();
+        var n = noise.toFastNoiseLite();
+        var point = new FastNoiseLite.Vector3(0, 0, 0);
+        float[] facade = new float[(int) grid.count()];
+        int index = 0;
+        for (int z = 0; z < grid.depth(); z++) {
+            for (int y = 0; y < grid.height(); y++) {
+                for (int x = 0; x < grid.width(); x++) {
+                    point.x = grid.x(x);
+                    point.y = grid.y(y);
+                    point.z = grid.z(z);
+                    w.DomainWarp(point);
+                    facade[index++] = n.GetNoise(point.x, point.y, point.z);
+                }
+            }
+        }
+        try (var gpu = GpuNoise.createWarped(device, warp, noise)) {
+            float[] got = run(grid.count(), offset, 37, (e, b, off) -> gpu.encode3D(e, grid, b, off));
+            compare("warp3D " + warp.domainWarpType() + "/" + warp.fractalType() + "/" + warp.rotationType3D(),
+                    noise, warp, got, GpuNoiseReference.fillWarped3D(warp, noise, grid), facade);
+        }
+    }
+
     static FastNoiseLite base(NoiseType type, FractalType fractal, RotationType3D rotation, boolean varied) {
         var n = new FastNoiseLite(varied ? -90210 : 1337);
         n.SetNoiseType(type); n.SetFractalType(fractal); n.SetRotationType3D(rotation);
@@ -212,6 +236,10 @@ abstract class GpuNoiseConformance {
                     var n = base(targets[t], targetFractals[t], RotationType3D.None, false);
                     if (targets[t] == NoiseType.Cellular) n.SetCellularReturnType(CellularReturnType.CellValue);
                     checkWarped(Settings.of(w), Settings.of(n), g, t);
+                    w.SetRotationType3D(RotationType3D.values()[t]);
+                    n.SetRotationType3D(RotationType3D.values()[(t + 1) % 3]);
+                    checkWarped(Settings.of(w), Settings.of(n),
+                            new Grid3D(65, 7, 4, -121.3f, 87.2f, -9.7f, 3.4f, -7.1f, 6.2f), 5 + t);
                 }
             }
         }
@@ -273,6 +301,22 @@ abstract class GpuNoiseConformance {
         }
     }
 
+    @Test void warpedVolumeReadbackSupportsDestinationReuse() {
+        var w = new FastNoiseLite(42);
+        w.SetDomainWarpAmp(0f);
+        var s = Settings.of(base(NoiseType.Value, FractalType.None, RotationType3D.None, false));
+        var grid = new Grid3D(129, 4, 2, -17, 3, 7, 0.5f, 0, -2);
+        float[] expected = GpuNoiseReference.fill3D(s, grid);
+        float[] dest = new float[expected.length + 2];
+        java.util.Arrays.fill(dest, SENTINEL);
+        try (var gpu = GpuNoise.createWarped(device, Settings.of(w), s).prepare()) {
+            gpu.fill3D(grid, dest, 1);
+            assertEquals(SENTINEL, dest[0]);
+            assertEquals(SENTINEL, dest[dest.length - 1]);
+            compare("zero-amplitude warp", s, Settings.of(w), java.util.Arrays.copyOfRange(dest, 1, dest.length - 1), expected, null);
+        }
+    }
+
     @Test void genericKernelsMatchTheSpecializedOnes() {
         boolean was = GpuNoise.specialize;
         GpuNoise.specialize = false;
@@ -282,6 +326,7 @@ abstract class GpuNoiseConformance {
             check3D(Settings.of(base(NoiseType.OpenSimplex2, FractalType.Ridged, RotationType3D.None, false)), GRID_3D, 0);
             var w = new FastNoiseLite(4); w.SetFractalType(FractalType.DomainWarpIndependent); w.SetDomainWarpType(DomainWarpType.OpenSimplex2Reduced);
             checkWarped(Settings.of(w), s, GRID_2D, 0);
+            checkWarped(Settings.of(w), s, GRID_3D, 3);
         } finally {
             GpuNoise.specialize = was;
         }
