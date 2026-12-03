@@ -1144,6 +1144,38 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 - **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
   argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
 
+### Gradients and normals from device buffers
+
+`GpuGridDerivatives` takes a scalar grid already in device memory and writes one packed vector per sample. It works with a plain noise fill, a warped fill, or any producer with the same FP32 layout. This pass is in development after 1.15.0.
+
+| Method | Floats per sample | Output |
+|---|---:|---|
+| `encodeGradients2D` | 2 | World-space slopes dx, dy |
+| `encodeHeightNormals2D` | 3 | Unit XYZ normal to z = heightScale × value |
+| `encodeGradients3D` | 3 | World-space slopes dx, dy, dz |
+| `encodeSurfaceNormals3D` | 3 | Unit gradient toward increasing density, or (0, 1, 0) for length below 0.0001 |
+
+Both offsets count individual floats. Input and output storage bindings must be disjoint. The signed spacing on each axis determines the derivative. Interior samples use centered differences, the two edges use one-sided differences, and a singleton axis has slope zero. For tile boundaries that need to match an adjoining tile, include a one-sample border and use the interior. Use finite field values and representable FP32 slopes. Devices can flush subnormal floats.
+
+```java
+var grid = GpuNoise.Grid3D.cube(128, -64, -64, -64);
+var storage = EnumSet.of(BufferUsage.STORAGE);
+try (var noise = GpuNoise.createWarped(device, warp, field);
+     var derivatives = new GpuGridDerivatives(device);
+     var density = device.allocate(new BufferDescriptor(4L * grid.count(), storage, Placement.PRIVATE));
+     var normals = device.allocate(new BufferDescriptor(12L * grid.count(), storage, Placement.PRIVATE));
+     var encoder = device.encoder()) {
+    noise.encode3D(encoder, grid, density, 0);
+    derivatives.encodeSurfaceNormals3D(encoder, grid, density, 0, normals, 0);
+    // Record the consumer of normals here.
+    try (var submission = device.queue().submit(encoder)) {
+        if (!submission.await(Duration.ofSeconds(30))) throw new IllegalStateException("GPU timed out");
+    }
+}
+```
+
+The `grid_derivatives` kernel uses two storage bindings and 44 bytes of parameters. Its result measures the slope at the supplied grid resolution. [Timings for resident results and Java readback](benchmarks-noise.md#gradients-and-normals-of-sampled-grids)
+
 ### Where the shader comes from, and rebuilding it
 
 - **The source:** `dynamis-gpu-noise/src/main/slang/fastnoiselite.slang` is fastnoiselitenouveau 1.3.0's

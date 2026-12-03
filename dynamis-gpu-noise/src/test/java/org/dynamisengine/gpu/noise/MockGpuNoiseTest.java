@@ -74,7 +74,8 @@ class MockGpuNoiseTest {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(4, GpuNoise.KERNELS.kernels().size());
+        assertEquals(5, GpuNoise.KERNELS.kernels().size());
+        assertEquals(44, GpuNoise.KERNELS.parameterBytes("grid_derivatives"));
         assertEquals(124, GpuNoise.KERNELS.parameterBytes(GpuNoise.WARP_3D));
     }
 }

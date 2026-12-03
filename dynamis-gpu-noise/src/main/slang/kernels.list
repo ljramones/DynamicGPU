@@ -3,3 +3,4 @@ noise_grid_2d noise_grid_2d.slang noise_grid_2d
 noise_grid_3d noise_grid_3d.slang noise_grid_3d
 noise_warp_grid_2d noise_warp_grid_2d.slang noise_warp_grid_2d
 noise_warp_grid_3d noise_warp_grid_3d.slang noise_warp_grid_3d
+grid_derivatives grid_derivatives.slang grid_derivatives

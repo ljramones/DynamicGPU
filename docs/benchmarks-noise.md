@@ -8,6 +8,27 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Gradients and normals of sampled grids
+
+Measured on the M4 Max with Temurin 25.0.4 on December 2, 2026. Each pass starts with an existing FP32 scalar grid. CPU times use 16 workers. GPU resident times include recording, submission and completion. Readback times also include downloading the packed result into a Java array. Times are median milliseconds per complete derivative pass. The input grid was filled with default OpenSimplex2, seed 1337 and unit spacing. The height scale was 16.
+
+| Operation | Grid | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|
+| Tile gradients | 256² | 0.050 | 0.158 | 0.297 | 0.196 | 0.362 |
+| Height normals | 256² | 0.071 | 0.134 | 0.261 | 0.171 | 0.335 |
+| Tile gradients | 1024² | 0.189 | 0.171 | 0.832 | 0.204 | 0.914 |
+| Height normals | 1024² | 0.379 | 0.184 | 1.204 | 0.224 | 1.363 |
+| Volume gradients | 64³ | 0.133 | 0.141 | 0.800 | 0.210 | 0.906 |
+| Isosurface normals | 64³ | 0.229 | 0.146 | 0.605 | 0.202 | 0.585 |
+| Volume gradients | 128³ | 0.609 | 0.204 | 5.077 | 0.251 | 6.442 |
+| Isosurface normals | 128³ | 1.394 | 0.241 | 5.023 | 0.293 | 6.475 |
+
+On the 128³ volume, the GPU-resident normal pass finished in under 0.3 ms on either backend. Downloading the 24 MiB XYZ result made the parallel CPU pass faster for a Java consumer. Both GPU runs excluded the initial scalar upload. A GPU producer can record the two passes on the same encoder. [Buffer API](primitives.md#gradients-and-normals-from-device-buffers)
+
+The raw CSVs include single-thread CPU times and GPU kernel-only timings. CPU warmup lasted at least 0.5 s and ten passes per mode. GPU kernel times use five timed batches and wall times use at least seven timed submissions after warmup. [CPU timing data](evidence/benchmarks-grid-derivatives/cpu.csv) · [Metal timing data](evidence/benchmarks-grid-derivatives/metal.csv) · [MoltenVK timing data](evidence/benchmarks-grid-derivatives/vulkan.csv)
+
+To rerun the GPU segment, use the hardware commands below on the derivative branch with `-Dnoise.benchmark=true` and select `-Dtest=MetalGpuNoiseBenchmarkTest#gridDerivatives` or `-Dtest=VulkanGpuNoiseBenchmarkTest#gridDerivatives`. The CPU harness is `com.cognitivedynamics.noisegen.benchmark.GridDerivativeBenchmark` in the FastNoiseLite test classes.
+
 ## Warped volumes in development after 1.15.0
 
 The new kernel warps and samples each 3D point in one dispatch. These medians were measured on December 2, 2026 on the M4 Max described below, using JDK 25.0.4. Each grid uses a single OpenSimplex2 warp (seed 4321, frequency 0.005, amplitude 30) followed by four-octave OpenSimplex2 FBm (seed 1337, frequency 0.01). All times are milliseconds per volume.

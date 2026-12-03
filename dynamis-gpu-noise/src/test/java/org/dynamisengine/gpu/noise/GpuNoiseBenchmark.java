@@ -2,6 +2,9 @@ package org.dynamisengine.gpu.noise;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.cognitivedynamics.noisegen.FastNoiseLite;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.function.Consumer;
@@ -78,6 +81,66 @@ abstract class GpuNoiseBenchmark {
                 samples, kernel / 1e3, kernel / samples, samples / kernel * 1e3, resident / 1e3, readback / 1e3);
         NoiseBenchmarkConfigs.csv("gpu-" + backend + ".csv", HEADER,
                 String.join(",", backend, config, dims, "" + n, "" + samples, "%.1f".formatted(kernel), "%.1f".formatted(resident), "%.1f".formatted(readback)));
+    }
+
+    /** Gradient/normal postprocessing of a preloaded scalar field. */
+    @Test void gridDerivatives() {
+        var noise = new FastNoiseLite(1337);
+        try (var op = new GpuGridDerivatives(device)) {
+            for (int n : new int[]{256, 1024}) {
+                var g = new GpuNoise.Grid2D(n, n, 0, 0, 1, 1);
+                float[] field = new float[n * n];
+                noise.fillGrid2D(field, 0, n, n, 0, 0, 1, 1);
+                try (var src = buffer(field.length)) {
+                    upload(src, field);
+                    measureDerivative("gradients2D", n, field.length, 2, (e, b) -> op.encodeGradients2D(e, g, src, 0, b, 0));
+                    measureDerivative("heightNormals2D", n, field.length, 3, (e, b) -> op.encodeHeightNormals2D(e, g, 16, src, 0, b, 0));
+                }
+            }
+            for (int n : new int[]{64, 128}) {
+                var g = GpuNoise.Grid3D.cube(n, 0, 0, 0);
+                float[] field = new float[n * n * n];
+                noise.fillGrid3D(field, 0, n, n, n, 0, 0, 0, 1, 1, 1);
+                try (var src = buffer(field.length)) {
+                    upload(src, field);
+                    measureDerivative("gradients3D", n, field.length, 3, (e, b) -> op.encodeGradients3D(e, g, src, 0, b, 0));
+                    measureDerivative("surfaceNormals3D", n, field.length, 3, (e, b) -> op.encodeSurfaceNormals3D(e, g, src, 0, b, 0));
+                }
+            }
+        }
+    }
+
+    private void upload(GpuBuffer src, float[] field) {
+        var bytes = ByteBuffer.allocate(field.length * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        bytes.asFloatBuffer().put(field);
+        try (var encoder = device.encoder()) {
+            encoder.upload(src, bytes.array());
+            try (var sub = device.queue().submit(encoder)) { assertTrue(sub.await(WAIT)); }
+        }
+    }
+
+    private void measureDerivative(String name, int n, int points, int components,
+                                   java.util.function.BiConsumer<GpuCommandEncoder, GpuBuffer> encode) {
+        try (var out = buffer((long) points * components)) {
+            Consumer<GpuCommandEncoder> fill = e -> encode.accept(e, out);
+            double kernel = kernelNanos(fill), resident = residentNanos(fill);
+            float[] host = new float[points * components];
+            double readback = NoiseBenchmarkConfigs.median(() -> {
+                long start = System.nanoTime();
+                try (var e = device.encoder()) {
+                    fill.accept(e);
+                    var download = e.download(out);
+                    try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+                    ByteBuffer.wrap(download.bytes()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(host);
+                }
+                return System.nanoTime() - start;
+            }, 7, 300_000_000L);
+            String backend = device.adapter().backend().toString();
+            NoiseBenchmarkConfigs.csv("derivatives-" + backend + ".csv",
+                    "backend,operation,edge,points,kernel_ns,resident_ns,readback_ns",
+                    String.join(",", backend, name, "" + n, "" + points, "%.1f".formatted(kernel),
+                            "%.1f".formatted(resident), "%.1f".formatted(readback)));
+        }
     }
 
     @Test void throughput() {

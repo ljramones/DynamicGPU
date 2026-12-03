@@ -293,7 +293,7 @@ public final class GpuNoise implements AutoCloseable {
         open();
         Checks.notNull(encoder, "encoder"); Checks.notNull(grid, "grid");
         checkTarget(out, offset, grid.count());
-        Dimensions groups = groups(grid.width(), grid.height(), 1);
+        Dimensions groups = groups(device, grid.width(), grid.height(), 1);
         String kernel = warp == null ? GRID_2D : WARP_2D;
         checkReach(grid.maxAbs());
         var block = settingsBlock(kernel)
@@ -308,7 +308,7 @@ public final class GpuNoise implements AutoCloseable {
         open();
         Checks.notNull(encoder, "encoder"); Checks.notNull(grid, "grid");
         checkTarget(out, offset, grid.count());
-        Dimensions groups = groups(grid.width(), grid.height(), grid.depth());
+        Dimensions groups = groups(device, grid.width(), grid.height(), grid.depth());
         checkReach(grid.maxAbs());
         String kernel = warp == null ? GRID_3D : WARP_3D;
         var block = settingsBlock(kernel)
@@ -383,7 +383,7 @@ public final class GpuNoise implements AutoCloseable {
         Checks.range(out, offset, count, 4, "output");
     }
 
-    private Dimensions groups(int width, int height, int depth) {
+    static Dimensions groups(GpuDevice device, int width, int height, int depth) {
         GpuCapabilities caps = device.capabilities();
         int gx = Math.ceilDiv(width, GROUP);
         Dimensions max = caps.maxGroupCount();

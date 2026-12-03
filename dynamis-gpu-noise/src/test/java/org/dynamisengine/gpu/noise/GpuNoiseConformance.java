@@ -51,8 +51,10 @@ abstract class GpuNoiseConformance {
     }
 
     @AfterEach void close(TestInfo info) {
-        System.out.printf("%s %s: %d elements, %d not bit-exact (%d more differ only in the sign of zero), worst error/tolerance %.3g, worst |gpu - facade| %.3g %s%n",
-                device.adapter().backend(), info.getDisplayName(), elements, inexact, signedZeros, worstRatio, worstFacade, worstFacadeAt);
+        if (elements > 0) {
+            System.out.printf("%s %s: %d elements, %d not bit-exact (%d more differ only in the sign of zero), worst error/tolerance %.3g, worst |gpu - facade| %.3g %s%n",
+                    device.adapter().backend(), info.getDisplayName(), elements, inexact, signedZeros, worstRatio, worstFacade, worstFacadeAt);
+        }
         device.close();
     }
 
@@ -315,6 +317,115 @@ abstract class GpuNoiseConformance {
             assertEquals(SENTINEL, dest[dest.length - 1]);
             compare("zero-amplitude warp", s, Settings.of(w), java.util.Arrays.copyOfRange(dest, 1, dest.length - 1), expected, null);
         }
+    }
+
+    @Test void gradientsAndNormalsOfSampledGrids() {
+        int width = 67, height = 5, depth = 3, offset = 7;
+        var tile = new Grid2D(width, height, 2, -4, -2, 0.5f);
+        var volume = new Grid3D(width, height, depth, 2, -4, 7, -2, 0.5f, 4);
+        var input = ByteBuffer.allocate(4 * (offset + width * height * depth)).order(ByteOrder.LITTLE_ENDIAN);
+        for (int z = 0; z < depth; z++) for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            int i = (z * height + y) * width + x;
+            input.putFloat(4 * (offset + i), 4 * x * x + 3 * y - 8 * z);
+        }
+        try (var deriv = new GpuGridDerivatives(device); var src = buffer(input.capacity() / 4)) {
+            float[] g2 = run(2 * tile.count(), 3, 9, (e, b, o) -> {
+                e.upload(src, input.array());
+                deriv.encodeGradients2D(e, tile, src, offset, b, o);
+            });
+            float[] n2 = run(3 * tile.count(), 5, 9, (e, b, o) -> deriv.encodeHeightNormals2D(e, tile, -2, src, offset, b, o));
+            float[] g3 = run(3 * volume.count(), 1, 9, (e, b, o) -> deriv.encodeGradients3D(e, volume, src, offset, b, o));
+            float[] n3 = run(3 * volume.count(), 5, 9, (e, b, o) -> deriv.encodeSurfaceNormals3D(e, volume, src, offset, b, o));
+            for (int i = 0; i < volume.count(); i++) {
+                int x = i % width;
+                double dx = x == 0 ? -2 : x == width - 1 ? 2 - 4 * x : -4 * x;
+                assertEquals(dx, g3[3 * i]);
+                assertEquals(6, g3[3 * i + 1]);
+                assertEquals(-2, g3[3 * i + 2]);
+                assertUnit(n3, i, dx, 6, -2);
+                if (i < tile.count()) {
+                    assertEquals(dx, g2[2 * i]);
+                    assertEquals(6, g2[2 * i + 1]);
+                    assertUnit(n2, i, dx * 2, 12, 1);
+                }
+            }
+        }
+    }
+
+    private static void assertUnit(float[] packed, int point, double x, double y, double z) {
+        double len = Math.sqrt(x * x + y * y + z * z);
+        assertEquals(x / len, packed[3 * point], 3e-6);
+        assertEquals(y / len, packed[3 * point + 1], 3e-6);
+        assertEquals(z / len, packed[3 * point + 2], 3e-6);
+    }
+
+    @Test void derivativeLimitsAndFlatNormals() {
+        var line = new Grid3D(2, 1, 1, 0, 0, 0, 2, 0, 0);
+        try (var op = new GpuGridDerivatives(device); var src = buffer(2); var dst = buffer(6); var e = device.encoder()) {
+            float[] flat = run(6, 3, 7, (enc, b, o) -> {
+                enc.fill(src, Float.floatToIntBits(0.125f));
+                op.encodeSurfaceNormals3D(enc, line, src, 0, b, o);
+            });
+            assertArrayEquals(new float[]{0, 1, 0, 0, 1, 0}, flat);
+            var extreme = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
+            extreme.putFloat(-Float.MAX_VALUE).putFloat(Float.MAX_VALUE);
+            float[] slopes = run(6, 0, 1, (enc, b, o) -> {
+                enc.upload(src, extreme.array());
+                op.encodeGradients3D(enc, line, src, 0, b, o);
+            });
+            assertEquals(Float.MAX_VALUE, slopes[0]);
+            assertEquals(Float.MAX_VALUE, slopes[3]);
+            assertEquals(0f, slopes[2]);
+            assertThrows(IllegalArgumentException.class, () -> op.encodeGradients3D(e, line, src, 1, dst, 0));
+            assertThrows(IllegalArgumentException.class, () -> op.encodeGradients3D(e, line, src, 0, dst, 1));
+            assertThrows(IllegalArgumentException.class, () -> op.encodeGradients3D(e, line, src, 0, dst, Long.MAX_VALUE));
+            var bad = new Grid2D(2, 1, 0, 0, 0, 0);
+            assertThrows(IllegalArgumentException.class, () -> op.encodeGradients2D(e, bad, src, 0, dst, 0));
+            try (var view = dst.slice(0, 8)) {
+                var alias = assertThrows(ComputeException.class, () -> op.encodeGradients3D(e, line, view, 0, dst, 0));
+                assertEquals(ComputeException.Code.INVALID_ARGUMENT, alias.code());
+            }
+            for (float slope : new float[]{0.00005f, 0.0001f}) {
+                var bytes = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN);
+                bytes.putFloat(0).putFloat(2 * slope);
+                float[] normal = run(6, 0, 1, (enc, b, o) -> {
+                    enc.upload(src, bytes.array());
+                    op.encodeSurfaceNormals3D(enc, line, src, 0, b, o);
+                });
+                float[] expected = slope < 0.0001f ? new float[]{0, 1, 0} : new float[]{1, 0, 0};
+                assertArrayEquals(expected, java.util.Arrays.copyOf(normal, 3), 1e-6f);
+            }
+            op.close();
+            assertThrows(IllegalStateException.class, () -> op.encodeGradients3D(e, line, src, 0, dst, 0));
+        }
+    }
+
+    @Test void warpedVolumeFeedsDerivativesInOneSubmission() {
+        var s = Settings.of(base(NoiseType.Perlin, FractalType.FBm, RotationType3D.None, false));
+        var warp = Settings.of(new FastNoiseLite(-31));
+        var grid = new Grid3D(69, 3, 4, -10, 4, 2, -0.5f, 2, 1.25f);
+        // Use the scalar GPU output as the independent finite-difference oracle.
+        try (var generator = GpuNoise.createWarped(device, warp, s); var op = new GpuGridDerivatives(device);
+             var src = buffer(grid.count() + 7)) {
+            float[] field = generator.fill3D(grid);
+            float[] actual = run(3 * grid.count(), 3, 9, (e, b, o) -> {
+                generator.encode3D(e, grid, src, 7);
+                op.encodeGradients3D(e, grid, src, 7, b, o);
+            });
+            for (int z = 0; z < grid.depth(); z++) for (int y = 0; y < grid.height(); y++) for (int x = 0; x < grid.width(); x++) {
+                int i = (z * grid.height() + y) * grid.width() + x;
+                checkSlope(field, i, x, grid.width(), 1, grid.stepX(), actual[3 * i]);
+                checkSlope(field, i, y, grid.height(), grid.width(), grid.stepY(), actual[3 * i + 1]);
+                checkSlope(field, i, z, grid.depth(), grid.width() * grid.height(), grid.stepZ(), actual[3 * i + 2]);
+            }
+        }
+    }
+
+    private static void checkSlope(float[] field, int i, int axis, int size, int stride, float step, float result) {
+        int left = Math.max(axis - 1, 0), right = Math.min(axis + 1, size - 1);
+        double delta = (double) field[i + (right - axis) * stride] - field[i + (left - axis) * stride];
+        double expected = delta / ((double) step * (right - left));
+        assertEquals(expected, result, 1e-7 + Math.abs(expected) * 2e-6);
     }
 
     @Test void genericKernelsMatchTheSpecializedOnes() {
