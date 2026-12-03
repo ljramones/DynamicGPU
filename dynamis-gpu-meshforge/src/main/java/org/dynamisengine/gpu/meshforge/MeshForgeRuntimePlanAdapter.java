@@ -11,7 +11,7 @@ import org.dynamisengine.gpu.api.layout.VertexAttribute;
 import org.dynamisengine.gpu.api.layout.VertexFormat;
 import org.dynamisengine.gpu.api.layout.VertexLayout;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
-import org.dynamisengine.meshforge.gpu.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 
 /**

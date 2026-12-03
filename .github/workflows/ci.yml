@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Check CPU library adapter dependencies
+        run: python3 scripts/check-adapter-dependencies.py
       - name: Check generated lattice and analytic simplex shaders against the pinned noise source
         run: python3 scripts/gen-noise-lattice.py --check
       - uses: actions/setup-java@v4
@@ -38,6 +40,21 @@ jobs:
           rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
           git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
           mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
+      - name: Resolve the coordinated MeshForge runtime dependency
+        shell: bash
+        run: |
+          artifact=https://repo.maven.apache.org/maven2/org/dynamisengine/meshforge-runtime/1.2.0/meshforge-runtime-1.2.0.pom
+          status=$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' "$artifact")
+          case "$status" in
+            200) exit 0 ;;
+            404) ;;
+            *) echo "Maven Central returned $status for $artifact" >&2; exit 1 ;;
+          esac
+          # Until 1.2.0 is published, verify against the exact producer commit in its review PR.
+          mkdir "$RUNNER_TEMP/meshforge-runtime"
+          curl -fsSL --retry 3 https://codeload.github.com/ljramones/MeshForge/tar.gz/4ffb01aa7ec2daaa8f14a668913c70428c62b710 |
+            tar -xz --strip-components=1 -C "$RUNNER_TEMP/meshforge-runtime"
+          mvn -B -ntp -f "$RUNNER_TEMP/meshforge-runtime/pom.xml" -pl meshforge-runtime -am -DskipTests install
       - name: Verify
         run: mvn -B verify
 

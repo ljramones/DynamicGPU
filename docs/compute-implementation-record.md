@@ -144,7 +144,7 @@ commission must not be treated as fully verified across untested platforms.
 - Compute types are additive under `api.compute`, avoiding collisions with legacy
   buffer/mesh contracts. The graphics API remains a compatibility surface without
   a premature forced migration. All 165 original tests still pass, including the benchmark module consuming
-  `meshforge-dynamisgpu:1.1.0` through the existing geometry contracts.
+  `meshforge-runtime:1.2.0` through the existing geometry contracts.
 - The shared device/driver SPI resides in the dependency-free API artifact, avoiding
   another Maven module split. Device operations are explicitly thread-confined;
   multiple queues and concurrent recording are deferred until their semantics can

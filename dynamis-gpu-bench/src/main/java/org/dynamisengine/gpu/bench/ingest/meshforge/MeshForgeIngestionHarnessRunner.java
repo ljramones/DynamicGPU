@@ -10,7 +10,7 @@ import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
 import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 import org.dynamisengine.gpu.bench.ingest.GeometryUploadValidation;
 import org.dynamisengine.gpu.bench.ingest.ValidationSummary;
-import org.dynamisengine.meshforge.gpu.cache.RuntimeGeometryLoader;
+import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 /**
  * Real MeshForge -> DynamisGPU ingestion runner with segmented timing.
