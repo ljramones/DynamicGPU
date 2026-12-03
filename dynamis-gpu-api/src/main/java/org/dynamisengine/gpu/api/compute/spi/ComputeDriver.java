@@ -8,7 +8,22 @@ import java.util.List;
 public interface ComputeDriver extends AutoCloseable {
     record Region(Object allocation, long offset, long bytes) { }
     record Bound(int slot, Region region, Access access) { }
-    sealed interface Command permits Upload, Download, Copy, Fill, Dispatch { }
+    sealed interface Command permits Upload, Download, Copy, Fill, Dispatch, ImageCopy, InitializeImage { }
+    record InitializeImage(Object image) implements Command { }
+    record ImageCopy(Object image, ImageDescriptor descriptor, Region buffer, ImageRegion region, boolean toImage) implements Command { }
+    default boolean supportsImage(ImageDescriptor descriptor) { return false; }
+    default boolean supportsSampling(ImageDescriptor image, SamplerDescriptor sampler) {
+        return image.usages().contains(ImageDescriptor.Usage.SAMPLED) && supportsImage(image)
+                && (image.format() != ImageDescriptor.Format.R8_UINT ||
+                    sampler.min() == SamplerDescriptor.Filter.NEAREST && sampler.mag() == SamplerDescriptor.Filter.NEAREST);
+    }
+    default boolean needsImageInitialization() { return false; }
+    default Object createImage(ImageDescriptor descriptor) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default Object createSampler(SamplerDescriptor descriptor) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default void releaseImage(Object image) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default void releaseSampler(Object sampler) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default GpuInterop.NativeImage nativeImage(Object image) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default long nativeSampler(Object sampler) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
     record Upload(Region destination, byte[] data) implements Command { }
     record Download(Region source, GpuReadback result) implements Command { }
     record Copy(Region source, Region destination) implements Command { }

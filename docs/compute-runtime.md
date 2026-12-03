@@ -575,3 +575,13 @@ numerical validation. G3 ML primitives and G4 tuning remain in that repository.
 
 See [implementation evidence](compute-implementation-record.md) for measured results,
 platform coverage, design decisions, and outstanding external validation.
+
+## Device images and samplers
+
+Use `GpuDevice.createImage(ImageDescriptor)` for a single-mip 2D or 3D image. Declare the pixel format and sampled, storage or transfer uses up front. Query `supportsImage` for that exact combination and `supportsSampling` for a filter. `GpuInterop.sampledImage(image, sampler)` validates a sampled binding. A Vulkan binding uses the borrowed view with `VK_IMAGE_LAYOUT_GENERAL`. On Metal the borrowed view is the texture. The public compute pipeline still uses buffer bindings. A renderer can bind image views in its own passes.
+
+`GpuImages.upload(encoder, image, pixels)` records a whole-image upload. Encode multiple uploads, then submit once to the shared queue. For a subregion or a staging buffer with padding, use `copyToImage` or `copyFromImage` with an `ImageRegion`. Row and slice pitch are bytes. The buffer offset includes the slice's base and must align to four bytes and the texel size. Diagnostic readback is available through `GpuImages.readback`. Recorded and submitted commands retain the allocations until completion.
+
+A Vulkan renderer that created its own device can call `VulkanProvider.attachRenderer(graphicsComputeQueue, queueFamily)` once on its owner thread. Pass that returned device to every client. The wrapper borrows the host device and queue and uses core Vulkan features. Closing it drains its work and releases its own pool. The host closes its Vulkan device separately. Use the same queue for external draws and synchronize access on its owner thread.
+
+For external commands, retain the images, samplers and pooled buffer ranges in a `GpuResourceLease` before unloading the tile or LUT set. Close the lease on the owner thread after the host's draw fence signals. Include the offset returned by `nativeBuffer` when binding a pooled buffer. Shut down clients after their final external draws complete and before closing the shared device.

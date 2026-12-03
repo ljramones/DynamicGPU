@@ -17,7 +17,7 @@ final class MetalNative {
      * the profiling calls, 5 dg_compute_label, the event (fence) calls and dg_batch_create_on, 6 function constants
      * (dg_pipeline_create_specialized), dg_pipeline_limits and dg_device_group_memory.
      */
-    static final int ABI = 6;
+    static final int ABI = 7; // Typed texture and sampler allocation and buffer/texture blits.
     private static MetalNative singleton;
     static synchronized MetalNative instance() {
         if (singleton == null) singleton = new MetalNative();

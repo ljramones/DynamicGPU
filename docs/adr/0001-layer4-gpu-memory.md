@@ -1,6 +1,6 @@
-# Proposed ADR 0001 · GPU memory for Terrain and Sky
+# ADR 0001 · GPU memory for Terrain and Sky
 
-**Status** Proposed for owner review. W6 delivers a design. Implementation requires a separate decision.
+**Status** Accepted by the owner on 2026-12-03. Implementation proceeds in DynamisGPU, Sky, then Terrain.
 
 ## Decision and scope
 

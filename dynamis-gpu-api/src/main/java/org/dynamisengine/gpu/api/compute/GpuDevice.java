@@ -4,6 +4,10 @@ public interface GpuDevice extends AutoCloseable {
     GpuAdapter adapter();
     default GpuCapabilities capabilities() { return adapter().capabilities(); }
     GpuBuffer allocate(BufferDescriptor descriptor);
+    default boolean supportsImage(ImageDescriptor descriptor) { return false; }
+    default boolean supportsSampling(ImageDescriptor descriptor, SamplerDescriptor sampler) { return false; }
+    default GpuImage createImage(ImageDescriptor descriptor) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
+    default GpuSampler createSampler(SamplerDescriptor descriptor) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }
     GpuComputePipeline pipeline(PipelineDescriptor descriptor);
     GpuCommandEncoder encoder();
     GpuQueue queue();

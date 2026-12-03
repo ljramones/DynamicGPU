@@ -11,6 +11,47 @@ import static org.lwjgl.vulkan.VK10.*;
 
 /** Headless compute discovery. No surface, swapchain, or presentation extensions are requested. */
 public final class VulkanProvider implements GpuProvider {
+    private record OpenDevice(Thread owner, GpuDevice device) { }
+    private static final Map<Long, OpenDevice> OPEN = new HashMap<>();
+
+    /** Look up the renderer device registered on the calling thread. No logical device is created here. */
+    public static synchronized GpuDevice rendererDevice(long logicalDevice) {
+        var entry = OPEN.get(logicalDevice);
+        if (entry == null || entry.owner() != Thread.currentThread())
+            throw new ComputeException(ComputeException.Code.INVALID_ARGUMENT,
+                    "Register the renderer's Vulkan device and use it on its owner thread");
+        return entry.device();
+    }
+    static synchronized void unregister(long logicalDevice) { OPEN.remove(logicalDevice); }
+    private static synchronized GpuDevice register(GpuAdapter adapter, VulkanComputeDriver driver) {
+        var device = new ComputeDevice(adapter, driver);
+        OPEN.put(driver.nativeDevice().device(), new OpenDevice(Thread.currentThread(), device));
+        return device;
+    }
+
+    /**
+     * Borrow an existing logical device and its renderer queue. The host owns their lifetime and
+     * externally synchronizes queue access. Supply the actual graphics/compute queue family.
+     * Close the returned wrapper before destroying the host device and after the last external draw.
+     */
+    public static synchronized GpuDevice attachRenderer(VkQueue queue, int family) {
+        VkDevice logical = queue.getDevice();
+        if (OPEN.containsKey(logical.address()))
+            throw new IllegalStateException("Renderer device already registered; reuse its GpuDevice");
+        var physical = logical.getPhysicalDevice();
+        try (var stack = MemoryStack.stackPush()) {
+            var count = stack.ints(0);
+            vkGetPhysicalDeviceQueueFamilyProperties(physical, count, null);
+            var flags = VkQueueFamilyProperties.calloc(count.get(0), stack);
+            vkGetPhysicalDeviceQueueFamilyProperties(physical, count, flags);
+            int required = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
+            if (family < 0 || family >= flags.capacity() || (flags.get(family).queueFlags() & required) != required)
+                throw new IllegalArgumentException("A graphics and compute capable renderer queue is required");
+            var baseline = VulkanFeatures.baseline();
+            var adapter = describe(-1, physical, family, baseline, stack);
+            return register(adapter, new VulkanComputeDriver(queue, family, baseline));
+        }
+    }
     @Override public Backend backend() { return Backend.VULKAN; }
     static synchronized void loader() {
         if (System.getProperty("dynamisgpu.vk.loader") != null && !System.getProperty("dynamisgpu.vk.loader").isBlank())
@@ -119,23 +160,28 @@ public final class VulkanProvider implements GpuProvider {
             List<GpuAdapter> result = new ArrayList<>(); var physicals = physicals(instance);
             for (int i = 0; i < physicals.size(); i++) {
                 var physical = physicals.get(i); if (family(physical) < 0) continue;
-                var p = VkPhysicalDeviceProperties.calloc(stack); vkGetPhysicalDeviceProperties(physical, p); var l = p.limits();
-                long maxStorage = Integer.toUnsignedLong(l.maxStorageBufferRange());
-                var features = VulkanFeatures.query(physical);
-                var caps = new GpuCapabilities(maxStorage, maxStorage, Math.toIntExact(l.minStorageBufferOffsetAlignment()),
-                        Math.min(l.maxPerStageDescriptorStorageBuffers(), l.maxDescriptorSetStorageBuffers()), l.maxPushConstantsSize(),
-                        new Dimensions(l.maxComputeWorkGroupSize(0), l.maxComputeWorkGroupSize(1), l.maxComputeWorkGroupSize(2)), l.maxComputeWorkGroupInvocations(),
-                        new Dimensions(l.maxComputeWorkGroupCount(0), l.maxComputeWorkGroupCount(1), l.maxComputeWorkGroupCount(2)),
-                        features.dataTypes(), features.shaderFeatures(), timestampBits(physical, family(physical)) > 0 && l.timestampPeriod() > 0,
-                        features.minSubgroupSize(), features.maxSubgroupSize(), Integer.toUnsignedLong(l.maxComputeSharedMemorySize()));
-                result.add(new Adapter(i, p.deviceNameString(), p.vendorID(), p.deviceID(), p.apiVersion(), p.driverVersion(), caps));
+                result.add(describe(i, physical, family(physical), VulkanFeatures.query(physical), stack));
             }
             return List.copyOf(result);
         } finally { vkDestroyInstance(instance, null); }
     }
+    private static GpuAdapter describe(int index, VkPhysicalDevice physical, int family, VulkanFeatures features, MemoryStack stack) {
+        var p = VkPhysicalDeviceProperties.calloc(stack); vkGetPhysicalDeviceProperties(physical, p); var l = p.limits();
+        long maxStorage = Integer.toUnsignedLong(l.maxStorageBufferRange());
+        var caps = new GpuCapabilities(maxStorage, maxStorage, Math.toIntExact(l.minStorageBufferOffsetAlignment()),
+                Math.min(l.maxPerStageDescriptorStorageBuffers(), l.maxDescriptorSetStorageBuffers()), l.maxPushConstantsSize(),
+                new Dimensions(l.maxComputeWorkGroupSize(0), l.maxComputeWorkGroupSize(1), l.maxComputeWorkGroupSize(2)), l.maxComputeWorkGroupInvocations(),
+                new Dimensions(l.maxComputeWorkGroupCount(0), l.maxComputeWorkGroupCount(1), l.maxComputeWorkGroupCount(2)),
+                features.dataTypes(), features.shaderFeatures(), timestampBits(physical, family) > 0 && l.timestampPeriod() > 0,
+                features.minSubgroupSize(), features.maxSubgroupSize(), Integer.toUnsignedLong(l.maxComputeSharedMemorySize()));
+        return new Adapter(index, p.deviceNameString(), p.vendorID(), p.deviceID(), p.apiVersion(), p.driverVersion(), caps);
+    }
     private record Adapter(int index, String name, int vendor, int deviceId, int apiVersion, int driverVersion, GpuCapabilities capabilities) implements GpuAdapter {
         @Override public Backend backend() { return Backend.VULKAN; }
         @Override public String id() { return "vulkan:" + index + ":" + vendor + ":" + deviceId + ":api=" + apiVersion + ":driver=" + driverVersion; }
-        @Override public GpuDevice open() { return new ComputeDevice(this, new VulkanComputeDriver(index)); }
+        @Override public GpuDevice open() {
+            if (index < 0) throw new ComputeException(ComputeException.Code.UNSUPPORTED, "An attached renderer adapter cannot open another device");
+            return register(this, new VulkanComputeDriver(index));
+        }
     }
 }
