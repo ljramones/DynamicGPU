@@ -3,9 +3,12 @@ package org.dynamisengine.gpu.noise;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cognitivedynamics.noisegen.FastNoiseLite;
+import com.cognitivedynamics.noisegen.derivatives.NoiseDerivatives;
 import com.cognitivedynamics.noisegen.field.FieldSampler;
 import com.cognitivedynamics.noisegen.field.NoiseFields;
 import java.util.Arrays;
+import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import org.dynamisengine.gpu.noise.NoiseBenchmarkConfigs.Config;
@@ -34,6 +37,34 @@ class CpuNoiseBenchmarkTest {
             throw new IllegalStateException(e);
         }
         if (FastNoiseLite.isSimdActive() != on) throw new IllegalStateException("SIMD did not switch " + (on ? "on" : "off"));
+    }
+
+    @Test void analyticGradients() {
+        try (var pool = new ForkJoinPool(Runtime.getRuntime().availableProcessors())) {
+            for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) for (boolean volume : new boolean[]{false, true}) {
+                int dimensions = volume ? 3 : 2, edge = volume ? 64 : 512, rows = volume ? edge * edge : edge;
+                var noise = NoiseDerivatives.snapshot(c.noise());
+                float[] a = new float[rows * edge * (dimensions + 1)], b = a.clone();
+                IntConsumer single = analyticRow(noise, edge, volume, a), parallel = analyticRow(noise, edge, volume, b);
+                double seq = medianFillNanos(() -> IntStream.range(0, rows).forEach(single));
+                double par = medianFillNanos(() -> pool.submit(() -> IntStream.range(0, rows).parallel().forEach(parallel)).join());
+                assertTrue(Arrays.equals(a, b));
+                NoiseBenchmarkConfigs.csv("analytic-cpu.csv", "config,dimensions,edge,samples,sequential_ns,parallel_ns",
+                        String.join(",", c.name(), dimensions + "D", "" + edge, "" + (rows * edge),
+                                "%.1f".formatted(seq), "%.1f".formatted(par)));
+            }
+        }
+    }
+
+    private static IntConsumer analyticRow(NoiseDerivatives noise, int edge, boolean volume, float[] out) {
+        int channels = volume ? 4 : 3, half = edge / 2;
+        return row -> {
+            int y = row % edge - half, z = row / edge - half;
+            for (int i = 0, off = row * edge * channels; i < edge; i++, off += channels) {
+                if (volume) noise.getNoiseWithGradient3D(i - half, y, z, out, off);
+                else noise.getNoiseWithGradient2D(i - half, y, out, off);
+            }
+        };
     }
 
     @Test void largeWorld() {

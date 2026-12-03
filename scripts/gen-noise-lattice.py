@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate large-world entry points from the pinned FNL shader, replacing only cell decomposition."""
+"""Generate split-cell and analytic simplex entry points from the pinned FNL shader."""
 import argparse
 from pathlib import Path
 import re
@@ -32,11 +32,32 @@ def generate():
     return "".join(result).rstrip() + "\n"
 
 
+def analytic_simplex(world):
+    # Keep all simplex vertex selection, seeds, offsets and value arithmetic in sync with FNL.
+    result = [world[:world.index("float world")]]
+    functions = re.findall(r"float world(\w*Simplex\w*?([23])D)\(int seed, int[23] cell, float[23] delta\)\n\{\n(.*?)\n\}", world, re.S)
+    if len(functions) != 4:
+        raise ValueError("expected four simplex generators")
+    for name, dims, body in functions:
+        result.append(f"float analytic{name}(int seed, int{dims} cell, float{dims} delta, out float3 gradient)\n{{\n    gradient = 0;\n")
+        body, vertices = re.subn(r"\((\w+) \* \1\) \* \(\1 \* \1\)\s*\*\s*fnlGradCoord([23])\(",
+                                 r"simplexContribution\2(gradient, \1, ", body)
+        scale = re.search(r"    return [^;]+ \* (FNL_SCALE_\w+);$", body)
+        if not vertices or "fnlGradCoord" in body or not scale:
+            raise ValueError(f"unrecognized simplex body: {name}")
+        transform = "    gradient.xy -= (gradient.x + gradient.y) * FNL_G2;\n" if dims == "2" else ""
+        result.extend([body[:scale.start()], transform, f"    gradient *= {scale[1]};\n", scale[0], "\n}\n\n"])
+    return "".join(result).rstrip() + "\n"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    if parser.parse_args().check:
-        if OUTPUT.read_text() != generate():
-            raise SystemExit("regenerate noise_world_lattice.slang with scripts/gen-noise-lattice.py")
-    else:
-        OUTPUT.write_text(generate())
+    check = parser.parse_args().check
+    world = generate()
+    for path, source in [(OUTPUT, world), (SLANG / "noise_analytic_simplex.slang", analytic_simplex(world))]:
+        if check:
+            if path.read_text() != source:
+                raise SystemExit(f"regenerate {path.name} with scripts/gen-noise-lattice.py")
+        else:
+            path.write_text(source)

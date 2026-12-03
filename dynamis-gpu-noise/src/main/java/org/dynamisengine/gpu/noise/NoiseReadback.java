@@ -23,6 +23,13 @@ final class NoiseReadback implements AutoCloseable {
 
     NoiseReadback(GpuDevice device) { this.device = device; }
 
+    static int mappedCount(long floats) {
+        if (floats > Integer.MAX_VALUE / Float.BYTES) {
+            throw new IllegalArgumentException("Java readback exceeds the mapped buffer size; use a smaller grid");
+        }
+        return (int) floats;
+    }
+
     private static int hostRange(long count, float[] dest, int destOffset) {
         Checks.notNull(dest, "dest");
         if (destOffset < 0 || destOffset > dest.length || dest.length - destOffset < count) {

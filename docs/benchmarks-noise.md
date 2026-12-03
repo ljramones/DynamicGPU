@@ -8,6 +8,23 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Analytic value and gradients
+
+The fused kernel returns the field value and its continuous world-space gradient in one dispatch. The two-pass measurement records a scalar fill followed by gradients from neighboring grid samples on the same encoder. Both paths produce one value and two or three slopes per point. The sampled slopes depend on grid spacing. The analytic slopes also work at a single point or with zero spacing.
+
+Median GPU time in **microseconds** on an Apple M4 Max, December 2, 2026. The 512² tile and 64³ volume each contain 262,144 points, centered at the origin with unit spacing, seed 1337 and frequency 0.01. Each GPU timing uses the median of five warmed batches. Outputs stay on the device.
+
+| Field | Grid | Metal analytic | Metal two passes | MoltenVK analytic | MoltenVK two passes |
+|---|---:|---:|---:|---:|---:|
+| Perlin | 512² | 9.55 | 17.82 | 20.47 | 28.42 |
+| Perlin | 64³ | 12.57 | 18.36 | 35.75 | 39.97 |
+| OpenSimplex2 FBm, 4 octaves | 512² | 31.25 | 31.20 | 75.43 | 66.06 |
+| OpenSimplex2 FBm, 4 octaves | 64³ | 56.66 | 49.79 | 133.85 | 123.64 |
+
+Perlin used less GPU time in all four comparisons. For four-octave FBm the Metal tile times were within 0.1 µs, and two passes used less GPU time in the other three comparisons. Submission and completion change the comparison. The 512² Metal Perlin workload took 158 µs wall time for the fused path and 132 µs for two passes. On Temurin 25.0.4, the 16-worker Java analytic baseline took 290 µs for that tile and 2,894 µs for the 64³ FBm volume. Java timings include writing the packed host array. The CSVs include each GPU's completed device-resident wall times and both single-thread and parallel Java measurements. [Java CSV](evidence/benchmarks-noise-analytic/cpu.csv) · [Metal CSV](evidence/benchmarks-noise-analytic/metal.csv) · [MoltenVK CSV](evidence/benchmarks-noise-analytic/vulkan.csv)
+
+To reproduce, use the commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#analyticGradients`, `MetalGpuNoiseBenchmarkTest#analyticGradients` or `VulkanGpuNoiseBenchmarkTest#analyticGradients`. Run each segment separately under `scripts/with-benchmark-lock.py`. [API and precision](primitives.md#analytic-value-and-gradients)
+
 ## Large-world terrain grids
 
 Median milliseconds for windows of 262,144 points on the Apple M4 Max with Temurin 25.0.4, December 2, 2026. The xyz origins were `(2⁴⁰ + 0.375, −2⁴¹ + 0.125, 2³⁶)` with spacing `(0.25, −0.5, 0.75)`, seed 1337 and frequency 0.01. Each backend sampled the same global field. The parallel Java fill used 16 workers.

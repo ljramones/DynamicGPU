@@ -169,809 +169,9 @@ uint2 atScale_0(uint2 q_0, int shift_0, bool nearest_0)
     return uint2(cell_1 + uint(up_0), (as_type<uint>((delta_0 * (as_type<float>((796917760U)))))));
 }
 
-int fnlHash3_0(int seed_2, int xPrimed_0, int yPrimed_0, int zPrimed_0)
-{
-    return (((seed_2 ^ xPrimed_0) ^ yPrimed_0) ^ zPrimed_0) * int(668265261);
-}
-
-float fnlGradCoord3_0(int seed_3, int xPrimed_1, int yPrimed_1, int zPrimed_1, float xd_0, float yd_0, float zd_0)
-{
-    int hash_0 = fnlHash3_0(seed_3, xPrimed_1, yPrimed_1, zPrimed_1);
-    int hash_1 = (hash_0 ^ (hash_0 >> 15U)) & int(252);
-    return xd_0 * FNL_GRADIENTS_3D_0[hash_1] + yd_0 * FNL_GRADIENTS_3D_0[hash_1 | int(1)] + zd_0 * FNL_GRADIENTS_3D_0[hash_1 | int(2)];
-}
-
-float worldOpenSimplex2_3D_0(int seed_4, int3 cell_2, float3 delta_1)
-{
-    float x0_0 = delta_1.x;
-    float y0_0 = delta_1.y;
-    float z0_0 = delta_1.z;
-    int xNSign_0 = int(-1.0 - x0_0) | int(1);
-    int yNSign_0 = int(-1.0 - y0_0) | int(1);
-    int zNSign_0 = int(-1.0 - z0_0) | int(1);
-    float _S5 = float(xNSign_0);
-    float _S6 = _S5 * - x0_0;
-    float _S7 = float(yNSign_0);
-    float _S8 = _S7 * - y0_0;
-    float _S9 = float(zNSign_0);
-    float _S10 = _S9 * - z0_0;
-    int i_0 = cell_2.x * int(501125321);
-    int j_0 = cell_2.y * int(1136930381);
-    int k_0 = cell_2.z * int(1720413743);
-    float _S11 = 0.60000002384185791 - x0_0 * x0_0 - (y0_0 * y0_0 + z0_0 * z0_0);
-    float value_0;
-    if(_S11 > 0.0)
-    {
-        float _S12 = _S11 * _S11;
-        value_0 = _S12 * _S12 * fnlGradCoord3_0(seed_4, i_0, j_0, k_0, x0_0, y0_0, z0_0);
-    }
-    else
-    {
-        value_0 = 0.0;
-    }
-    bool _S13;
-    if(_S6 >= _S8)
-    {
-        _S13 = _S6 >= _S10;
-    }
-    else
-    {
-        _S13 = false;
-    }
-    if(_S13)
-    {
-        float b_0 = _S11 + _S6 + _S6;
-        if(b_0 > 1.0)
-        {
-            float b_1 = b_0 - 1.0;
-            float _S14 = b_1 * b_1;
-            value_0 = value_0 + _S14 * _S14 * fnlGradCoord3_0(seed_4, i_0 - xNSign_0 * int(501125321), j_0, k_0, x0_0 + _S5, y0_0, z0_0);
-        }
-    }
-    else
-    {
-        if(_S8 > _S6)
-        {
-            _S13 = _S8 >= _S10;
-        }
-        else
-        {
-            _S13 = false;
-        }
-        if(_S13)
-        {
-            float b_2 = _S11 + _S8 + _S8;
-            if(b_2 > 1.0)
-            {
-                float b_3 = b_2 - 1.0;
-                float _S15 = b_3 * b_3;
-                value_0 = value_0 + _S15 * _S15 * fnlGradCoord3_0(seed_4, i_0, j_0 - yNSign_0 * int(1136930381), k_0, x0_0, y0_0 + _S7, z0_0);
-            }
-        }
-        else
-        {
-            float b_4 = _S11 + _S10 + _S10;
-            if(b_4 > 1.0)
-            {
-                float b_5 = b_4 - 1.0;
-                float _S16 = b_5 * b_5;
-                value_0 = value_0 + _S16 * _S16 * fnlGradCoord3_0(seed_4, i_0, j_0, k_0 - zNSign_0 * int(1720413743), x0_0, y0_0, z0_0 + _S9);
-            }
-        }
-    }
-    float ax0_0 = 0.5 - _S6;
-    float ay0_0 = 0.5 - _S8;
-    float az0_0 = 0.5 - _S10;
-    float _S17 = _S5 * ax0_0;
-    float _S18 = _S7 * ay0_0;
-    float _S19 = _S9 * az0_0;
-    float a_0 = _S11 + (0.75 - ax0_0 - (ay0_0 + az0_0));
-    int i_1 = i_0 + ((xNSign_0 >> 1U) & int(501125321));
-    int j_1 = j_0 + ((yNSign_0 >> 1U) & int(1136930381));
-    int k_1 = k_0 + ((zNSign_0 >> 1U) & int(1720413743));
-    int _S20 = - xNSign_0;
-    int _S21 = - yNSign_0;
-    int _S22 = - zNSign_0;
-    int _S23 = ~seed_4;
-    if(a_0 > 0.0)
-    {
-        float _S24 = a_0 * a_0;
-        value_0 = value_0 + _S24 * _S24 * fnlGradCoord3_0(_S23, i_1, j_1, k_1, _S17, _S18, _S19);
-    }
-    if(ax0_0 >= ay0_0)
-    {
-        _S13 = ax0_0 >= az0_0;
-    }
-    else
-    {
-        _S13 = false;
-    }
-    if(_S13)
-    {
-        float b_6 = a_0 + ax0_0 + ax0_0;
-        if(b_6 > 1.0)
-        {
-            float b_7 = b_6 - 1.0;
-            float _S25 = b_7 * b_7;
-            value_0 = value_0 + _S25 * _S25 * fnlGradCoord3_0(_S23, i_1 - _S20 * int(501125321), j_1, k_1, _S17 + float(_S20), _S18, _S19);
-        }
-    }
-    else
-    {
-        if(ay0_0 > ax0_0)
-        {
-            _S13 = ay0_0 >= az0_0;
-        }
-        else
-        {
-            _S13 = false;
-        }
-        if(_S13)
-        {
-            float b_8 = a_0 + ay0_0 + ay0_0;
-            if(b_8 > 1.0)
-            {
-                float b_9 = b_8 - 1.0;
-                float _S26 = b_9 * b_9;
-                value_0 = value_0 + _S26 * _S26 * fnlGradCoord3_0(_S23, i_1, j_1 - _S21 * int(1136930381), k_1, _S17, _S18 + float(_S21), _S19);
-            }
-        }
-        else
-        {
-            float b_10 = a_0 + az0_0 + az0_0;
-            if(b_10 > 1.0)
-            {
-                float b_11 = b_10 - 1.0;
-                float _S27 = b_11 * b_11;
-                value_0 = value_0 + _S27 * _S27 * fnlGradCoord3_0(_S23, i_1, j_1, k_1 - _S22 * int(1720413743), _S17, _S18, _S19 + float(_S22));
-            }
-        }
-    }
-    return value_0 * (as_type<float>((1107478258U)));
-}
-
-float worldOpenSimplex2S3D_0(int seed_5, int3 cell_3, float3 delta_2)
-{
-    float xi_0 = delta_2.x;
-    float yi_0 = delta_2.y;
-    float zi_0 = delta_2.z;
-    int i_2 = cell_3.x * int(501125321);
-    int j_2 = cell_3.y * int(1136930381);
-    int k_2 = cell_3.z * int(1720413743);
-    int seed2_0 = seed_5 + int(1293373);
-    int xNMask_0 = int(-0.5 - xi_0);
-    int yNMask_0 = int(-0.5 - yi_0);
-    int zNMask_0 = int(-0.5 - zi_0);
-    float x0_1 = xi_0 + float(xNMask_0);
-    float y0_1 = yi_0 + float(yNMask_0);
-    float z0_1 = zi_0 + float(zNMask_0);
-    float a0_0 = 0.75 - x0_1 * x0_1 - y0_1 * y0_1 - z0_1 * z0_1;
-    float _S28 = a0_0 * a0_0;
-    int _S29 = i_2 + (xNMask_0 & int(501125321));
-    int _S30 = j_2 + (yNMask_0 & int(1136930381));
-    int _S31 = k_2 + (zNMask_0 & int(1720413743));
-    float x1_0 = xi_0 - 0.5;
-    float y1_0 = yi_0 - 0.5;
-    float z1_0 = zi_0 - 0.5;
-    float a1_0 = 0.75 - x1_0 * x1_0 - y1_0 * y1_0 - z1_0 * z1_0;
-    float _S32 = a1_0 * a1_0;
-    int _S33 = i_2 + int(501125321);
-    int _S34 = j_2 + int(1136930381);
-    int _S35 = k_2 + int(1720413743);
-    float value_1 = _S28 * _S28 * fnlGradCoord3_0(seed_5, _S29, _S30, _S31, x0_1, y0_1, z0_1) + _S32 * _S32 * fnlGradCoord3_0(seed2_0, _S33, _S34, _S35, x1_0, y1_0, z1_0);
-    int _S36 = xNMask_0 | int(1);
-    float xAFlipMask0_0 = float(_S36 << 1U) * x1_0;
-    int _S37 = yNMask_0 | int(1);
-    float yAFlipMask0_0 = float(_S37 << 1U) * y1_0;
-    int _S38 = zNMask_0 | int(1);
-    float zAFlipMask0_0 = float(_S38 << 1U) * z1_0;
-    float xAFlipMask1_0 = float(int(-2) - (xNMask_0 << 2U)) * x1_0 - 1.0;
-    float yAFlipMask1_0 = float(int(-2) - (yNMask_0 << 2U)) * y1_0 - 1.0;
-    float zAFlipMask1_0 = float(int(-2) - (zNMask_0 << 2U)) * z1_0 - 1.0;
-    float a2_0 = xAFlipMask0_0 + a0_0;
-    float value_2;
-    bool skip5_0;
-    if(a2_0 > 0.0)
-    {
-        float _S39 = a2_0 * a2_0;
-        float value_3 = value_1 + _S39 * _S39 * fnlGradCoord3_0(seed_5, i_2 + ((~xNMask_0) & int(501125321)), _S30, _S31, x0_1 - float(_S36), y0_1, z0_1);
-        skip5_0 = false;
-        value_2 = value_3;
-    }
-    else
-    {
-        float a3_0 = yAFlipMask0_0 + zAFlipMask0_0 + a0_0;
-        if(a3_0 > 0.0)
-        {
-            float _S40 = a3_0 * a3_0;
-            value_2 = value_1 + _S40 * _S40 * fnlGradCoord3_0(seed_5, _S29, j_2 + ((~yNMask_0) & int(1136930381)), k_2 + ((~zNMask_0) & int(1720413743)), x0_1, y0_1 - float(_S37), z0_1 - float(_S38));
-        }
-        else
-        {
-            value_2 = value_1;
-        }
-        float a4_0 = xAFlipMask1_0 + a1_0;
-        bool _S41 = a4_0 > 0.0;
-        if(_S41)
-        {
-            float _S42 = a4_0 * a4_0;
-            value_2 = value_2 + _S42 * _S42 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), _S34, _S35, float(_S36) + x1_0, y1_0, z1_0);
-        }
-        skip5_0 = _S41;
-    }
-    float a6_0 = yAFlipMask0_0 + a0_0;
-    bool skip9_0;
-    if(a6_0 > 0.0)
-    {
-        float _S43 = a6_0 * a6_0;
-        float value_4 = value_2 + _S43 * _S43 * fnlGradCoord3_0(seed_5, _S29, j_2 + ((~yNMask_0) & int(1136930381)), _S31, x0_1, y0_1 - float(_S37), z0_1);
-        skip9_0 = false;
-        value_2 = value_4;
-    }
-    else
-    {
-        float a7_0 = xAFlipMask0_0 + zAFlipMask0_0 + a0_0;
-        if(a7_0 > 0.0)
-        {
-            float _S44 = a7_0 * a7_0;
-            value_2 = value_2 + _S44 * _S44 * fnlGradCoord3_0(seed_5, i_2 + ((~xNMask_0) & int(501125321)), _S30, k_2 + ((~zNMask_0) & int(1720413743)), x0_1 - float(_S36), y0_1, z0_1 - float(_S38));
-        }
-        float a8_0 = yAFlipMask1_0 + a1_0;
-        bool _S45 = a8_0 > 0.0;
-        if(_S45)
-        {
-            float _S46 = a8_0 * a8_0;
-            value_2 = value_2 + _S46 * _S46 * fnlGradCoord3_0(seed2_0, _S33, j_2 + (yNMask_0 & int(-2021106534)), _S35, x1_0, float(_S37) + y1_0, z1_0);
-        }
-        skip9_0 = _S45;
-    }
-    float aA_0 = zAFlipMask0_0 + a0_0;
-    bool skipD_0;
-    if(aA_0 > 0.0)
-    {
-        float _S47 = aA_0 * aA_0;
-        float value_5 = value_2 + _S47 * _S47 * fnlGradCoord3_0(seed_5, _S29, _S30, k_2 + ((~zNMask_0) & int(1720413743)), x0_1, y0_1, z0_1 - float(_S38));
-        skipD_0 = false;
-        value_2 = value_5;
-    }
-    else
-    {
-        float aB_0 = xAFlipMask0_0 + yAFlipMask0_0 + a0_0;
-        if(aB_0 > 0.0)
-        {
-            float _S48 = aB_0 * aB_0;
-            value_2 = value_2 + _S48 * _S48 * fnlGradCoord3_0(seed_5, i_2 + ((~xNMask_0) & int(501125321)), j_2 + ((~yNMask_0) & int(1136930381)), _S31, x0_1 - float(_S36), y0_1 - float(_S37), z0_1);
-        }
-        float aC_0 = zAFlipMask1_0 + a1_0;
-        bool _S49 = aC_0 > 0.0;
-        if(_S49)
-        {
-            float _S50 = aC_0 * aC_0;
-            value_2 = value_2 + _S50 * _S50 * fnlGradCoord3_0(seed2_0, _S33, _S34, k_2 + (zNMask_0 & int(-854139810)), x1_0, y1_0, float(_S38) + z1_0);
-        }
-        skipD_0 = _S49;
-    }
-    if(!skip5_0)
-    {
-        float a5_0 = yAFlipMask1_0 + zAFlipMask1_0 + a1_0;
-        if(a5_0 > 0.0)
-        {
-            float _S51 = a5_0 * a5_0;
-            value_2 = value_2 + _S51 * _S51 * fnlGradCoord3_0(seed2_0, _S33, j_2 + (yNMask_0 & int(-2021106534)), k_2 + (zNMask_0 & int(-854139810)), x1_0, float(_S37) + y1_0, float(_S38) + z1_0);
-        }
-    }
-    if(!skip9_0)
-    {
-        float a9_0 = xAFlipMask1_0 + zAFlipMask1_0 + a1_0;
-        if(a9_0 > 0.0)
-        {
-            float _S52 = a9_0 * a9_0;
-            value_2 = value_2 + _S52 * _S52 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), _S34, k_2 + (zNMask_0 & int(-854139810)), float(_S36) + x1_0, y1_0, float(_S38) + z1_0);
-        }
-    }
-    if(!skipD_0)
-    {
-        float aD_0 = xAFlipMask1_0 + yAFlipMask1_0 + a1_0;
-        if(aD_0 > 0.0)
-        {
-            float _S53 = aD_0 * aD_0;
-            value_2 = value_2 + _S53 * _S53 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), j_2 + (yNMask_0 & int(-2021106534)), _S35, float(_S36) + x1_0, float(_S37) + y1_0, z1_0);
-        }
-    }
-    return value_2 * (as_type<float>((1091615878U)));
-}
-
-float fnlInterpQuintic_0(float t_0)
-{
-    return t_0 * t_0 * t_0 * (t_0 * (t_0 * 6.0 - 15.0) + 10.0);
-}
-
-float fnlLerp_0(float a_1, float b_12, float t_1)
-{
-    return a_1 + t_1 * (b_12 - a_1);
-}
-
-float worldPerlin3D_0(int seed_6, int3 cell_4, float3 delta_3)
-{
-    float xd0_0 = delta_3.x;
-    float yd0_0 = delta_3.y;
-    float zd0_0 = delta_3.z;
-    float xd1_0 = xd0_0 - 1.0;
-    float yd1_0 = yd0_0 - 1.0;
-    float zd1_0 = zd0_0 - 1.0;
-    float xs_0 = fnlInterpQuintic_0(xd0_0);
-    float ys_0 = fnlInterpQuintic_0(yd0_0);
-    int x0_2 = cell_4.x * int(501125321);
-    int y0_2 = cell_4.y * int(1136930381);
-    int z0_2 = cell_4.z * int(1720413743);
-    int x1_1 = x0_2 + int(501125321);
-    int y1_1 = y0_2 + int(1136930381);
-    int z1_1 = z0_2 + int(1720413743);
-    return fnlLerp_0(fnlLerp_0(fnlLerp_0(fnlGradCoord3_0(seed_6, x0_2, y0_2, z0_2, xd0_0, yd0_0, zd0_0), fnlGradCoord3_0(seed_6, x1_1, y0_2, z0_2, xd1_0, yd0_0, zd0_0), xs_0), fnlLerp_0(fnlGradCoord3_0(seed_6, x0_2, y1_1, z0_2, xd0_0, yd1_0, zd0_0), fnlGradCoord3_0(seed_6, x1_1, y1_1, z0_2, xd1_0, yd1_0, zd0_0), xs_0), ys_0), fnlLerp_0(fnlLerp_0(fnlGradCoord3_0(seed_6, x0_2, y0_2, z1_1, xd0_0, yd0_0, zd1_0), fnlGradCoord3_0(seed_6, x1_1, y0_2, z1_1, xd1_0, yd0_0, zd1_0), xs_0), fnlLerp_0(fnlGradCoord3_0(seed_6, x0_2, y1_1, z1_1, xd0_0, yd1_0, zd1_0), fnlGradCoord3_0(seed_6, x1_1, y1_1, z1_1, xd1_0, yd1_0, zd1_0), xs_0), ys_0), fnlInterpQuintic_0(zd0_0)) * (as_type<float>((1064764695U)));
-}
-
-float fnlValCoord3_0(int seed_7, int xPrimed_2, int yPrimed_2, int zPrimed_2)
-{
-    int hash_2 = fnlHash3_0(seed_7, xPrimed_2, yPrimed_2, zPrimed_2);
-    int hash_3 = hash_2 * hash_2;
-    return float(hash_3 ^ (hash_3 << 19U)) * (as_type<float>((805306368U)));
-}
-
-float fnlCubicLerp_0(float a_2, float b_13, float c_0, float d_0, float t_2)
-{
-    float _S54 = a_2 - b_13;
-    float p_0 = d_0 - c_0 - _S54;
-    float _S55 = t_2 * t_2;
-    return _S55 * t_2 * p_0 + _S55 * (_S54 - p_0) + t_2 * (c_0 - a_2) + b_13;
-}
-
-float fnlValueCubicRow3_0(int seed_8, int x0_3, int x1_2, int x2_0, int x3_0, int y_0, int z_0, float xs_1)
-{
-    return fnlCubicLerp_0(fnlValCoord3_0(seed_8, x0_3, y_0, z_0), fnlValCoord3_0(seed_8, x1_2, y_0, z_0), fnlValCoord3_0(seed_8, x2_0, y_0, z_0), fnlValCoord3_0(seed_8, x3_0, y_0, z_0), xs_1);
-}
-
-float fnlValueCubicPlane3_0(int seed_9, int x0_4, int x1_3, int x2_1, int x3_1, int y0_3, int y1_2, int y2_0, int y3_0, int z_1, float xs_2, float ys_1)
-{
-    return fnlCubicLerp_0(fnlValueCubicRow3_0(seed_9, x0_4, x1_3, x2_1, x3_1, y0_3, z_1, xs_2), fnlValueCubicRow3_0(seed_9, x0_4, x1_3, x2_1, x3_1, y1_2, z_1, xs_2), fnlValueCubicRow3_0(seed_9, x0_4, x1_3, x2_1, x3_1, y2_0, z_1, xs_2), fnlValueCubicRow3_0(seed_9, x0_4, x1_3, x2_1, x3_1, y3_0, z_1, xs_2), ys_1);
-}
-
-float worldValueCubic3D_0(int seed_10, int3 cell_5, float3 delta_4)
-{
-    float xs_3 = delta_4.x;
-    float ys_2 = delta_4.y;
-    int x1_4 = cell_5.x * int(501125321);
-    int y1_3 = cell_5.y * int(1136930381);
-    int z1_2 = cell_5.z * int(1720413743);
-    int x0_5 = x1_4 - int(501125321);
-    int y0_4 = y1_3 - int(1136930381);
-    int x2_2 = x1_4 + int(501125321);
-    int y2_1 = y1_3 + int(1136930381);
-    int x3_2 = x1_4 + int(1002250642);
-    int y3_1 = y1_3 + int(-2021106534);
-    return fnlCubicLerp_0(fnlValueCubicPlane3_0(seed_10, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 - int(1720413743), xs_3, ys_2), fnlValueCubicPlane3_0(seed_10, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2, xs_3, ys_2), fnlValueCubicPlane3_0(seed_10, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 + int(1720413743), xs_3, ys_2), fnlValueCubicPlane3_0(seed_10, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 + int(-854139810), xs_3, ys_2), delta_4.z) * (as_type<float>((1050129446U)));
-}
-
-float fnlInterpHermite_0(float t_3)
-{
-    return t_3 * t_3 * (3.0 - 2.0 * t_3);
-}
-
-float worldValue3D_0(int seed_11, int3 cell_6, float3 delta_5)
-{
-    float xs_4 = fnlInterpHermite_0(delta_5.x);
-    float ys_3 = fnlInterpHermite_0(delta_5.y);
-    int x0_6 = cell_6.x * int(501125321);
-    int y0_5 = cell_6.y * int(1136930381);
-    int z0_3 = cell_6.z * int(1720413743);
-    int x1_5 = x0_6 + int(501125321);
-    int y1_4 = y0_5 + int(1136930381);
-    int z1_3 = z0_3 + int(1720413743);
-    return fnlLerp_0(fnlLerp_0(fnlLerp_0(fnlValCoord3_0(seed_11, x0_6, y0_5, z0_3), fnlValCoord3_0(seed_11, x1_5, y0_5, z0_3), xs_4), fnlLerp_0(fnlValCoord3_0(seed_11, x0_6, y1_4, z0_3), fnlValCoord3_0(seed_11, x1_5, y1_4, z0_3), xs_4), ys_3), fnlLerp_0(fnlLerp_0(fnlValCoord3_0(seed_11, x0_6, y0_5, z1_3), fnlValCoord3_0(seed_11, x1_5, y0_5, z1_3), xs_4), fnlLerp_0(fnlValCoord3_0(seed_11, x0_6, y1_4, z1_3), fnlValCoord3_0(seed_11, x1_5, y1_4, z1_3), xs_4), ys_3), fnlInterpHermite_0(delta_5.z));
-}
-
-float fnlFastAbs_0(float f_0)
-{
-    float _S56;
-    if(f_0 < 0.0)
-    {
-        _S56 = - f_0;
-    }
-    else
-    {
-        _S56 = f_0;
-    }
-    return _S56;
-}
-
-float fnlCellularDistance3_0(int distanceFunction_0, float vecX_0, float vecY_0, float vecZ_0)
-{
-    if(distanceFunction_0 == int(2))
-    {
-        return fnlFastAbs_0(vecX_0) + fnlFastAbs_0(vecY_0) + fnlFastAbs_0(vecZ_0);
-    }
-    if(distanceFunction_0 == int(3))
-    {
-        return fnlFastAbs_0(vecX_0) + fnlFastAbs_0(vecY_0) + fnlFastAbs_0(vecZ_0) + (vecX_0 * vecX_0 + vecY_0 * vecY_0 + vecZ_0 * vecZ_0);
-    }
-    return vecX_0 * vecX_0 + vecY_0 * vecY_0 + vecZ_0 * vecZ_0;
-}
-
-float fnlFastMin_0(float a_3, float b_14)
-{
-    float _S57;
-    if(a_3 < b_14)
-    {
-        _S57 = a_3;
-    }
-    else
-    {
-        _S57 = b_14;
-    }
-    return _S57;
-}
-
-float fnlFastMax_0(float a_4, float b_15)
-{
-    float _S58;
-    if(a_4 > b_15)
-    {
-        _S58 = a_4;
-    }
-    else
-    {
-        _S58 = b_15;
-    }
-    return _S58;
-}
-
-float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distance0_0, float distance1_0, int closestHash_0)
-{
-    bool _S59;
-    if(distanceFunction_1 == int(0))
-    {
-        _S59 = returnType_0 != int(0);
-    }
-    else
-    {
-        _S59 = false;
-    }
-    float _S60;
-    float _S61;
-    if(_S59)
-    {
-        float _S62 = sqrt(distance0_0);
-        if(returnType_0 != int(1))
-        {
-            _S60 = sqrt(distance1_0);
-        }
-        else
-        {
-            _S60 = distance1_0;
-        }
-        float _S63 = _S60;
-        _S60 = _S62;
-        _S61 = _S63;
-    }
-    else
-    {
-        _S60 = distance0_0;
-        _S61 = distance1_0;
-    }
-    switch(returnType_0)
-    {
-    case int(0):
-        {
-            return float(closestHash_0) * (as_type<float>((805306368U)));
-        }
-    case int(1):
-        {
-            return _S60 - 1.0;
-        }
-    case int(2):
-        {
-            return _S61 - 1.0;
-        }
-    case int(3):
-        {
-            return (_S61 + _S60) * 0.5 - 1.0;
-        }
-    case int(4):
-        {
-            return _S61 - _S60 - 1.0;
-        }
-    case int(5):
-        {
-            return _S61 * _S60 * 0.5 - 1.0;
-        }
-    case int(6):
-        {
-            return _S60 / _S61 - 1.0;
-        }
-    default:
-        {
-            return 0.0;
-        }
-    }
-}
-
-float worldCellular3D_0(int seed_12, int3 cell_7, float3 delta_6, int distanceFunction_2, int returnType_1, float jitterModifier_0)
-{
-    float _S64 = - delta_6.x;
-    float _S65 = - delta_6.y;
-    float _S66 = - delta_6.z;
-    float _S67 = (as_type<float>((2139095039U)));
-    float _S68 = (as_type<float>((1053479763U))) * jitterModifier_0;
-    int _S69 = (cell_7.x - int(1)) * int(501125321);
-    int _S70 = (cell_7.y - int(1)) * int(1136930381);
-    int _S71 = (cell_7.z - int(1)) * int(1720413743);
-    int hash_4 = fnlHash3_0(seed_12, _S69, _S70, _S71);
-    int idx_0 = hash_4 & int(1020);
-    float _S72 = -1.0 + _S64;
-    float _S73 = -1.0 + _S65;
-    float _S74 = -1.0 + _S66;
-    float newDistance_0 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_0] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_0 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_0 | int(2)] * _S68);
-    float _S75 = fnlFastMax_0(fnlFastMin_0(_S67, newDistance_0), _S67);
-    float distance0_1;
-    int closestHash_1;
-    if(newDistance_0 < _S67)
-    {
-        distance0_1 = newDistance_0;
-        closestHash_1 = hash_4;
-    }
-    else
-    {
-        distance0_1 = _S67;
-        closestHash_1 = int(0);
-    }
-    int zPrimed_3 = _S71 + int(1720413743);
-    int hash_5 = fnlHash3_0(seed_12, _S69, _S70, zPrimed_3);
-    int idx_1 = hash_5 & int(1020);
-    float newDistance_1 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_1] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_1 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_1 | int(2)] * _S68);
-    float _S76 = fnlFastMax_0(fnlFastMin_0(_S75, newDistance_1), distance0_1);
-    if(newDistance_1 < distance0_1)
-    {
-        distance0_1 = newDistance_1;
-        closestHash_1 = hash_5;
-    }
-    int zPrimed_4 = zPrimed_3 + int(1720413743);
-    int hash_6 = fnlHash3_0(seed_12, _S69, _S70, zPrimed_4);
-    int idx_2 = hash_6 & int(1020);
-    float _S77 = 1.0 + _S66;
-    float newDistance_2 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_2] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_2 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_2 | int(2)] * _S68);
-    float distance1_1 = fnlFastMax_0(fnlFastMin_0(_S76, newDistance_2), distance0_1);
-    if(newDistance_2 < distance0_1)
-    {
-        distance0_1 = newDistance_2;
-        closestHash_1 = hash_6;
-    }
-    int yPrimed_3 = _S70 + int(1136930381);
-    int hash_7 = fnlHash3_0(seed_12, _S69, yPrimed_3, _S71);
-    int idx_3 = hash_7 & int(1020);
-    float newDistance_3 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_3] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_3 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_3 | int(2)] * _S68);
-    float _S78 = fnlFastMax_0(fnlFastMin_0(distance1_1, newDistance_3), distance0_1);
-    if(newDistance_3 < distance0_1)
-    {
-        distance0_1 = newDistance_3;
-        closestHash_1 = hash_7;
-    }
-    int hash_8 = fnlHash3_0(seed_12, _S69, yPrimed_3, zPrimed_3);
-    int idx_4 = hash_8 & int(1020);
-    float newDistance_4 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_4] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_4 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_4 | int(2)] * _S68);
-    float _S79 = fnlFastMax_0(fnlFastMin_0(_S78, newDistance_4), distance0_1);
-    if(newDistance_4 < distance0_1)
-    {
-        distance0_1 = newDistance_4;
-        closestHash_1 = hash_8;
-    }
-    int hash_9 = fnlHash3_0(seed_12, _S69, yPrimed_3, zPrimed_4);
-    int idx_5 = hash_9 & int(1020);
-    float newDistance_5 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_5] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_5 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_5 | int(2)] * _S68);
-    float distance1_2 = fnlFastMax_0(fnlFastMin_0(_S79, newDistance_5), distance0_1);
-    if(newDistance_5 < distance0_1)
-    {
-        distance0_1 = newDistance_5;
-        closestHash_1 = hash_9;
-    }
-    int yPrimed_4 = yPrimed_3 + int(1136930381);
-    int hash_10 = fnlHash3_0(seed_12, _S69, yPrimed_4, _S71);
-    int idx_6 = hash_10 & int(1020);
-    float _S80 = 1.0 + _S65;
-    float newDistance_6 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_6] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_6 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_6 | int(2)] * _S68);
-    float _S81 = fnlFastMax_0(fnlFastMin_0(distance1_2, newDistance_6), distance0_1);
-    if(newDistance_6 < distance0_1)
-    {
-        distance0_1 = newDistance_6;
-        closestHash_1 = hash_10;
-    }
-    int hash_11 = fnlHash3_0(seed_12, _S69, yPrimed_4, zPrimed_3);
-    int idx_7 = hash_11 & int(1020);
-    float newDistance_7 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_7] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_7 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_7 | int(2)] * _S68);
-    float _S82 = fnlFastMax_0(fnlFastMin_0(_S81, newDistance_7), distance0_1);
-    if(newDistance_7 < distance0_1)
-    {
-        distance0_1 = newDistance_7;
-        closestHash_1 = hash_11;
-    }
-    int hash_12 = fnlHash3_0(seed_12, _S69, yPrimed_4, zPrimed_4);
-    int idx_8 = hash_12 & int(1020);
-    float newDistance_8 = fnlCellularDistance3_0(distanceFunction_2, _S72 + FNL_RAND_VECS_3D_0[idx_8] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_8 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_8 | int(2)] * _S68);
-    float distance1_3 = fnlFastMax_0(fnlFastMin_0(_S82, newDistance_8), distance0_1);
-    if(newDistance_8 < distance0_1)
-    {
-        distance0_1 = newDistance_8;
-        closestHash_1 = hash_12;
-    }
-    int xPrimed_3 = _S69 + int(501125321);
-    int hash_13 = fnlHash3_0(seed_12, xPrimed_3, _S70, _S71);
-    int idx_9 = hash_13 & int(1020);
-    float newDistance_9 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_9] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_9 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_9 | int(2)] * _S68);
-    float _S83 = fnlFastMax_0(fnlFastMin_0(distance1_3, newDistance_9), distance0_1);
-    if(newDistance_9 < distance0_1)
-    {
-        distance0_1 = newDistance_9;
-        closestHash_1 = hash_13;
-    }
-    int hash_14 = fnlHash3_0(seed_12, xPrimed_3, _S70, zPrimed_3);
-    int idx_10 = hash_14 & int(1020);
-    float newDistance_10 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_10] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_10 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_10 | int(2)] * _S68);
-    float _S84 = fnlFastMax_0(fnlFastMin_0(_S83, newDistance_10), distance0_1);
-    if(newDistance_10 < distance0_1)
-    {
-        distance0_1 = newDistance_10;
-        closestHash_1 = hash_14;
-    }
-    int hash_15 = fnlHash3_0(seed_12, xPrimed_3, _S70, zPrimed_4);
-    int idx_11 = hash_15 & int(1020);
-    float newDistance_11 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_11] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_11 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_11 | int(2)] * _S68);
-    float distance1_4 = fnlFastMax_0(fnlFastMin_0(_S84, newDistance_11), distance0_1);
-    if(newDistance_11 < distance0_1)
-    {
-        distance0_1 = newDistance_11;
-        closestHash_1 = hash_15;
-    }
-    int hash_16 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_3, _S71);
-    int idx_12 = hash_16 & int(1020);
-    float newDistance_12 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_12] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_12 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_12 | int(2)] * _S68);
-    float _S85 = fnlFastMax_0(fnlFastMin_0(distance1_4, newDistance_12), distance0_1);
-    if(newDistance_12 < distance0_1)
-    {
-        distance0_1 = newDistance_12;
-        closestHash_1 = hash_16;
-    }
-    int hash_17 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_3, zPrimed_3);
-    int idx_13 = hash_17 & int(1020);
-    float newDistance_13 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_13] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_13 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_13 | int(2)] * _S68);
-    float _S86 = fnlFastMax_0(fnlFastMin_0(_S85, newDistance_13), distance0_1);
-    if(newDistance_13 < distance0_1)
-    {
-        distance0_1 = newDistance_13;
-        closestHash_1 = hash_17;
-    }
-    int hash_18 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_3, zPrimed_4);
-    int idx_14 = hash_18 & int(1020);
-    float newDistance_14 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_14] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_14 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_14 | int(2)] * _S68);
-    float distance1_5 = fnlFastMax_0(fnlFastMin_0(_S86, newDistance_14), distance0_1);
-    if(newDistance_14 < distance0_1)
-    {
-        distance0_1 = newDistance_14;
-        closestHash_1 = hash_18;
-    }
-    int hash_19 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_4, _S71);
-    int idx_15 = hash_19 & int(1020);
-    float newDistance_15 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_15] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_15 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_15 | int(2)] * _S68);
-    float _S87 = fnlFastMax_0(fnlFastMin_0(distance1_5, newDistance_15), distance0_1);
-    if(newDistance_15 < distance0_1)
-    {
-        distance0_1 = newDistance_15;
-        closestHash_1 = hash_19;
-    }
-    int hash_20 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_4, zPrimed_3);
-    int idx_16 = hash_20 & int(1020);
-    float newDistance_16 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_16] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_16 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_16 | int(2)] * _S68);
-    float _S88 = fnlFastMax_0(fnlFastMin_0(_S87, newDistance_16), distance0_1);
-    if(newDistance_16 < distance0_1)
-    {
-        distance0_1 = newDistance_16;
-        closestHash_1 = hash_20;
-    }
-    int hash_21 = fnlHash3_0(seed_12, xPrimed_3, yPrimed_4, zPrimed_4);
-    int idx_17 = hash_21 & int(1020);
-    float newDistance_17 = fnlCellularDistance3_0(distanceFunction_2, _S64 + FNL_RAND_VECS_3D_0[idx_17] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_17 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_17 | int(2)] * _S68);
-    float distance1_6 = fnlFastMax_0(fnlFastMin_0(_S88, newDistance_17), distance0_1);
-    if(newDistance_17 < distance0_1)
-    {
-        distance0_1 = newDistance_17;
-        closestHash_1 = hash_21;
-    }
-    int xPrimed_4 = xPrimed_3 + int(501125321);
-    int hash_22 = fnlHash3_0(seed_12, xPrimed_4, _S70, _S71);
-    int idx_18 = hash_22 & int(1020);
-    float _S89 = 1.0 + _S64;
-    float newDistance_18 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_18] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_18 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_18 | int(2)] * _S68);
-    float _S90 = fnlFastMax_0(fnlFastMin_0(distance1_6, newDistance_18), distance0_1);
-    if(newDistance_18 < distance0_1)
-    {
-        distance0_1 = newDistance_18;
-        closestHash_1 = hash_22;
-    }
-    int hash_23 = fnlHash3_0(seed_12, xPrimed_4, _S70, zPrimed_3);
-    int idx_19 = hash_23 & int(1020);
-    float newDistance_19 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_19] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_19 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_19 | int(2)] * _S68);
-    float _S91 = fnlFastMax_0(fnlFastMin_0(_S90, newDistance_19), distance0_1);
-    if(newDistance_19 < distance0_1)
-    {
-        distance0_1 = newDistance_19;
-        closestHash_1 = hash_23;
-    }
-    int hash_24 = fnlHash3_0(seed_12, xPrimed_4, _S70, zPrimed_4);
-    int idx_20 = hash_24 & int(1020);
-    float newDistance_20 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_20] * _S68, _S73 + FNL_RAND_VECS_3D_0[idx_20 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_20 | int(2)] * _S68);
-    float distance1_7 = fnlFastMax_0(fnlFastMin_0(_S91, newDistance_20), distance0_1);
-    if(newDistance_20 < distance0_1)
-    {
-        distance0_1 = newDistance_20;
-        closestHash_1 = hash_24;
-    }
-    int hash_25 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_3, _S71);
-    int idx_21 = hash_25 & int(1020);
-    float newDistance_21 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_21] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_21 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_21 | int(2)] * _S68);
-    float _S92 = fnlFastMax_0(fnlFastMin_0(distance1_7, newDistance_21), distance0_1);
-    if(newDistance_21 < distance0_1)
-    {
-        distance0_1 = newDistance_21;
-        closestHash_1 = hash_25;
-    }
-    int hash_26 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_3, zPrimed_3);
-    int idx_22 = hash_26 & int(1020);
-    float newDistance_22 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_22] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_22 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_22 | int(2)] * _S68);
-    float _S93 = fnlFastMax_0(fnlFastMin_0(_S92, newDistance_22), distance0_1);
-    if(newDistance_22 < distance0_1)
-    {
-        distance0_1 = newDistance_22;
-        closestHash_1 = hash_26;
-    }
-    int hash_27 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_3, zPrimed_4);
-    int idx_23 = hash_27 & int(1020);
-    float newDistance_23 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_23] * _S68, _S65 + FNL_RAND_VECS_3D_0[idx_23 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_23 | int(2)] * _S68);
-    float distance1_8 = fnlFastMax_0(fnlFastMin_0(_S93, newDistance_23), distance0_1);
-    if(newDistance_23 < distance0_1)
-    {
-        distance0_1 = newDistance_23;
-        closestHash_1 = hash_27;
-    }
-    int hash_28 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_4, _S71);
-    int idx_24 = hash_28 & int(1020);
-    float newDistance_24 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_24] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_24 | int(1)] * _S68, _S74 + FNL_RAND_VECS_3D_0[idx_24 | int(2)] * _S68);
-    float _S94 = fnlFastMax_0(fnlFastMin_0(distance1_8, newDistance_24), distance0_1);
-    if(newDistance_24 < distance0_1)
-    {
-        distance0_1 = newDistance_24;
-        closestHash_1 = hash_28;
-    }
-    int hash_29 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_4, zPrimed_3);
-    int idx_25 = hash_29 & int(1020);
-    float newDistance_25 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_25] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_25 | int(1)] * _S68, _S66 + FNL_RAND_VECS_3D_0[idx_25 | int(2)] * _S68);
-    float _S95 = fnlFastMax_0(fnlFastMin_0(_S94, newDistance_25), distance0_1);
-    if(newDistance_25 < distance0_1)
-    {
-        distance0_1 = newDistance_25;
-        closestHash_1 = hash_29;
-    }
-    int hash_30 = fnlHash3_0(seed_12, xPrimed_4, yPrimed_4, zPrimed_4);
-    int idx_26 = hash_30 & int(1020);
-    float newDistance_26 = fnlCellularDistance3_0(distanceFunction_2, _S89 + FNL_RAND_VECS_3D_0[idx_26] * _S68, _S80 + FNL_RAND_VECS_3D_0[idx_26 | int(1)] * _S68, _S77 + FNL_RAND_VECS_3D_0[idx_26 | int(2)] * _S68);
-    float distance1_9 = fnlFastMax_0(fnlFastMin_0(_S95, newDistance_26), distance0_1);
-    if(newDistance_26 < distance0_1)
-    {
-        distance0_1 = newDistance_26;
-        closestHash_1 = hash_30;
-    }
-    return fnlCellularResult_0(distanceFunction_2, returnType_1, distance0_1, distance1_9, closestHash_1);
-}
-
 struct WorldParams_0
 {
-    int seed_13;
+    int seed_2;
     int octaves_2;
     float gain_2;
     float weightedStrength_2;
@@ -992,24 +192,24 @@ struct WorldParams_0
 
 struct KernelContext_0
 {
-    WorldParams_0 constant* p_1;
+    WorldParams_0 constant* p_0;
     float device* result_0;
     uint2 device* coords_0;
 };
 
-float atOctave_0(const FnlSettings_0 thread* s_1, int octave_0, uint3 indices_0, KernelContext_0 thread* kernelContext_0)
+void worldCell_0(const FnlSettings_0 thread* s_1, int octave_0, uint3 indices_0, int3 thread* cell_2, float3 thread* d_0, KernelContext_0 thread* kernelContext_0)
 {
-    uint start_0 = uint(octave_0) * kernelContext_0->p_1->octaveStride_0;
+    uint start_0 = uint(octave_0) * kernelContext_0->p_0->octaveStride_0;
     uint2 x_0 = kernelContext_0->coords_0[start_0 + indices_0.x];
-    uint2 y_1 = kernelContext_0->coords_0[start_0 + indices_0.y];
-    uint2 z_2 = kernelContext_0->coords_0[start_0 + indices_0.z];
+    uint2 y_0 = kernelContext_0->coords_0[start_0 + indices_0.y];
+    uint2 z_0 = kernelContext_0->coords_0[start_0 + indices_0.z];
     uint2 x_1;
-    uint2 y_2;
-    uint2 z_3;
-    if((kernelContext_0->p_1->octaveShift_0) >= int(0))
+    uint2 y_1;
+    uint2 z_1;
+    if((kernelContext_0->p_0->octaveShift_0) >= int(0))
     {
-        int shift_1 = kernelContext_0->p_1->octaveShift_0 * octave_0;
-        int _S96 = s_1->noiseType_0;
+        int shift_1 = kernelContext_0->p_0->octaveShift_0 * octave_0;
+        int _S5 = s_1->noiseType_0;
         bool nearest_1;
         if((s_1->noiseType_0) == int(2))
         {
@@ -1017,55 +217,863 @@ float atOctave_0(const FnlSettings_0 thread* s_1, int octave_0, uint3 indices_0,
         }
         else
         {
-            nearest_1 = _S96 == int(0);
+            nearest_1 = _S5 == int(0);
         }
-        uint2 _S97 = atScale_0(y_1, shift_1, nearest_1);
-        uint2 _S98 = atScale_0(z_2, shift_1, nearest_1);
+        uint2 _S6 = atScale_0(y_0, shift_1, nearest_1);
+        uint2 _S7 = atScale_0(z_0, shift_1, nearest_1);
         x_1 = atScale_0(x_0, shift_1, nearest_1);
-        y_2 = _S97;
-        z_3 = _S98;
+        y_1 = _S6;
+        z_1 = _S7;
     }
     else
     {
         x_1 = x_0;
-        y_2 = y_1;
-        z_3 = z_2;
+        y_1 = y_0;
+        z_1 = z_0;
     }
-    int seed_14 = s_1->seed_0 + octave_0;
-    int3 cell_8 = int3((as_type<int>((x_1.x))), (as_type<int>((y_2.x))), (as_type<int>((z_3.x))));
-    float3 d_1 = float3((as_type<float>((x_1.y))), (as_type<float>((y_2.y))), (as_type<float>((z_3.y))));
-    switch(s_1->noiseType_0)
+    *cell_2 = int3((as_type<int>((x_1.x))), (as_type<int>((y_1.x))), (as_type<int>((z_1.x))));
+    *d_0 = float3((as_type<float>((x_1.y))), (as_type<float>((y_1.y))), (as_type<float>((z_1.y))));
+    return;
+}
+
+int fnlHash3_0(int seed_3, int xPrimed_0, int yPrimed_0, int zPrimed_0)
+{
+    return (((seed_3 ^ xPrimed_0) ^ yPrimed_0) ^ zPrimed_0) * int(668265261);
+}
+
+float fnlGradCoord3_0(int seed_4, int xPrimed_1, int yPrimed_1, int zPrimed_1, float xd_0, float yd_0, float zd_0)
+{
+    int hash_0 = fnlHash3_0(seed_4, xPrimed_1, yPrimed_1, zPrimed_1);
+    int hash_1 = (hash_0 ^ (hash_0 >> 15U)) & int(252);
+    return xd_0 * FNL_GRADIENTS_3D_0[hash_1] + yd_0 * FNL_GRADIENTS_3D_0[hash_1 | int(1)] + zd_0 * FNL_GRADIENTS_3D_0[hash_1 | int(2)];
+}
+
+float worldOpenSimplex2_3D_0(int seed_5, int3 cell_3, float3 delta_1)
+{
+    float x0_0 = delta_1.x;
+    float y0_0 = delta_1.y;
+    float z0_0 = delta_1.z;
+    int xNSign_0 = int(-1.0 - x0_0) | int(1);
+    int yNSign_0 = int(-1.0 - y0_0) | int(1);
+    int zNSign_0 = int(-1.0 - z0_0) | int(1);
+    float _S8 = float(xNSign_0);
+    float _S9 = _S8 * - x0_0;
+    float _S10 = float(yNSign_0);
+    float _S11 = _S10 * - y0_0;
+    float _S12 = float(zNSign_0);
+    float _S13 = _S12 * - z0_0;
+    int i_0 = cell_3.x * int(501125321);
+    int j_0 = cell_3.y * int(1136930381);
+    int k_0 = cell_3.z * int(1720413743);
+    float _S14 = 0.60000002384185791 - x0_0 * x0_0 - (y0_0 * y0_0 + z0_0 * z0_0);
+    float value_0;
+    if(_S14 > 0.0)
+    {
+        float _S15 = _S14 * _S14;
+        value_0 = _S15 * _S15 * fnlGradCoord3_0(seed_5, i_0, j_0, k_0, x0_0, y0_0, z0_0);
+    }
+    else
+    {
+        value_0 = 0.0;
+    }
+    bool _S16;
+    if(_S9 >= _S11)
+    {
+        _S16 = _S9 >= _S13;
+    }
+    else
+    {
+        _S16 = false;
+    }
+    if(_S16)
+    {
+        float b_0 = _S14 + _S9 + _S9;
+        if(b_0 > 1.0)
+        {
+            float b_1 = b_0 - 1.0;
+            float _S17 = b_1 * b_1;
+            value_0 = value_0 + _S17 * _S17 * fnlGradCoord3_0(seed_5, i_0 - xNSign_0 * int(501125321), j_0, k_0, x0_0 + _S8, y0_0, z0_0);
+        }
+    }
+    else
+    {
+        if(_S11 > _S9)
+        {
+            _S16 = _S11 >= _S13;
+        }
+        else
+        {
+            _S16 = false;
+        }
+        if(_S16)
+        {
+            float b_2 = _S14 + _S11 + _S11;
+            if(b_2 > 1.0)
+            {
+                float b_3 = b_2 - 1.0;
+                float _S18 = b_3 * b_3;
+                value_0 = value_0 + _S18 * _S18 * fnlGradCoord3_0(seed_5, i_0, j_0 - yNSign_0 * int(1136930381), k_0, x0_0, y0_0 + _S10, z0_0);
+            }
+        }
+        else
+        {
+            float b_4 = _S14 + _S13 + _S13;
+            if(b_4 > 1.0)
+            {
+                float b_5 = b_4 - 1.0;
+                float _S19 = b_5 * b_5;
+                value_0 = value_0 + _S19 * _S19 * fnlGradCoord3_0(seed_5, i_0, j_0, k_0 - zNSign_0 * int(1720413743), x0_0, y0_0, z0_0 + _S12);
+            }
+        }
+    }
+    float ax0_0 = 0.5 - _S9;
+    float ay0_0 = 0.5 - _S11;
+    float az0_0 = 0.5 - _S13;
+    float _S20 = _S8 * ax0_0;
+    float _S21 = _S10 * ay0_0;
+    float _S22 = _S12 * az0_0;
+    float a_0 = _S14 + (0.75 - ax0_0 - (ay0_0 + az0_0));
+    int i_1 = i_0 + ((xNSign_0 >> 1U) & int(501125321));
+    int j_1 = j_0 + ((yNSign_0 >> 1U) & int(1136930381));
+    int k_1 = k_0 + ((zNSign_0 >> 1U) & int(1720413743));
+    int _S23 = - xNSign_0;
+    int _S24 = - yNSign_0;
+    int _S25 = - zNSign_0;
+    int _S26 = ~seed_5;
+    if(a_0 > 0.0)
+    {
+        float _S27 = a_0 * a_0;
+        value_0 = value_0 + _S27 * _S27 * fnlGradCoord3_0(_S26, i_1, j_1, k_1, _S20, _S21, _S22);
+    }
+    if(ax0_0 >= ay0_0)
+    {
+        _S16 = ax0_0 >= az0_0;
+    }
+    else
+    {
+        _S16 = false;
+    }
+    if(_S16)
+    {
+        float b_6 = a_0 + ax0_0 + ax0_0;
+        if(b_6 > 1.0)
+        {
+            float b_7 = b_6 - 1.0;
+            float _S28 = b_7 * b_7;
+            value_0 = value_0 + _S28 * _S28 * fnlGradCoord3_0(_S26, i_1 - _S23 * int(501125321), j_1, k_1, _S20 + float(_S23), _S21, _S22);
+        }
+    }
+    else
+    {
+        if(ay0_0 > ax0_0)
+        {
+            _S16 = ay0_0 >= az0_0;
+        }
+        else
+        {
+            _S16 = false;
+        }
+        if(_S16)
+        {
+            float b_8 = a_0 + ay0_0 + ay0_0;
+            if(b_8 > 1.0)
+            {
+                float b_9 = b_8 - 1.0;
+                float _S29 = b_9 * b_9;
+                value_0 = value_0 + _S29 * _S29 * fnlGradCoord3_0(_S26, i_1, j_1 - _S24 * int(1136930381), k_1, _S20, _S21 + float(_S24), _S22);
+            }
+        }
+        else
+        {
+            float b_10 = a_0 + az0_0 + az0_0;
+            if(b_10 > 1.0)
+            {
+                float b_11 = b_10 - 1.0;
+                float _S30 = b_11 * b_11;
+                value_0 = value_0 + _S30 * _S30 * fnlGradCoord3_0(_S26, i_1, j_1, k_1 - _S25 * int(1720413743), _S20, _S21, _S22 + float(_S25));
+            }
+        }
+    }
+    return value_0 * (as_type<float>((1107478258U)));
+}
+
+float worldOpenSimplex2S3D_0(int seed_6, int3 cell_4, float3 delta_2)
+{
+    float xi_0 = delta_2.x;
+    float yi_0 = delta_2.y;
+    float zi_0 = delta_2.z;
+    int i_2 = cell_4.x * int(501125321);
+    int j_2 = cell_4.y * int(1136930381);
+    int k_2 = cell_4.z * int(1720413743);
+    int seed2_0 = seed_6 + int(1293373);
+    int xNMask_0 = int(-0.5 - xi_0);
+    int yNMask_0 = int(-0.5 - yi_0);
+    int zNMask_0 = int(-0.5 - zi_0);
+    float x0_1 = xi_0 + float(xNMask_0);
+    float y0_1 = yi_0 + float(yNMask_0);
+    float z0_1 = zi_0 + float(zNMask_0);
+    float a0_0 = 0.75 - x0_1 * x0_1 - y0_1 * y0_1 - z0_1 * z0_1;
+    float _S31 = a0_0 * a0_0;
+    int _S32 = i_2 + (xNMask_0 & int(501125321));
+    int _S33 = j_2 + (yNMask_0 & int(1136930381));
+    int _S34 = k_2 + (zNMask_0 & int(1720413743));
+    float x1_0 = xi_0 - 0.5;
+    float y1_0 = yi_0 - 0.5;
+    float z1_0 = zi_0 - 0.5;
+    float a1_0 = 0.75 - x1_0 * x1_0 - y1_0 * y1_0 - z1_0 * z1_0;
+    float _S35 = a1_0 * a1_0;
+    int _S36 = i_2 + int(501125321);
+    int _S37 = j_2 + int(1136930381);
+    int _S38 = k_2 + int(1720413743);
+    float value_1 = _S31 * _S31 * fnlGradCoord3_0(seed_6, _S32, _S33, _S34, x0_1, y0_1, z0_1) + _S35 * _S35 * fnlGradCoord3_0(seed2_0, _S36, _S37, _S38, x1_0, y1_0, z1_0);
+    int _S39 = xNMask_0 | int(1);
+    float xAFlipMask0_0 = float(_S39 << 1U) * x1_0;
+    int _S40 = yNMask_0 | int(1);
+    float yAFlipMask0_0 = float(_S40 << 1U) * y1_0;
+    int _S41 = zNMask_0 | int(1);
+    float zAFlipMask0_0 = float(_S41 << 1U) * z1_0;
+    float xAFlipMask1_0 = float(int(-2) - (xNMask_0 << 2U)) * x1_0 - 1.0;
+    float yAFlipMask1_0 = float(int(-2) - (yNMask_0 << 2U)) * y1_0 - 1.0;
+    float zAFlipMask1_0 = float(int(-2) - (zNMask_0 << 2U)) * z1_0 - 1.0;
+    float a2_0 = xAFlipMask0_0 + a0_0;
+    float value_2;
+    bool skip5_0;
+    if(a2_0 > 0.0)
+    {
+        float _S42 = a2_0 * a2_0;
+        float value_3 = value_1 + _S42 * _S42 * fnlGradCoord3_0(seed_6, i_2 + ((~xNMask_0) & int(501125321)), _S33, _S34, x0_1 - float(_S39), y0_1, z0_1);
+        skip5_0 = false;
+        value_2 = value_3;
+    }
+    else
+    {
+        float a3_0 = yAFlipMask0_0 + zAFlipMask0_0 + a0_0;
+        if(a3_0 > 0.0)
+        {
+            float _S43 = a3_0 * a3_0;
+            value_2 = value_1 + _S43 * _S43 * fnlGradCoord3_0(seed_6, _S32, j_2 + ((~yNMask_0) & int(1136930381)), k_2 + ((~zNMask_0) & int(1720413743)), x0_1, y0_1 - float(_S40), z0_1 - float(_S41));
+        }
+        else
+        {
+            value_2 = value_1;
+        }
+        float a4_0 = xAFlipMask1_0 + a1_0;
+        bool _S44 = a4_0 > 0.0;
+        if(_S44)
+        {
+            float _S45 = a4_0 * a4_0;
+            value_2 = value_2 + _S45 * _S45 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), _S37, _S38, float(_S39) + x1_0, y1_0, z1_0);
+        }
+        skip5_0 = _S44;
+    }
+    float a6_0 = yAFlipMask0_0 + a0_0;
+    bool skip9_0;
+    if(a6_0 > 0.0)
+    {
+        float _S46 = a6_0 * a6_0;
+        float value_4 = value_2 + _S46 * _S46 * fnlGradCoord3_0(seed_6, _S32, j_2 + ((~yNMask_0) & int(1136930381)), _S34, x0_1, y0_1 - float(_S40), z0_1);
+        skip9_0 = false;
+        value_2 = value_4;
+    }
+    else
+    {
+        float a7_0 = xAFlipMask0_0 + zAFlipMask0_0 + a0_0;
+        if(a7_0 > 0.0)
+        {
+            float _S47 = a7_0 * a7_0;
+            value_2 = value_2 + _S47 * _S47 * fnlGradCoord3_0(seed_6, i_2 + ((~xNMask_0) & int(501125321)), _S33, k_2 + ((~zNMask_0) & int(1720413743)), x0_1 - float(_S39), y0_1, z0_1 - float(_S41));
+        }
+        float a8_0 = yAFlipMask1_0 + a1_0;
+        bool _S48 = a8_0 > 0.0;
+        if(_S48)
+        {
+            float _S49 = a8_0 * a8_0;
+            value_2 = value_2 + _S49 * _S49 * fnlGradCoord3_0(seed2_0, _S36, j_2 + (yNMask_0 & int(-2021106534)), _S38, x1_0, float(_S40) + y1_0, z1_0);
+        }
+        skip9_0 = _S48;
+    }
+    float aA_0 = zAFlipMask0_0 + a0_0;
+    bool skipD_0;
+    if(aA_0 > 0.0)
+    {
+        float _S50 = aA_0 * aA_0;
+        float value_5 = value_2 + _S50 * _S50 * fnlGradCoord3_0(seed_6, _S32, _S33, k_2 + ((~zNMask_0) & int(1720413743)), x0_1, y0_1, z0_1 - float(_S41));
+        skipD_0 = false;
+        value_2 = value_5;
+    }
+    else
+    {
+        float aB_0 = xAFlipMask0_0 + yAFlipMask0_0 + a0_0;
+        if(aB_0 > 0.0)
+        {
+            float _S51 = aB_0 * aB_0;
+            value_2 = value_2 + _S51 * _S51 * fnlGradCoord3_0(seed_6, i_2 + ((~xNMask_0) & int(501125321)), j_2 + ((~yNMask_0) & int(1136930381)), _S34, x0_1 - float(_S39), y0_1 - float(_S40), z0_1);
+        }
+        float aC_0 = zAFlipMask1_0 + a1_0;
+        bool _S52 = aC_0 > 0.0;
+        if(_S52)
+        {
+            float _S53 = aC_0 * aC_0;
+            value_2 = value_2 + _S53 * _S53 * fnlGradCoord3_0(seed2_0, _S36, _S37, k_2 + (zNMask_0 & int(-854139810)), x1_0, y1_0, float(_S41) + z1_0);
+        }
+        skipD_0 = _S52;
+    }
+    if(!skip5_0)
+    {
+        float a5_0 = yAFlipMask1_0 + zAFlipMask1_0 + a1_0;
+        if(a5_0 > 0.0)
+        {
+            float _S54 = a5_0 * a5_0;
+            value_2 = value_2 + _S54 * _S54 * fnlGradCoord3_0(seed2_0, _S36, j_2 + (yNMask_0 & int(-2021106534)), k_2 + (zNMask_0 & int(-854139810)), x1_0, float(_S40) + y1_0, float(_S41) + z1_0);
+        }
+    }
+    if(!skip9_0)
+    {
+        float a9_0 = xAFlipMask1_0 + zAFlipMask1_0 + a1_0;
+        if(a9_0 > 0.0)
+        {
+            float _S55 = a9_0 * a9_0;
+            value_2 = value_2 + _S55 * _S55 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), _S37, k_2 + (zNMask_0 & int(-854139810)), float(_S39) + x1_0, y1_0, float(_S41) + z1_0);
+        }
+    }
+    if(!skipD_0)
+    {
+        float aD_0 = xAFlipMask1_0 + yAFlipMask1_0 + a1_0;
+        if(aD_0 > 0.0)
+        {
+            float _S56 = aD_0 * aD_0;
+            value_2 = value_2 + _S56 * _S56 * fnlGradCoord3_0(seed2_0, i_2 + (xNMask_0 & int(1002250642)), j_2 + (yNMask_0 & int(-2021106534)), _S38, float(_S39) + x1_0, float(_S40) + y1_0, z1_0);
+        }
+    }
+    return value_2 * (as_type<float>((1091615878U)));
+}
+
+float fnlInterpQuintic_0(float t_0)
+{
+    return t_0 * t_0 * t_0 * (t_0 * (t_0 * 6.0 - 15.0) + 10.0);
+}
+
+float fnlLerp_0(float a_1, float b_12, float t_1)
+{
+    return a_1 + t_1 * (b_12 - a_1);
+}
+
+float worldPerlin3D_0(int seed_7, int3 cell_5, float3 delta_3)
+{
+    float xd0_0 = delta_3.x;
+    float yd0_0 = delta_3.y;
+    float zd0_0 = delta_3.z;
+    float xd1_0 = xd0_0 - 1.0;
+    float yd1_0 = yd0_0 - 1.0;
+    float zd1_0 = zd0_0 - 1.0;
+    float xs_0 = fnlInterpQuintic_0(xd0_0);
+    float ys_0 = fnlInterpQuintic_0(yd0_0);
+    int x0_2 = cell_5.x * int(501125321);
+    int y0_2 = cell_5.y * int(1136930381);
+    int z0_2 = cell_5.z * int(1720413743);
+    int x1_1 = x0_2 + int(501125321);
+    int y1_1 = y0_2 + int(1136930381);
+    int z1_1 = z0_2 + int(1720413743);
+    return fnlLerp_0(fnlLerp_0(fnlLerp_0(fnlGradCoord3_0(seed_7, x0_2, y0_2, z0_2, xd0_0, yd0_0, zd0_0), fnlGradCoord3_0(seed_7, x1_1, y0_2, z0_2, xd1_0, yd0_0, zd0_0), xs_0), fnlLerp_0(fnlGradCoord3_0(seed_7, x0_2, y1_1, z0_2, xd0_0, yd1_0, zd0_0), fnlGradCoord3_0(seed_7, x1_1, y1_1, z0_2, xd1_0, yd1_0, zd0_0), xs_0), ys_0), fnlLerp_0(fnlLerp_0(fnlGradCoord3_0(seed_7, x0_2, y0_2, z1_1, xd0_0, yd0_0, zd1_0), fnlGradCoord3_0(seed_7, x1_1, y0_2, z1_1, xd1_0, yd0_0, zd1_0), xs_0), fnlLerp_0(fnlGradCoord3_0(seed_7, x0_2, y1_1, z1_1, xd0_0, yd1_0, zd1_0), fnlGradCoord3_0(seed_7, x1_1, y1_1, z1_1, xd1_0, yd1_0, zd1_0), xs_0), ys_0), fnlInterpQuintic_0(zd0_0)) * (as_type<float>((1064764695U)));
+}
+
+float fnlValCoord3_0(int seed_8, int xPrimed_2, int yPrimed_2, int zPrimed_2)
+{
+    int hash_2 = fnlHash3_0(seed_8, xPrimed_2, yPrimed_2, zPrimed_2);
+    int hash_3 = hash_2 * hash_2;
+    return float(hash_3 ^ (hash_3 << 19U)) * (as_type<float>((805306368U)));
+}
+
+float fnlCubicLerp_0(float a_2, float b_13, float c_0, float d_1, float t_2)
+{
+    float _S57 = a_2 - b_13;
+    float p_1 = d_1 - c_0 - _S57;
+    float _S58 = t_2 * t_2;
+    return _S58 * t_2 * p_1 + _S58 * (_S57 - p_1) + t_2 * (c_0 - a_2) + b_13;
+}
+
+float fnlValueCubicRow3_0(int seed_9, int x0_3, int x1_2, int x2_0, int x3_0, int y_2, int z_2, float xs_1)
+{
+    return fnlCubicLerp_0(fnlValCoord3_0(seed_9, x0_3, y_2, z_2), fnlValCoord3_0(seed_9, x1_2, y_2, z_2), fnlValCoord3_0(seed_9, x2_0, y_2, z_2), fnlValCoord3_0(seed_9, x3_0, y_2, z_2), xs_1);
+}
+
+float fnlValueCubicPlane3_0(int seed_10, int x0_4, int x1_3, int x2_1, int x3_1, int y0_3, int y1_2, int y2_0, int y3_0, int z_3, float xs_2, float ys_1)
+{
+    return fnlCubicLerp_0(fnlValueCubicRow3_0(seed_10, x0_4, x1_3, x2_1, x3_1, y0_3, z_3, xs_2), fnlValueCubicRow3_0(seed_10, x0_4, x1_3, x2_1, x3_1, y1_2, z_3, xs_2), fnlValueCubicRow3_0(seed_10, x0_4, x1_3, x2_1, x3_1, y2_0, z_3, xs_2), fnlValueCubicRow3_0(seed_10, x0_4, x1_3, x2_1, x3_1, y3_0, z_3, xs_2), ys_1);
+}
+
+float worldValueCubic3D_0(int seed_11, int3 cell_6, float3 delta_4)
+{
+    float xs_3 = delta_4.x;
+    float ys_2 = delta_4.y;
+    int x1_4 = cell_6.x * int(501125321);
+    int y1_3 = cell_6.y * int(1136930381);
+    int z1_2 = cell_6.z * int(1720413743);
+    int x0_5 = x1_4 - int(501125321);
+    int y0_4 = y1_3 - int(1136930381);
+    int x2_2 = x1_4 + int(501125321);
+    int y2_1 = y1_3 + int(1136930381);
+    int x3_2 = x1_4 + int(1002250642);
+    int y3_1 = y1_3 + int(-2021106534);
+    return fnlCubicLerp_0(fnlValueCubicPlane3_0(seed_11, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 - int(1720413743), xs_3, ys_2), fnlValueCubicPlane3_0(seed_11, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2, xs_3, ys_2), fnlValueCubicPlane3_0(seed_11, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 + int(1720413743), xs_3, ys_2), fnlValueCubicPlane3_0(seed_11, x0_5, x1_4, x2_2, x3_2, y0_4, y1_3, y2_1, y3_1, z1_2 + int(-854139810), xs_3, ys_2), delta_4.z) * (as_type<float>((1050129446U)));
+}
+
+float fnlInterpHermite_0(float t_3)
+{
+    return t_3 * t_3 * (3.0 - 2.0 * t_3);
+}
+
+float worldValue3D_0(int seed_12, int3 cell_7, float3 delta_5)
+{
+    float xs_4 = fnlInterpHermite_0(delta_5.x);
+    float ys_3 = fnlInterpHermite_0(delta_5.y);
+    int x0_6 = cell_7.x * int(501125321);
+    int y0_5 = cell_7.y * int(1136930381);
+    int z0_3 = cell_7.z * int(1720413743);
+    int x1_5 = x0_6 + int(501125321);
+    int y1_4 = y0_5 + int(1136930381);
+    int z1_3 = z0_3 + int(1720413743);
+    return fnlLerp_0(fnlLerp_0(fnlLerp_0(fnlValCoord3_0(seed_12, x0_6, y0_5, z0_3), fnlValCoord3_0(seed_12, x1_5, y0_5, z0_3), xs_4), fnlLerp_0(fnlValCoord3_0(seed_12, x0_6, y1_4, z0_3), fnlValCoord3_0(seed_12, x1_5, y1_4, z0_3), xs_4), ys_3), fnlLerp_0(fnlLerp_0(fnlValCoord3_0(seed_12, x0_6, y0_5, z1_3), fnlValCoord3_0(seed_12, x1_5, y0_5, z1_3), xs_4), fnlLerp_0(fnlValCoord3_0(seed_12, x0_6, y1_4, z1_3), fnlValCoord3_0(seed_12, x1_5, y1_4, z1_3), xs_4), ys_3), fnlInterpHermite_0(delta_5.z));
+}
+
+float fnlFastAbs_0(float f_0)
+{
+    float _S59;
+    if(f_0 < 0.0)
+    {
+        _S59 = - f_0;
+    }
+    else
+    {
+        _S59 = f_0;
+    }
+    return _S59;
+}
+
+float fnlCellularDistance3_0(int distanceFunction_0, float vecX_0, float vecY_0, float vecZ_0)
+{
+    if(distanceFunction_0 == int(2))
+    {
+        return fnlFastAbs_0(vecX_0) + fnlFastAbs_0(vecY_0) + fnlFastAbs_0(vecZ_0);
+    }
+    if(distanceFunction_0 == int(3))
+    {
+        return fnlFastAbs_0(vecX_0) + fnlFastAbs_0(vecY_0) + fnlFastAbs_0(vecZ_0) + (vecX_0 * vecX_0 + vecY_0 * vecY_0 + vecZ_0 * vecZ_0);
+    }
+    return vecX_0 * vecX_0 + vecY_0 * vecY_0 + vecZ_0 * vecZ_0;
+}
+
+float fnlFastMin_0(float a_3, float b_14)
+{
+    float _S60;
+    if(a_3 < b_14)
+    {
+        _S60 = a_3;
+    }
+    else
+    {
+        _S60 = b_14;
+    }
+    return _S60;
+}
+
+float fnlFastMax_0(float a_4, float b_15)
+{
+    float _S61;
+    if(a_4 > b_15)
+    {
+        _S61 = a_4;
+    }
+    else
+    {
+        _S61 = b_15;
+    }
+    return _S61;
+}
+
+float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distance0_0, float distance1_0, int closestHash_0)
+{
+    bool _S62;
+    if(distanceFunction_1 == int(0))
+    {
+        _S62 = returnType_0 != int(0);
+    }
+    else
+    {
+        _S62 = false;
+    }
+    float _S63;
+    float _S64;
+    if(_S62)
+    {
+        float _S65 = sqrt(distance0_0);
+        if(returnType_0 != int(1))
+        {
+            _S63 = sqrt(distance1_0);
+        }
+        else
+        {
+            _S63 = distance1_0;
+        }
+        float _S66 = _S63;
+        _S63 = _S65;
+        _S64 = _S66;
+    }
+    else
+    {
+        _S63 = distance0_0;
+        _S64 = distance1_0;
+    }
+    switch(returnType_0)
     {
     case int(0):
         {
-            return worldOpenSimplex2_3D_0(seed_14, cell_8, d_1);
+            return float(closestHash_0) * (as_type<float>((805306368U)));
         }
     case int(1):
         {
-            return worldOpenSimplex2S3D_0(seed_14, cell_8, d_1);
+            return _S63 - 1.0;
+        }
+    case int(2):
+        {
+            return _S64 - 1.0;
         }
     case int(3):
         {
-            return worldPerlin3D_0(seed_14, cell_8, d_1);
+            return (_S64 + _S63) * 0.5 - 1.0;
         }
     case int(4):
         {
-            return worldValueCubic3D_0(seed_14, cell_8, d_1);
+            return _S64 - _S63 - 1.0;
         }
     case int(5):
         {
-            return worldValue3D_0(seed_14, cell_8, d_1);
+            return _S64 * _S63 * 0.5 - 1.0;
+        }
+    case int(6):
+        {
+            return _S63 / _S64 - 1.0;
         }
     default:
         {
-            return worldCellular3D_0(seed_14, cell_8, d_1, s_1->cellularDistanceFunction_0, s_1->cellularReturnType_0, s_1->cellularJitter_0);
+            return 0.0;
         }
     }
 }
 
-float fnlFractalBounding_0(const FnlSettings_0 thread* s_2, int octaves_3)
+float worldCellular3D_0(int seed_13, int3 cell_8, float3 delta_6, int distanceFunction_2, int returnType_1, float jitterModifier_0)
 {
-    float g_0 = fnlFastAbs_0(s_2->gain_0);
+    float _S67 = - delta_6.x;
+    float _S68 = - delta_6.y;
+    float _S69 = - delta_6.z;
+    float _S70 = (as_type<float>((2139095039U)));
+    float _S71 = (as_type<float>((1053479763U))) * jitterModifier_0;
+    int _S72 = (cell_8.x - int(1)) * int(501125321);
+    int _S73 = (cell_8.y - int(1)) * int(1136930381);
+    int _S74 = (cell_8.z - int(1)) * int(1720413743);
+    int hash_4 = fnlHash3_0(seed_13, _S72, _S73, _S74);
+    int idx_0 = hash_4 & int(1020);
+    float _S75 = -1.0 + _S67;
+    float _S76 = -1.0 + _S68;
+    float _S77 = -1.0 + _S69;
+    float newDistance_0 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_0] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_0 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_0 | int(2)] * _S71);
+    float _S78 = fnlFastMax_0(fnlFastMin_0(_S70, newDistance_0), _S70);
+    float distance0_1;
+    int closestHash_1;
+    if(newDistance_0 < _S70)
+    {
+        distance0_1 = newDistance_0;
+        closestHash_1 = hash_4;
+    }
+    else
+    {
+        distance0_1 = _S70;
+        closestHash_1 = int(0);
+    }
+    int zPrimed_3 = _S74 + int(1720413743);
+    int hash_5 = fnlHash3_0(seed_13, _S72, _S73, zPrimed_3);
+    int idx_1 = hash_5 & int(1020);
+    float newDistance_1 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_1] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_1 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_1 | int(2)] * _S71);
+    float _S79 = fnlFastMax_0(fnlFastMin_0(_S78, newDistance_1), distance0_1);
+    if(newDistance_1 < distance0_1)
+    {
+        distance0_1 = newDistance_1;
+        closestHash_1 = hash_5;
+    }
+    int zPrimed_4 = zPrimed_3 + int(1720413743);
+    int hash_6 = fnlHash3_0(seed_13, _S72, _S73, zPrimed_4);
+    int idx_2 = hash_6 & int(1020);
+    float _S80 = 1.0 + _S69;
+    float newDistance_2 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_2] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_2 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_2 | int(2)] * _S71);
+    float distance1_1 = fnlFastMax_0(fnlFastMin_0(_S79, newDistance_2), distance0_1);
+    if(newDistance_2 < distance0_1)
+    {
+        distance0_1 = newDistance_2;
+        closestHash_1 = hash_6;
+    }
+    int yPrimed_3 = _S73 + int(1136930381);
+    int hash_7 = fnlHash3_0(seed_13, _S72, yPrimed_3, _S74);
+    int idx_3 = hash_7 & int(1020);
+    float newDistance_3 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_3] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_3 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_3 | int(2)] * _S71);
+    float _S81 = fnlFastMax_0(fnlFastMin_0(distance1_1, newDistance_3), distance0_1);
+    if(newDistance_3 < distance0_1)
+    {
+        distance0_1 = newDistance_3;
+        closestHash_1 = hash_7;
+    }
+    int hash_8 = fnlHash3_0(seed_13, _S72, yPrimed_3, zPrimed_3);
+    int idx_4 = hash_8 & int(1020);
+    float newDistance_4 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_4] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_4 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_4 | int(2)] * _S71);
+    float _S82 = fnlFastMax_0(fnlFastMin_0(_S81, newDistance_4), distance0_1);
+    if(newDistance_4 < distance0_1)
+    {
+        distance0_1 = newDistance_4;
+        closestHash_1 = hash_8;
+    }
+    int hash_9 = fnlHash3_0(seed_13, _S72, yPrimed_3, zPrimed_4);
+    int idx_5 = hash_9 & int(1020);
+    float newDistance_5 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_5] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_5 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_5 | int(2)] * _S71);
+    float distance1_2 = fnlFastMax_0(fnlFastMin_0(_S82, newDistance_5), distance0_1);
+    if(newDistance_5 < distance0_1)
+    {
+        distance0_1 = newDistance_5;
+        closestHash_1 = hash_9;
+    }
+    int yPrimed_4 = yPrimed_3 + int(1136930381);
+    int hash_10 = fnlHash3_0(seed_13, _S72, yPrimed_4, _S74);
+    int idx_6 = hash_10 & int(1020);
+    float _S83 = 1.0 + _S68;
+    float newDistance_6 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_6] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_6 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_6 | int(2)] * _S71);
+    float _S84 = fnlFastMax_0(fnlFastMin_0(distance1_2, newDistance_6), distance0_1);
+    if(newDistance_6 < distance0_1)
+    {
+        distance0_1 = newDistance_6;
+        closestHash_1 = hash_10;
+    }
+    int hash_11 = fnlHash3_0(seed_13, _S72, yPrimed_4, zPrimed_3);
+    int idx_7 = hash_11 & int(1020);
+    float newDistance_7 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_7] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_7 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_7 | int(2)] * _S71);
+    float _S85 = fnlFastMax_0(fnlFastMin_0(_S84, newDistance_7), distance0_1);
+    if(newDistance_7 < distance0_1)
+    {
+        distance0_1 = newDistance_7;
+        closestHash_1 = hash_11;
+    }
+    int hash_12 = fnlHash3_0(seed_13, _S72, yPrimed_4, zPrimed_4);
+    int idx_8 = hash_12 & int(1020);
+    float newDistance_8 = fnlCellularDistance3_0(distanceFunction_2, _S75 + FNL_RAND_VECS_3D_0[idx_8] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_8 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_8 | int(2)] * _S71);
+    float distance1_3 = fnlFastMax_0(fnlFastMin_0(_S85, newDistance_8), distance0_1);
+    if(newDistance_8 < distance0_1)
+    {
+        distance0_1 = newDistance_8;
+        closestHash_1 = hash_12;
+    }
+    int xPrimed_3 = _S72 + int(501125321);
+    int hash_13 = fnlHash3_0(seed_13, xPrimed_3, _S73, _S74);
+    int idx_9 = hash_13 & int(1020);
+    float newDistance_9 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_9] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_9 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_9 | int(2)] * _S71);
+    float _S86 = fnlFastMax_0(fnlFastMin_0(distance1_3, newDistance_9), distance0_1);
+    if(newDistance_9 < distance0_1)
+    {
+        distance0_1 = newDistance_9;
+        closestHash_1 = hash_13;
+    }
+    int hash_14 = fnlHash3_0(seed_13, xPrimed_3, _S73, zPrimed_3);
+    int idx_10 = hash_14 & int(1020);
+    float newDistance_10 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_10] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_10 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_10 | int(2)] * _S71);
+    float _S87 = fnlFastMax_0(fnlFastMin_0(_S86, newDistance_10), distance0_1);
+    if(newDistance_10 < distance0_1)
+    {
+        distance0_1 = newDistance_10;
+        closestHash_1 = hash_14;
+    }
+    int hash_15 = fnlHash3_0(seed_13, xPrimed_3, _S73, zPrimed_4);
+    int idx_11 = hash_15 & int(1020);
+    float newDistance_11 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_11] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_11 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_11 | int(2)] * _S71);
+    float distance1_4 = fnlFastMax_0(fnlFastMin_0(_S87, newDistance_11), distance0_1);
+    if(newDistance_11 < distance0_1)
+    {
+        distance0_1 = newDistance_11;
+        closestHash_1 = hash_15;
+    }
+    int hash_16 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_3, _S74);
+    int idx_12 = hash_16 & int(1020);
+    float newDistance_12 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_12] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_12 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_12 | int(2)] * _S71);
+    float _S88 = fnlFastMax_0(fnlFastMin_0(distance1_4, newDistance_12), distance0_1);
+    if(newDistance_12 < distance0_1)
+    {
+        distance0_1 = newDistance_12;
+        closestHash_1 = hash_16;
+    }
+    int hash_17 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_3, zPrimed_3);
+    int idx_13 = hash_17 & int(1020);
+    float newDistance_13 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_13] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_13 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_13 | int(2)] * _S71);
+    float _S89 = fnlFastMax_0(fnlFastMin_0(_S88, newDistance_13), distance0_1);
+    if(newDistance_13 < distance0_1)
+    {
+        distance0_1 = newDistance_13;
+        closestHash_1 = hash_17;
+    }
+    int hash_18 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_3, zPrimed_4);
+    int idx_14 = hash_18 & int(1020);
+    float newDistance_14 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_14] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_14 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_14 | int(2)] * _S71);
+    float distance1_5 = fnlFastMax_0(fnlFastMin_0(_S89, newDistance_14), distance0_1);
+    if(newDistance_14 < distance0_1)
+    {
+        distance0_1 = newDistance_14;
+        closestHash_1 = hash_18;
+    }
+    int hash_19 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_4, _S74);
+    int idx_15 = hash_19 & int(1020);
+    float newDistance_15 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_15] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_15 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_15 | int(2)] * _S71);
+    float _S90 = fnlFastMax_0(fnlFastMin_0(distance1_5, newDistance_15), distance0_1);
+    if(newDistance_15 < distance0_1)
+    {
+        distance0_1 = newDistance_15;
+        closestHash_1 = hash_19;
+    }
+    int hash_20 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_4, zPrimed_3);
+    int idx_16 = hash_20 & int(1020);
+    float newDistance_16 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_16] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_16 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_16 | int(2)] * _S71);
+    float _S91 = fnlFastMax_0(fnlFastMin_0(_S90, newDistance_16), distance0_1);
+    if(newDistance_16 < distance0_1)
+    {
+        distance0_1 = newDistance_16;
+        closestHash_1 = hash_20;
+    }
+    int hash_21 = fnlHash3_0(seed_13, xPrimed_3, yPrimed_4, zPrimed_4);
+    int idx_17 = hash_21 & int(1020);
+    float newDistance_17 = fnlCellularDistance3_0(distanceFunction_2, _S67 + FNL_RAND_VECS_3D_0[idx_17] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_17 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_17 | int(2)] * _S71);
+    float distance1_6 = fnlFastMax_0(fnlFastMin_0(_S91, newDistance_17), distance0_1);
+    if(newDistance_17 < distance0_1)
+    {
+        distance0_1 = newDistance_17;
+        closestHash_1 = hash_21;
+    }
+    int xPrimed_4 = xPrimed_3 + int(501125321);
+    int hash_22 = fnlHash3_0(seed_13, xPrimed_4, _S73, _S74);
+    int idx_18 = hash_22 & int(1020);
+    float _S92 = 1.0 + _S67;
+    float newDistance_18 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_18] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_18 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_18 | int(2)] * _S71);
+    float _S93 = fnlFastMax_0(fnlFastMin_0(distance1_6, newDistance_18), distance0_1);
+    if(newDistance_18 < distance0_1)
+    {
+        distance0_1 = newDistance_18;
+        closestHash_1 = hash_22;
+    }
+    int hash_23 = fnlHash3_0(seed_13, xPrimed_4, _S73, zPrimed_3);
+    int idx_19 = hash_23 & int(1020);
+    float newDistance_19 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_19] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_19 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_19 | int(2)] * _S71);
+    float _S94 = fnlFastMax_0(fnlFastMin_0(_S93, newDistance_19), distance0_1);
+    if(newDistance_19 < distance0_1)
+    {
+        distance0_1 = newDistance_19;
+        closestHash_1 = hash_23;
+    }
+    int hash_24 = fnlHash3_0(seed_13, xPrimed_4, _S73, zPrimed_4);
+    int idx_20 = hash_24 & int(1020);
+    float newDistance_20 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_20] * _S71, _S76 + FNL_RAND_VECS_3D_0[idx_20 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_20 | int(2)] * _S71);
+    float distance1_7 = fnlFastMax_0(fnlFastMin_0(_S94, newDistance_20), distance0_1);
+    if(newDistance_20 < distance0_1)
+    {
+        distance0_1 = newDistance_20;
+        closestHash_1 = hash_24;
+    }
+    int hash_25 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_3, _S74);
+    int idx_21 = hash_25 & int(1020);
+    float newDistance_21 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_21] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_21 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_21 | int(2)] * _S71);
+    float _S95 = fnlFastMax_0(fnlFastMin_0(distance1_7, newDistance_21), distance0_1);
+    if(newDistance_21 < distance0_1)
+    {
+        distance0_1 = newDistance_21;
+        closestHash_1 = hash_25;
+    }
+    int hash_26 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_3, zPrimed_3);
+    int idx_22 = hash_26 & int(1020);
+    float newDistance_22 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_22] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_22 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_22 | int(2)] * _S71);
+    float _S96 = fnlFastMax_0(fnlFastMin_0(_S95, newDistance_22), distance0_1);
+    if(newDistance_22 < distance0_1)
+    {
+        distance0_1 = newDistance_22;
+        closestHash_1 = hash_26;
+    }
+    int hash_27 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_3, zPrimed_4);
+    int idx_23 = hash_27 & int(1020);
+    float newDistance_23 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_23] * _S71, _S68 + FNL_RAND_VECS_3D_0[idx_23 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_23 | int(2)] * _S71);
+    float distance1_8 = fnlFastMax_0(fnlFastMin_0(_S96, newDistance_23), distance0_1);
+    if(newDistance_23 < distance0_1)
+    {
+        distance0_1 = newDistance_23;
+        closestHash_1 = hash_27;
+    }
+    int hash_28 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_4, _S74);
+    int idx_24 = hash_28 & int(1020);
+    float newDistance_24 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_24] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_24 | int(1)] * _S71, _S77 + FNL_RAND_VECS_3D_0[idx_24 | int(2)] * _S71);
+    float _S97 = fnlFastMax_0(fnlFastMin_0(distance1_8, newDistance_24), distance0_1);
+    if(newDistance_24 < distance0_1)
+    {
+        distance0_1 = newDistance_24;
+        closestHash_1 = hash_28;
+    }
+    int hash_29 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_4, zPrimed_3);
+    int idx_25 = hash_29 & int(1020);
+    float newDistance_25 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_25] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_25 | int(1)] * _S71, _S69 + FNL_RAND_VECS_3D_0[idx_25 | int(2)] * _S71);
+    float _S98 = fnlFastMax_0(fnlFastMin_0(_S97, newDistance_25), distance0_1);
+    if(newDistance_25 < distance0_1)
+    {
+        distance0_1 = newDistance_25;
+        closestHash_1 = hash_29;
+    }
+    int hash_30 = fnlHash3_0(seed_13, xPrimed_4, yPrimed_4, zPrimed_4);
+    int idx_26 = hash_30 & int(1020);
+    float newDistance_26 = fnlCellularDistance3_0(distanceFunction_2, _S92 + FNL_RAND_VECS_3D_0[idx_26] * _S71, _S83 + FNL_RAND_VECS_3D_0[idx_26 | int(1)] * _S71, _S80 + FNL_RAND_VECS_3D_0[idx_26 | int(2)] * _S71);
+    float distance1_9 = fnlFastMax_0(fnlFastMin_0(_S98, newDistance_26), distance0_1);
+    if(newDistance_26 < distance0_1)
+    {
+        distance0_1 = newDistance_26;
+        closestHash_1 = hash_30;
+    }
+    return fnlCellularResult_0(distanceFunction_2, returnType_1, distance0_1, distance1_9, closestHash_1);
+}
+
+float atOctave_0(const FnlSettings_0 thread* s_2, int octave_1, uint3 indices_1, KernelContext_0 thread* kernelContext_1)
+{
+    int seed_14 = s_2->seed_0 + octave_1;
+    thread int3 cell_9;
+    thread float3 d_2;
+    worldCell_0(s_2, octave_1, indices_1, &cell_9, &d_2, kernelContext_1);
+    switch(s_2->noiseType_0)
+    {
+    case int(0):
+        {
+            return worldOpenSimplex2_3D_0(seed_14, cell_9, d_2);
+        }
+    case int(1):
+        {
+            return worldOpenSimplex2S3D_0(seed_14, cell_9, d_2);
+        }
+    case int(3):
+        {
+            return worldPerlin3D_0(seed_14, cell_9, d_2);
+        }
+    case int(4):
+        {
+            return worldValueCubic3D_0(seed_14, cell_9, d_2);
+        }
+    case int(5):
+        {
+            return worldValue3D_0(seed_14, cell_9, d_2);
+        }
+    default:
+        {
+            return worldCellular3D_0(seed_14, cell_9, d_2, s_2->cellularDistanceFunction_0, s_2->cellularReturnType_0, s_2->cellularJitter_0);
+        }
+    }
+}
+
+float fnlFractalBounding_0(const FnlSettings_0 thread* s_3, int octaves_3)
+{
+    float g_0 = fnlFastAbs_0(s_3->gain_0);
     int i_3 = int(1);
     float amp_0 = g_0;
     float ampFractal_0 = 1.0;
@@ -1102,7 +1110,7 @@ float fnlPingPong_0(float t_4)
     return _S100;
 }
 
-float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_3, int type_0, bool clampFbm_0, float value_6)
+float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_4, int type_0, bool clampFbm_0, float value_6)
 {
     float weight_0;
     float _S101;
@@ -1133,7 +1141,7 @@ float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_3, int type_0, bool clam
         {
             if(type_0 == int(3))
             {
-                float weight_1 = fnlPingPong_0((value_6 + 1.0) * s_3->pingPongStrength_0);
+                float weight_1 = fnlPingPong_0((value_6 + 1.0) * s_4->pingPongStrength_0);
                 float _S104 = (weight_1 - 0.5) * 2.0;
                 weight_0 = weight_1;
                 _S101 = _S104;
@@ -1150,27 +1158,27 @@ float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_3, int type_0, bool clam
     return float2(weight_0, _S101);
 }
 
-float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelContext_0 thread* kernelContext_1)
+float worldField_0(const FnlSettings_0 thread* s_5, uint3 indices_2, KernelContext_0 thread* kernelContext_2)
 {
-    int _S106 = s_4->fractalType_0;
-    if(!fnlIsNoiseFractal_0(s_4->fractalType_0))
+    int _S106 = s_5->fractalType_0;
+    if(!fnlIsNoiseFractal_0(s_5->fractalType_0))
     {
-        float _S107 = atOctave_0(s_4, int(0), indices_1, kernelContext_1);
+        float _S107 = atOctave_0(s_5, int(0), indices_2, kernelContext_2);
         return _S107;
     }
-    int _S108 = s_4->octaves_0;
-    float _S109 = fnlFractalBounding_0(s_4, s_4->octaves_0);
+    int _S108 = s_5->octaves_0;
+    float _S109 = fnlFractalBounding_0(s_5, s_5->octaves_0);
     int i_4;
     float weight_3;
     float amplitude_0;
     if(_S106 == int(7))
     {
-        float _S110 = atOctave_0(s_4, int(0), indices_1, kernelContext_1);
+        float _S110 = atOctave_0(s_5, int(0), indices_2, kernelContext_2);
         float sum_0 = _S110 + 1.0;
-        float _S111 = s_4->gain_0;
+        float _S111 = s_5->gain_0;
         i_4 = int(1);
         weight_3 = sum_0;
-        amplitude_0 = s_4->gain_0;
+        amplitude_0 = s_5->gain_0;
         float sum_1 = sum_0;
         for(;;)
         {
@@ -1182,7 +1190,7 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
                 break;
             }
             float _S112 = min(weight_3, 1.0);
-            float _S113 = atOctave_0(s_4, i_4, indices_1, kernelContext_1);
+            float _S113 = atOctave_0(s_5, i_4, indices_2, kernelContext_2);
             float _S114 = _S112 * ((_S113 + 1.0) * amplitude_0);
             float sum_2 = sum_1 + _S114;
             float amplitude_1 = amplitude_0 * _S111;
@@ -1205,10 +1213,10 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
         {
             break;
         }
-        float _S115 = atOctave_0(s_4, i_4, indices_1, kernelContext_1);
-        float2 _S116 = fnlFractalOctave_0(s_4, _S106, false, _S115);
+        float _S115 = atOctave_0(s_5, i_4, indices_2, kernelContext_2);
+        float2 _S116 = fnlFractalOctave_0(s_5, _S106, false, _S115);
         float sum_3 = amplitude_0 + _S116.y * weight_3;
-        float amplitude_2 = weight_3 * fnlLerp_0(1.0, _S116.x, s_4->weightedStrength_0) * s_4->gain_0;
+        float amplitude_2 = weight_3 * fnlLerp_0(1.0, _S116.x, s_5->weightedStrength_0) * s_5->gain_0;
         i_4 = i_4 + int(1);
         weight_3 = amplitude_2;
         amplitude_0 = sum_3;
@@ -1218,10 +1226,10 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
 
 [[kernel]] void noise_world_3d(uint3 id_0 [[thread_position_in_grid]], WorldParams_0 constant* p_2 [[buffer(2)]], float device* result_1 [[buffer(1)]], uint2 device* coords_1 [[buffer(0)]])
 {
-    thread KernelContext_0 kernelContext_2;
-    (&kernelContext_2)->p_1 = p_2;
-    (&kernelContext_2)->result_0 = result_1;
-    (&kernelContext_2)->coords_0 = coords_1;
+    thread KernelContext_0 kernelContext_3;
+    (&kernelContext_3)->p_0 = p_2;
+    (&kernelContext_3)->result_0 = result_1;
+    (&kernelContext_3)->coords_0 = coords_1;
     uint _S117 = id_0.x;
     bool _S118;
     if(_S117 >= (p_2->width_0))
@@ -1230,7 +1238,7 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
     }
     else
     {
-        _S118 = (id_0.y) >= ((&kernelContext_2)->p_1->height_0);
+        _S118 = (id_0.y) >= ((&kernelContext_3)->p_0->height_0);
     }
     if(_S118)
     {
@@ -1238,7 +1246,7 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
     }
     else
     {
-        _S118 = (id_0.z) >= ((&kernelContext_2)->p_1->depth_0);
+        _S118 = (id_0.z) >= ((&kernelContext_3)->p_0->depth_0);
     }
     if(_S118)
     {
@@ -1246,20 +1254,20 @@ float worldField_0(const FnlSettings_0 thread* s_4, uint3 indices_1, KernelConte
     }
     uint _S119 = id_0.z;
     uint _S120 = id_0.y;
-    uint point_0 = (_S119 * (&kernelContext_2)->p_1->height_0 + _S120) * p_2->width_0 + _S117;
+    uint point_0 = (_S119 * (&kernelContext_3)->p_0->height_0 + _S120) * p_2->width_0 + _S117;
     uint base_0 = point_0 * 3U;
-    uint3 indices_2;
-    if(((&kernelContext_2)->p_1->separateAxes_0) != 0U)
+    uint3 indices_3;
+    if(((&kernelContext_3)->p_0->separateAxes_0) != 0U)
     {
-        indices_2 = uint3(_S117, p_2->width_0 + _S120, p_2->width_0 + (&kernelContext_2)->p_1->height_0 + _S119);
+        indices_3 = uint3(_S117, p_2->width_0 + _S120, p_2->width_0 + (&kernelContext_3)->p_0->height_0 + _S119);
     }
     else
     {
-        indices_2 = uint3(base_0, base_0 + 1U, base_0 + 2U);
+        indices_3 = uint3(base_0, base_0 + 1U, base_0 + 2U);
     }
-    float device* _S121 = (&kernelContext_2)->result_0+((&kernelContext_2)->p_1->offset_0 + point_0);
-    thread FnlSettings_0 _S122 = noiseSettings_0((&kernelContext_2)->p_1->seed_13, 1.0, (&kernelContext_2)->p_1->noiseType_2, int(0), (&kernelContext_2)->p_1->fractalType_3, (&kernelContext_2)->p_1->octaves_2, 1.0, (&kernelContext_2)->p_1->gain_2, (&kernelContext_2)->p_1->weightedStrength_2, (&kernelContext_2)->p_1->pingPongStrength_2, (&kernelContext_2)->p_1->cellularDistanceFunction_2, (&kernelContext_2)->p_1->cellularReturnType_2, (&kernelContext_2)->p_1->cellularJitter_2, int(0), 0.0);
-    float _S123 = worldField_0(&_S122, indices_2, &kernelContext_2);
+    float device* _S121 = (&kernelContext_3)->result_0+((&kernelContext_3)->p_0->offset_0 + point_0);
+    thread FnlSettings_0 _S122 = noiseSettings_0((&kernelContext_3)->p_0->seed_2, 1.0, (&kernelContext_3)->p_0->noiseType_2, int(0), (&kernelContext_3)->p_0->fractalType_3, (&kernelContext_3)->p_0->octaves_2, 1.0, (&kernelContext_3)->p_0->gain_2, (&kernelContext_3)->p_0->weightedStrength_2, (&kernelContext_3)->p_0->pingPongStrength_2, (&kernelContext_3)->p_0->cellularDistanceFunction_2, (&kernelContext_3)->p_0->cellularReturnType_2, (&kernelContext_3)->p_0->cellularJitter_2, int(0), 0.0);
+    float _S123 = worldField_0(&_S122, indices_3, &kernelContext_3);
     *_S121 = _S123;
     return;
 }

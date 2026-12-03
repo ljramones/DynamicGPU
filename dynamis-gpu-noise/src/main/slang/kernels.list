@@ -9,3 +9,7 @@ noise_graph_3d noise_graph_3d.slang noise_graph_3d
 noise_slice_4d noise_slice_4d.slang noise_slice_4d
 noise_world_2d noise_world_2d.slang noise_world_2d
 noise_world_3d noise_world_3d.slang noise_world_3d
+noise_analytic_2d noise_analytic_2d.slang noise_analytic_2d
+noise_analytic_3d noise_analytic_3d.slang noise_analytic_3d
+noise_world_analytic_2d noise_world_analytic_2d.slang noise_world_analytic_2d
+noise_world_analytic_3d noise_world_analytic_3d.slang noise_world_analytic_3d

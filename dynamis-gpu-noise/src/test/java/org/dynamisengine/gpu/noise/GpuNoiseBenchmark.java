@@ -83,6 +83,40 @@ abstract class GpuNoiseBenchmark {
                 String.join(",", backend, config, dims, "" + n, "" + samples, "%.1f".formatted(kernel), "%.1f".formatted(resident), "%.1f".formatted(readback)));
     }
 
+    /** Same point count and output bytes for analytic sampling and scalar fill plus sampled-grid slopes. */
+    @Test void analyticGradients() {
+        String backend = device.adapter().backend().toString();
+        for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) for (boolean volume : new boolean[]{false, true}) {
+            int edge = volume ? 64 : 512, count = 262144, dimensions = volume ? 3 : 2;
+            var tile = NoiseBenchmarkConfigs.grid2D(edge);
+            var grid = NoiseBenchmarkConfigs.grid3D(edge);
+            try (var gpu = GpuNoise.create(device, c.noise()); var op = new GpuGridDerivatives(device);
+                 var packed = buffer((long) count * (1 + dimensions)); var field = buffer(count);
+                 var slopes = buffer((long) count * dimensions)) {
+                Consumer<GpuCommandEncoder> fused = e -> {
+                    if (volume) gpu.encodeWithGradient3D(e, grid, packed, 0);
+                    else gpu.encodeWithGradient2D(e, tile, packed, 0);
+                };
+                Consumer<GpuCommandEncoder> sampled = e -> {
+                    if (volume) {
+                        gpu.encode3D(e, grid, field, 0);
+                        op.encodeGradients3D(e, grid, field, 0, slopes, 0);
+                    } else {
+                        gpu.encode2D(e, tile, field, 0);
+                        op.encodeGradients2D(e, tile, field, 0, slopes, 0);
+                    }
+                };
+                double fusedGpu = kernelNanos(fused), sampledGpu = kernelNanos(sampled);
+                double fusedWall = residentNanos(fused), sampledWall = residentNanos(sampled);
+                NoiseBenchmarkConfigs.csv("analytic-" + backend + ".csv",
+                        "config,dimensions,edge,samples,analytic_gpu_ns,two_pass_gpu_ns,analytic_resident_ns,two_pass_resident_ns",
+                        String.join(",", c.name(), dimensions + "D", "" + edge, "" + count,
+                                "%.1f".formatted(fusedGpu), "%.1f".formatted(sampledGpu),
+                                "%.1f".formatted(fusedWall), "%.1f".formatted(sampledWall)));
+            }
+        }
+    }
+
     /** Gradient/normal postprocessing of a preloaded scalar field. */
     @Test void gridDerivatives() {
         var noise = new FastNoiseLite(1337);

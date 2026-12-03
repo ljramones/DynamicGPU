@@ -1,0 +1,5 @@
+config,dimensions,edge,samples,sequential_ns,parallel_ns
+Perlin,2D,512,262144,2124041.5,290083.5
+Perlin,3D,64,262144,5000875.0,529354.5
+Simplex FBm 4,2D,512,262144,17267125.0,1802645.5
+Simplex FBm 4,3D,64,262144,27245437.5,2894375.5

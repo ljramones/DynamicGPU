@@ -11,6 +11,7 @@ import com.cognitivedynamics.noisegen.FastNoiseLite.NoiseType;
 import com.cognitivedynamics.noisegen.FastNoiseLite.RotationType3D;
 import com.cognitivedynamics.noisegen.NoiseSettings;
 import com.cognitivedynamics.noisegen.NoiseTypes;
+import com.cognitivedynamics.noisegen.derivatives.NoiseDerivatives;
 import com.cognitivedynamics.noisegen.graph.NoiseGraph;
 import com.cognitivedynamics.noisegen.graph.NoiseNode;
 import java.nio.ByteBuffer;
@@ -361,6 +362,127 @@ abstract class GpuNoiseConformance {
                 try (var gpu = GpuNoise.create(device, n)) {
                     compareSlice(n, grid, -0.5f, gpu.fill4D(grid, -0.5f), 1e-6f);
                 }
+            }
+        }
+    }
+
+    @Test void analyticSourcesFractalsRotationsAndLargeOrigins() {
+        for (NoiseType source : NoiseType.values()) for (FractalType fractal : FractalType.values()) {
+            for (RotationType3D rotation : RotationType3D.values()) {
+                var n = base(source, fractal, rotation, true);
+                n.SetFrequency(-0.0625f);
+                n.SetFractalLacunarity(rotation == RotationType3D.ImproveXZPlanes ? -1.875f : 2);
+                checkAnalytic(n, rotation == RotationType3D.None, false);
+            }
+        }
+    }
+
+    @Test void analyticCellularTiesAndFolds() {
+        for (var metric : CellularDistanceFunction.values()) for (var mode : CellularReturnType.values()) {
+            for (float jitter : new float[]{0, 0.8125f}) {
+                var n = base(NoiseType.Cellular, FractalType.None, RotationType3D.None, false);
+                n.SetFrequency(1); n.SetCellularDistanceFunction(metric); n.SetCellularReturnType(mode);
+                n.SetCellularJitter(jitter);
+                checkAnalytic(n, true, true);
+            }
+        }
+        for (FractalType fractal : FractalType.values()) {
+            var n = base(NoiseType.Perlin, fractal, RotationType3D.None, true);
+            n.SetFrequency(0);
+            checkAnalytic(n, true, true);
+            n.SetFrequency(1);
+            checkAnalytic(n, true, true);
+        }
+    }
+
+    private void checkAnalytic(FastNoiseLite n, boolean testPlane, boolean ties) {
+        // Ordinary coordinates are exactly representable. Prepared windows additionally exercise split and packed cells.
+        int seed = Integer.MAX_VALUE;
+        n.SetSeed(seed);
+        Axis x = ties ? new Axis(-1.5, 0.5) : new Axis(-1.1875, 0.078125);
+        Axis y = ties ? new Axis(0, 0) : new Axis(1.71875, -0.34375);
+        Axis z = ties ? new Axis(0.5, -0.5) : new Axis(-0.34375, 0.6875);
+        int w = 11, h = 3, d = 2;
+        var ref = NoiseDerivatives.snapshot(n);
+        try (var gpu = GpuNoise.create(device, n)) {
+            if (testPlane) {
+                var tile = new Grid2D(w, h, (float) x.origin(), (float) y.origin(), (float) x.step(), (float) y.step());
+                float[] data = run(3 * tile.count(), 5, 3, (e, b, o) -> gpu.encodeWithGradient2D(e, tile, b, o));
+                analyticRecords(n, ref, data, gpu.fill2D(tile), x, y, null, w, h, 1, false);
+            }
+            var volume = new Grid3D(w, h, d, (float) x.origin(), (float) y.origin(), (float) z.origin(),
+                    (float) x.step(), (float) y.step(), (float) z.step());
+            float[] data = run(4 * volume.count(), 3, 2, (e, b, o) -> gpu.encodeWithGradient3D(e, volume, b, o));
+            analyticRecords(n, ref, data, gpu.fill3D(volume), x, y, z, w, h, d, false);
+        }
+        x = new Axis(x.origin() + 0x1p40, x.step(), 3);
+        y = new Axis(y.origin() - 0x1p41, y.step(), -8);
+        z = new Axis(z.origin() + 0x1p36, z.step(), 4);
+        // Reuse a prepared window for a seed different from the one it captured.
+        n.SetSeed(17);
+        if (testPlane) try (var world = GpuWorldNoise.prepare2D(device, n, w, h, x, y)) {
+            float[] data = run(3 * world.count(), 1, 4, (e, b, o) -> world.encodeWithGradient(e, seed, b, o));
+            analyticRecords(n, ref, data, world.fill(seed), x, y, null, w, h, 1, true);
+        }
+        try (var world = GpuWorldNoise.prepare3D(device, n, w, h, d, x, y, z)) {
+            float[] data = world.fillWithGradient(seed);
+            analyticRecords(n, ref, data, world.fill(seed), x, y, z, w, h, d, true);
+        }
+    }
+
+    private void analyticRecords(FastNoiseLite n, NoiseDerivatives ref, float[] gpu, float[] scalar,
+            Axis x, Axis y, Axis z, int width, int height, int depth, boolean prepared) {
+        int channels = z == null ? 3 : 4;
+        float[] expected = new float[channels];
+        var settings = Settings.of(n);
+        for (int k = 0, point = 0; k < depth; k++) for (int j = 0; j < height; j++) for (int i = 0; i < width; i++, point++) {
+            if (z == null) ref.getNoiseWithGradient2D(x.coordinate(i), y.coordinate(j), expected, 0);
+            else ref.getNoiseWithGradient3D(x.coordinate(i), y.coordinate(j), z.coordinate(k), expected, 0);
+            int base = point * channels;
+            assertEquals(scalar[point], gpu[base], GpuNoise.tolerance(settings, null, scalar[point]), "fused value vs scalar dispatch");
+            for (int c = 0; c < channels; c++) {
+                double error = Math.abs(gpu[base + c] - expected[c]);
+                double tolerance = (prepared ? 3e-6 : 2e-5) * (1 + Math.abs(expected[c]));
+                if (!(error <= tolerance)) fail(settings + " prepared=" + prepared + " dimensions=" + (channels - 1)
+                        + " point=" + point + " channel=" + c + " GPU=" + gpu[base + c] + " Java=" + expected[c]);
+                worstFacade = Math.max(worstFacade, error);
+                worstRatio = Math.max(worstRatio, error / tolerance);
+                elements++;
+                if (gpu[base + c] != expected[c]) inexact++;
+            }
+        }
+    }
+
+    @Test void analyticReadbackOffsetsAndWindowOverlap() {
+        var n = base(NoiseType.OpenSimplex2S, FractalType.HybridMulti, RotationType3D.ImproveXYPlanes, true);
+        var tile = new Grid2D(67, 2, 3, 0, -0.75f, 0);
+        var grid = new Grid3D(67, 2, 2, 3, -7, 1, -0.75f, 0, 0.5f);
+        try (var gpu = GpuNoise.create(device, n)) {
+            float[] packed = gpu.fillWithGradient2D(tile);
+            float[] host = new float[packed.length + 2];
+            java.util.Arrays.fill(host, SENTINEL);
+            gpu.fillWithGradient2D(tile, host, 1);
+            assertArrayEquals(packed, java.util.Arrays.copyOfRange(host, 1, host.length - 1));
+            assertEquals(SENTINEL, host[0]); assertEquals(SENTINEL, host[host.length - 1]);
+            packed = gpu.fillWithGradient3D(grid);
+            host = new float[packed.length + 2];
+            java.util.Arrays.fill(host, SENTINEL);
+            gpu.fillWithGradient3D(grid, host, 1);
+            assertArrayEquals(packed, java.util.Arrays.copyOfRange(host, 1, host.length - 1));
+            assertEquals(SENTINEL, host[0]); assertEquals(SENTINEL, host[host.length - 1]);
+        }
+        var x = new Axis(0x1p40, 0.125);
+        var y = new Axis(-0x1p42, -0.3125);
+        var z = new Axis(0x1p39, 0.5);
+        try (var left = GpuWorldNoise.prepare3D(device, n, 67, 3, 2, x, y, z);
+             var right = GpuWorldNoise.prepare3D(device, n, 5, 3, 2, shifted(x, 66), y, z)) {
+            float[] a = left.fillWithGradient();
+            float[] b = new float[2 + (int) right.count() * 4];
+            java.util.Arrays.fill(b, SENTINEL);
+            right.fillWithGradient(n.GetSeed(), b, 1);
+            assertEquals(SENTINEL, b[0]); assertEquals(SENTINEL, b[b.length - 1]);
+            for (int row = 0; row < 6; row++) for (int c = 0; c < 4; c++) {
+                assertEquals(Float.floatToRawIntBits(a[4 * (row * 67 + 66) + c]), Float.floatToRawIntBits(b[1 + 20 * row + c]));
             }
         }
     }

@@ -27,6 +27,10 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
  * has in 2D and 3D. Results stay in a device buffer ({@link #encode2D}, {@link #encode3D}), or the convenience
  * methods ({@link #fill2D}, {@link #fill3D}) run, wait and read back into a {@code float[]}.
  *
+ * <p>A plain instance can write the value and all world-space partial derivatives together with
+ * {@link #encodeWithGradient2D} or {@link #encodeWithGradient3D}. The x-fastest output contains three
+ * floats per 2D sample and four per 3D sample, in the order value, dx, dy and (in 3D) dz.
+ *
  * <p>A plain instance also samples an xyz slice of the four-dimensional field at a per-dispatch w
  * ({@link #encode4D}, {@link #fill4D}). The bridge implements the Java facade's 4D lattice and fractal rules in FP32.
  *
@@ -76,6 +80,7 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 public final class GpuNoise implements AutoCloseable {
     static final KernelLibrary KERNELS = KernelLibrary.load(GpuNoise.class, "kernels", "kernels.properties", "dynamisgpu.noise.");
     static final String GRID_2D = "noise_grid_2d", GRID_3D = "noise_grid_3d", WARP_2D = "noise_warp_grid_2d", WARP_3D = "noise_warp_grid_3d";
+    static final String ANALYTIC_2D = "noise_analytic_2d", ANALYTIC_3D = "noise_analytic_3d";
     static final String SLICE_4D = "noise_slice_4d";
     /** Threads per group along x, the kernels' local size. */
     static final int GROUP = 64;
@@ -288,11 +293,21 @@ public final class GpuNoise implements AutoCloseable {
      * elements per row): plain 2D noise, or warped noise for a {@link #createWarped warped} instance.
      */
     public GpuCommandEncoder encode2D(GpuCommandEncoder encoder, Grid2D grid, GpuBuffer out, long offset) {
+        return encodePlane(encoder, grid, out, offset, warp == null ? GRID_2D : WARP_2D, 1);
+    }
+
+    /** Write (value, dx, dy) triples from a plain field in one dispatch. Offset is in floats. */
+    public GpuCommandEncoder encodeWithGradient2D(GpuCommandEncoder encoder, Grid2D grid, GpuBuffer out, long offset) {
+        requireAnalytic();
+        return encodePlane(encoder, grid, out, offset, ANALYTIC_2D, 3);
+    }
+
+    private GpuCommandEncoder encodePlane(GpuCommandEncoder encoder, Grid2D grid, GpuBuffer out, long offset,
+            String kernel, int components) {
         open();
         Checks.notNull(encoder, "encoder"); Checks.notNull(grid, "grid");
-        checkTarget(out, offset, grid.count());
+        checkTarget(out, offset, grid.count() * components);
         Dimensions groups = groups(device, grid.width(), grid.height(), 1);
-        String kernel = warp == null ? GRID_2D : WARP_2D;
         checkReach(grid.maxAbs());
         var block = settingsBlock(kernel)
                 .u32("width", grid.width()).u32("height", grid.height()).u32("offset", offset)
@@ -306,7 +321,27 @@ public final class GpuNoise implements AutoCloseable {
         open();
         Checks.notNull(grid, "grid");
         checkReach(grid.maxAbs());
-        return encodeVolume(encoder, grid, out, offset, warp == null ? GRID_3D : WARP_3D, 0);
+        return encodeVolume(encoder, grid, out, offset, warp == null ? GRID_3D : WARP_3D, 0, 1);
+    }
+
+    /** Write (value, dx, dy, dz) records from a plain field in one dispatch. Offset is in floats. */
+    public GpuCommandEncoder encodeWithGradient3D(GpuCommandEncoder encoder, Grid3D grid, GpuBuffer out, long offset) {
+        requireAnalytic();
+        Checks.notNull(grid, "grid");
+        checkReach(grid.maxAbs());
+        return encodeVolume(encoder, grid, out, offset, ANALYTIC_3D, 0, 4);
+    }
+
+    private void requireAnalytic() {
+        open();
+        if (warped()) throw new IllegalStateException("analytic gradients require a plain GpuNoise.create instance");
+        checkGradientScale(noise);
+    }
+
+    static void checkGradientScale(Settings settings) {
+        if (settings.noiseFractal() && Math.pow(Math.abs(settings.lacunarity()), settings.octaves() - 1) > Float.MAX_VALUE) {
+            throw new IllegalArgumentException("analytic gradient octave scale exceeds FP32");
+        }
     }
 
     /**
@@ -316,7 +351,7 @@ public final class GpuNoise implements AutoCloseable {
      */
     public GpuCommandEncoder encode4D(GpuCommandEncoder encoder, Grid3D grid, float w, GpuBuffer out, long offset) {
         checkSlice(grid, w);
-        return encodeVolume(encoder, grid, out, offset, SLICE_4D, w);
+        return encodeVolume(encoder, grid, out, offset, SLICE_4D, w, 1);
     }
 
     private void checkSlice(Grid3D grid, float w) {
@@ -336,9 +371,9 @@ public final class GpuNoise implements AutoCloseable {
     }
 
     private GpuCommandEncoder encodeVolume(GpuCommandEncoder encoder, Grid3D grid, GpuBuffer out, long offset,
-            String kernel, float w) {
+            String kernel, float w, int components) {
         Checks.notNull(encoder, "encoder");
-        checkTarget(out, offset, grid.count());
+        checkTarget(out, offset, grid.count() * components);
         Dimensions groups = groups(device, grid.width(), grid.height(), grid.depth());
         var block = settingsBlock(kernel)
                 .u32("width", grid.width()).u32("height", grid.height()).u32("offset", offset)
@@ -376,6 +411,36 @@ public final class GpuNoise implements AutoCloseable {
         readback.fill(grid.count(), dest, destOffset, (e, b) -> encode3D(e, grid, b, 0));
     }
 
+    /** Return x-fastest records of one value followed by its 2 world-space partial derivatives. */
+    public float[] fillWithGradient2D(Grid2D grid) {
+        requireAnalytic();
+        float[] dest = new float[NoiseReadback.mappedCount(grid.count() * 3)];
+        fillWithGradient2D(grid, dest, 0);
+        return dest;
+    }
+
+    /** Copy the packed records into a reusable array starting at a float offset. */
+    public void fillWithGradient2D(Grid2D grid, float[] dest, int destOffset) {
+        requireAnalytic();
+        readback.fill(NoiseReadback.mappedCount(grid.count() * 3), dest, destOffset,
+                (e, b) -> encodeWithGradient2D(e, grid, b, 0));
+    }
+
+    /** Return x-fastest records of one value followed by its 3 world-space partial derivatives. */
+    public float[] fillWithGradient3D(Grid3D grid) {
+        requireAnalytic();
+        float[] dest = new float[NoiseReadback.mappedCount(grid.count() * 4)];
+        fillWithGradient3D(grid, dest, 0);
+        return dest;
+    }
+
+    /** Copy the packed records into a reusable array starting at a float offset. */
+    public void fillWithGradient3D(Grid3D grid, float[] dest, int destOffset) {
+        requireAnalytic();
+        readback.fill(NoiseReadback.mappedCount(grid.count() * 4), dest, destOffset,
+                (e, b) -> encodeWithGradient3D(e, grid, b, 0));
+    }
+
     /** Samples the four-dimensional field at fixed {@code w} and returns one x-fastest volume. */
     public float[] fill4D(Grid3D grid, float w) {
         checkSlice(grid, w);
@@ -391,7 +456,7 @@ public final class GpuNoise implements AutoCloseable {
     }
 
     private void readSlice(Grid3D grid, float w, float[] dest, int destOffset) {
-        readback.fill(grid.count(), dest, destOffset, (e, b) -> encodeVolume(e, grid, b, 0, SLICE_4D, w));
+        readback.fill(grid.count(), dest, destOffset, (e, b) -> encodeVolume(e, grid, b, 0, SLICE_4D, w, 1));
     }
 
     private void checkTarget(GpuBuffer out, long offset, long count) {

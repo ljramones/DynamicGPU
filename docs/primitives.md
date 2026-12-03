@@ -1144,6 +1144,24 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 - **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
   argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
 
+### Analytic value and gradients
+
+A plain `GpuNoise` computes the field and its derivative at the same world position in one dispatch. Use this for terrain slopes that should agree at a point sampled at different levels of detail. All six noise sources, all five noise fractals, cellular settings and 3D rotations follow the Java `NoiseDerivatives` conventions. For a warped or previously modified scalar grid, `GpuGridDerivatives` computes slopes from adjacent samples.
+
+```java
+var tile = new GpuNoise.Grid2D(257, 257, -32, -32, 0.25f, 0.25f);
+try (var gpu = GpuNoise.create(device, noise)) {
+    float[] samples = gpu.fillWithGradient2D(tile);
+    int index = 3 * (y * tile.width() + x);
+    float height = samples[index], dx = samples[index + 1], dy = samples[index + 2];
+    gpu.encodeWithGradient2D(encoder, tile, outputBuffer, floatOffset);
+}
+```
+
+`fillWithGradient3D` and `encodeWithGradient3D` write four floats per point in the order value, dx, dy, dz. Both grid types write x fastest. Readback overloads accept a reusable array and an offset in floats. On a prepared `GpuWorldNoise` window, `fillWithGradient(seed)` and `encodeWithGradient(encoder, seed, buffer, floatOffset)` reuse the window’s double-coordinate lattice table. An overlap between separately prepared windows has the same derivatives at shared global indices.
+
+Derivatives include frequency, skew or rotation, octave scaling, and changes to amplitude from fractal weighting. At a cellular tie, absolute-value crease or ping-pong fold the shader follows the branch selected by the Java analytic sampler. Ordinary grids transform coordinates in FP32, so rounding near a branch boundary can select a different one-sided slope. Prepared windows select their lattice cells in Java double precision. On an M4 Max, the native Metal and MoltenVK suites each compared 137,808 value and derivative components against Java, with a largest absolute difference of 7.63e-6 on the tested grids. [Analytic and sampled-gradient benchmarks](benchmarks-noise.md#analytic-value-and-gradients)
+
 ### Large-world terrain grids
 
 `GpuWorldNoise` prepares a 2D tile or 3D volume from double-precision coordinates. Use it when terrain features must survive far from the origin or independently generated chunks must share samples along their boundary. Java prepares the lattice geometry once. Each GPU dispatch evaluates the configured field at those cells with a caller-selected seed. This API is on the development branch after DynamisGPU 1.15.0.

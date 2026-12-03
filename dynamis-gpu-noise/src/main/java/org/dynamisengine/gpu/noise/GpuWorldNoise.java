@@ -2,6 +2,7 @@ package org.dynamisengine.gpu.noise;
 
 import com.cognitivedynamics.noisegen.FastNoiseLite;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,10 +38,9 @@ public final class GpuWorldNoise implements AutoCloseable {
     private final WorldCoordinates grid;
     private final GpuBuffer coordinates;
     private final NoiseReadback readback;
-    private final String kernel;
-    private final ParameterLayout layout;
+    private final ParameterLayout scalarLayout, analyticLayout;
     private final Dimensions groups;
-    private GpuComputePipeline pipeline;
+    private final Map<String, GpuComputePipeline> pipelines = new HashMap<>();
     private boolean closed;
 
     /** Prepare an x-fastest tile. Adjacent tiles share axis origins and spacings and choose their first indices. */
@@ -63,8 +63,9 @@ public final class GpuWorldNoise implements AutoCloseable {
         if (window.points * Float.BYTES > Math.min(caps.maxBufferBytes(), caps.maxStorageRange())) {
             throw new IllegalArgumentException("world grid output exceeds the device storage range; use a smaller window");
         }
-        kernel = axes.length == 2 ? "noise_world_2d" : "noise_world_3d";
-        layout = ParameterLayout.of(GpuNoise.KERNELS, kernel);
+        String dimension = axes.length == 2 ? "2d" : "3d";
+        scalarLayout = ParameterLayout.of(GpuNoise.KERNELS, "noise_world_" + dimension);
+        analyticLayout = ParameterLayout.of(GpuNoise.KERNELS, "noise_world_analytic_" + dimension);
         readback = new NoiseReadback(device);
         var table = upload(window);
         if (table == null) {
@@ -102,9 +103,20 @@ public final class GpuWorldNoise implements AutoCloseable {
 
     /** Record one fill into a device buffer, starting at the given float element. */
     public GpuCommandEncoder encode(GpuCommandEncoder encoder, int seed, GpuBuffer out, long offset) {
+        return encode(encoder, seed, out, offset, false);
+    }
+
+    /** Write interleaved value and world-space partial derivatives from this window, at a float offset. */
+    public GpuCommandEncoder encodeWithGradient(GpuCommandEncoder encoder, int seed, GpuBuffer out, long offset) {
+        return encode(encoder, seed, out, offset, true);
+    }
+
+    private GpuCommandEncoder encode(GpuCommandEncoder encoder, int seed, GpuBuffer out, long offset, boolean analytic) {
         open();
         Checks.notNull(encoder, "encoder");
-        Checks.range(out, offset, grid.points, Float.BYTES, "output");
+        Checks.range(out, offset, elements(analytic), Float.BYTES, "output");
+        var layout = analytic ? analyticLayout : scalarLayout;
+        String kernel = layout.kernel();
         var block = layout.block().i32("seed", seed).i32("octaves", grid.octaves)
                 .f32("gain", settings.gain()).f32("weightedStrength", settings.weightedStrength())
                 .f32("pingPongStrength", settings.pingPongStrength()).f32("cellularJitter", settings.cellularJitter())
@@ -114,12 +126,16 @@ public final class GpuWorldNoise implements AutoCloseable {
                 .u32("width", grid.width).u32("height", grid.height).u32("depth", grid.depth).u32("offset", offset)
                 .u32("octaveStride", grid.octaveShift < 0 ? grid.stride : 0).i32("octaveShift", grid.octaveShift)
                 .u32("separateAxes", grid.separateAxes ? 1 : 0);
-        if (pipeline == null) {
+        if (analytic) {
+            block.f32("frequency", settings.frequency()).i32("rotationType3D", settings.rotationType3D().ordinal())
+                    .f32("lacunarity", settings.lacunarity());
+        }
+        var pipeline = pipelines.computeIfAbsent(kernel, name -> {
             Map<String, Object> constants = Map.of("NOISE_TYPE", settings.noiseType().ordinal(),
                     "FRACTAL_TYPE", settings.fractalType().ordinal());
-            pipeline = device.pipeline(GpuNoise.KERNELS.pipeline(kernel, List.of(Access.READ, Access.WRITE),
+            return device.pipeline(GpuNoise.KERNELS.pipeline(name, List.of(Access.READ, Access.WRITE),
                     Set.of(GpuCapabilities.FP32, GpuCapabilities.INT32), Set.of(), constants));
-        }
+        });
         return encoder.dispatch(pipeline, Map.of(0, coordinates, 1, out), block.bytes(), groups, kernel);
     }
 
@@ -128,22 +144,35 @@ public final class GpuWorldNoise implements AutoCloseable {
 
     /** Sample the supplied seed and return the completed Java array. */
     public float[] fill(int seed) {
-        float[] dest = new float[readbackCount()];
+        float[] dest = new float[NoiseReadback.mappedCount(elements(false))];
         fill(seed, dest, 0);
         return dest;
     }
 
     /** Sample the supplied seed into a caller-owned array from element offset. */
     public void fill(int seed, float[] dest, int offset) {
-        readback.fill(readbackCount(), dest, offset, (e, b) -> encode(e, seed, b, 0));
+        readback.fill(NoiseReadback.mappedCount(elements(false)), dest, offset, (e, b) -> encode(e, seed, b, 0));
     }
 
-    private int readbackCount() {
+    /** Sample the captured seed and return packed value and gradient records. */
+    public float[] fillWithGradient() { return fillWithGradient(settings.seed()); }
+
+    /** Sample a supplied seed and return packed value and gradient records. */
+    public float[] fillWithGradient(int seed) {
+        float[] dest = new float[NoiseReadback.mappedCount(elements(true))];
+        fillWithGradient(seed, dest, 0);
+        return dest;
+    }
+
+    /** Copy the packed records into a reusable array at the given float offset. */
+    public void fillWithGradient(int seed, float[] dest, int offset) {
+        readback.fill(NoiseReadback.mappedCount(elements(true)), dest, offset, (e, b) -> encodeWithGradient(e, seed, b, 0));
+    }
+
+    private long elements(boolean analytic) {
         open();
-        if (grid.points > Integer.MAX_VALUE / Float.BYTES) {
-            throw new IllegalArgumentException("Java readback exceeds the mapped buffer size; use a smaller window");
-        }
-        return (int) grid.points;
+        if (analytic) GpuNoise.checkGradientScale(settings);
+        return grid.points * (analytic ? grid.dimensions + 1 : 1);
     }
 
     private void open() { if (closed) throw new IllegalStateException("world noise window is closed"); }
@@ -151,7 +180,8 @@ public final class GpuWorldNoise implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed = true;
-        if (pipeline != null) pipeline.close();
+        for (var pipeline : pipelines.values()) pipeline.close();
+        pipelines.clear();
         coordinates.close();
         readback.close();
     }

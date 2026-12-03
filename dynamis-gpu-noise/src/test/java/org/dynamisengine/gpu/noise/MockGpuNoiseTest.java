@@ -74,6 +74,26 @@ class MockGpuNoiseTest {
         }
     }
 
+    @Test void analyticChecksPackedRangesAndLifetime() {
+        var n = new FastNoiseLite();
+        var tile = new Grid2D(8, 8, 0, 0, -1, 0);
+        var volume = Grid3D.cube(4, 1, 2, 3);
+        var a = new GpuWorldNoise.Axis(0, 1);
+        try (var e = device.encoder(); var gpu = GpuNoise.create(device, n);
+             var warped = GpuNoise.createWarped(device, n, n); var world = GpuWorldNoise.prepare2D(device, n, 8, 8, a, a)) {
+            assertThrows(IllegalArgumentException.class, () -> gpu.encodeWithGradient2D(e, tile, out, 833));
+            assertThrows(IllegalArgumentException.class, () -> gpu.encodeWithGradient3D(e, volume, out, 769));
+            assertThrows(IllegalArgumentException.class, () -> gpu.fillWithGradient2D(tile, new float[192], 1));
+            assertThrows(IllegalArgumentException.class, () -> gpu.fillWithGradient3D(Grid3D.cube(1024, 0, 0, 0)));
+            assertThrows(IllegalArgumentException.class, () -> world.encodeWithGradient(e, 7, out, 833));
+            assertThrows(IllegalArgumentException.class, () -> world.fillWithGradient(7, new float[192], 1));
+            assertThrows(IllegalStateException.class, () -> warped.fillWithGradient3D(volume));
+            world.close(); gpu.close();
+            assertThrows(IllegalStateException.class, world::fillWithGradient);
+            assertThrows(IllegalStateException.class, () -> gpu.fillWithGradient2D(tile));
+        }
+    }
+
     @Test void worldWindowRejectsInvalidIndicesCoordinatesAndDestinations() {
         var n = new FastNoiseLite();
         n.SetFrequency(1);
@@ -130,7 +150,7 @@ class MockGpuNoiseTest {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(10, GpuNoise.KERNELS.kernels().size());
+        assertEquals(14, GpuNoise.KERNELS.kernels().size());
         assertEquals(68, GpuNoise.KERNELS.parameterBytes("noise_world_2d"));
         assertEquals(68, GpuNoise.KERNELS.parameterBytes("noise_world_3d"));
         assertEquals(108, GpuNoise.KERNELS.parameterBytes(GpuNoise.SLICE_4D));
