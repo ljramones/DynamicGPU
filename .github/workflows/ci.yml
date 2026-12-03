@@ -146,6 +146,45 @@ jobs:
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
           java -version
           mvn -v | head -1
+      - name: Check out Sky shader sources
+        uses: actions/checkout@v4
+        with:
+          repository: ljramones/DynamisSky
+          ref: 95e572dca96acfb3dc349658acd20770ee8059ac
+          path: .conformance/sky
+          sparse-checkout: dynamissky-vulkan/src/main/resources/shaders/sky
+          persist-credentials: false
+      - name: Check out Terrain shader sources
+        uses: actions/checkout@v4
+        with:
+          repository: ljramones/DynamisTerran
+          ref: 5883fc79d826a604951b321fb4901598ebe43bed
+          path: .conformance/terrain
+          sparse-checkout: dynamisterrain-vulkan/src/main/resources/shaders/terrain
+          persist-credentials: false
+      - name: Check out VFX shader sources
+        uses: actions/checkout@v4
+        with:
+          repository: ljramones/DynamisVFX
+          ref: 7071af7c300db687eee2a4712a21408276edc158
+          path: .conformance/vfx
+          sparse-checkout: |
+            scripts
+            dynamisvfx-vulkan/src/main/java/org/dynamisengine/vfx/vulkan/shader
+          persist-credentials: false
+      - name: Validate feature shaders as Vulkan SPIR-V and native Metal functions
+        shell: bash
+        run: |
+          export PATH="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS/bin:$PATH"
+          python3 scripts/check-graphics-shaders.py .conformance/sky/dynamissky-vulkan/src/main/resources/shaders/sky --metal
+          python3 scripts/check-graphics-shaders.py .conformance/terrain/dynamisterrain-vulkan/src/main/resources/shaders/terrain \
+            --metal --metal-define foliage.frag FOLIAGE_TEXTURE_COUNT=7
+          classes=$(mktemp -d "$RUNNER_TEMP/vfx-shader-classes.XXXXXX")
+          sources=$(mktemp -d "$RUNNER_TEMP/vfx-shader-sources.XXXXXX")
+          shader_dir=.conformance/vfx/dynamisvfx-vulkan/src/main/java/org/dynamisengine/vfx/vulkan/shader
+          javac -d "$classes" "$shader_dir"/*ShaderSource.java
+          java -cp "$classes" .conformance/vfx/scripts/ExportGraphicsShaders.java "$shader_dir" "$sources"
+          python3 scripts/check-graphics-shaders.py "$sources" --metal
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
         run: mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test
       - name: MoltenVK hardware suite

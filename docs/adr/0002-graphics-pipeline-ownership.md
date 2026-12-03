@@ -33,3 +33,5 @@ Terrain’s integration test records a real Vulkan offscreen draw from a retaine
 ## Shader checks
 
 Use `python3 scripts/check-graphics-shaders.py <shader-directory>` to compile GLSL and validate Vulkan 1.1 SPIR-V. With `--metal` the same tool translates the stages to MSL, compiles each function on an actual Apple GPU and creates compute pipeline state. It needs glslangValidator, spirv-val, SPIRV-Cross, Swift and Metal. A Metal argument-buffer specialization can be supplied as `--metal-define foliage.frag FOLIAGE_TEXTURE_COUNT=7` for a seven-entry test table. Production uses the bound table capacity. Vertex and fragment image comparisons require the render-pass tests above.
+
+The Apple hardware CI job checks pinned Sky, Terrain and VFX source revisions. Update a feature revision there when its shaders change. The checkouts are CI inputs and add no Maven dependencies to DynamisGPU.
