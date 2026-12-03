@@ -2,12 +2,9 @@
 
 Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
-## Release 1.15.0
+## Release 1.16.0
 
-DynamisGPU 1.15.0 adds the FastNoiseLite Nouveau GPU bridge for 2D, 3D, and domain-warped 2D grids.
-The compute primitives also gain direct FP16 weight unpacking and tuned quantized projections and paged
-attention on the 40-core Apple M4 Max. [GitHub release](https://github.com/ljramones/DynamicGPU/releases/tag/v1.15.0)
-· [Release notes and Maven installation](docs/releases/1.15.0.md)
+DynamisGPU 1.16.0 adds images, samplers and renderer-owned Vulkan queue integration to the shared resource API. The optional geometry connector consumes MeshForge 1.2.0 runtime payloads on Metal and Vulkan. [GitHub release](https://github.com/ljramones/DynamicGPU/releases/tag/v1.16.0) · [Release notes and Maven installation](docs/releases/1.16.0.md)
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 - **Portable build.**
@@ -91,7 +88,7 @@ for actual hardware results and remaining validation.
 
 Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
 graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.2.0 supplies
-the packed bytes. This connector first appears in source after the 1.15.0 release.
+the packed bytes. The connector ships in 1.16.0.
 
 ```java
 // executor is the renderer's GpuUploadExecutor. The renderer owns the returned GpuMeshResource.

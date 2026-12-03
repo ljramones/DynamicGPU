@@ -8,9 +8,12 @@ import java.util.List;
 public interface ComputeDriver extends AutoCloseable {
     record Region(Object allocation, long offset, long bytes) { }
     record Bound(int slot, Region region, Access access) { }
-    sealed interface Command permits Upload, Download, Copy, Fill, Dispatch, ImageCopy, InitializeImage { }
-    record InitializeImage(Object image) implements Command { }
-    record ImageCopy(Object image, ImageDescriptor descriptor, Region buffer, ImageRegion region, boolean toImage) implements Command { }
+    /** Complete instruction stream for drivers with optional image support. */
+    sealed interface Operation permits Command, ImageCopy, InitializeImage { }
+    /** Original buffer/compute instruction set. Existing backends can switch exhaustively on these commands. */
+    sealed interface Command extends Operation permits Upload, Download, Copy, Fill, Dispatch { }
+    record InitializeImage(Object image) implements Operation { }
+    record ImageCopy(Object image, ImageDescriptor descriptor, Region buffer, ImageRegion region, boolean toImage) implements Operation { }
     default boolean supportsImage(ImageDescriptor descriptor) { return false; }
     default boolean supportsSampling(ImageDescriptor image, SamplerDescriptor sampler) {
         return image.usages().contains(ImageDescriptor.Usage.SAMPLED) && supportsImage(image)
@@ -75,6 +78,26 @@ public interface ComputeDriver extends AutoCloseable {
         return new PipelineLimits(caps.maxGroupThreads(), Math.max(1, caps.maxSubgroupSize()), shared);
     }
     Job submit(List<Command> commands);
+    /** Buffer-only drivers keep their original SPI and receive only its five command types. */
+    private static List<Command> bufferCommands(List<? extends Operation> operations) {
+        return operations.stream().map(op -> {
+            if (op instanceof Command command) return command;
+            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Driver does not support image operations");
+        }).toList();
+    }
+    default Job submitOperations(int queue, List<? extends Operation> operations, boolean profile, List<FenceOp> waits, List<FenceOp> signals) {
+        return submit(queue, bufferCommands(operations), profile, waits, signals);
+    }
+    default Job submitOperations(Prepared prepared, List<? extends Operation> operations, List<FenceOp> waits, List<FenceOp> signals) {
+        return submit(prepared, bufferCommands(operations), waits, signals);
+    }
+    default Prepared prepareOperations(List<? extends Operation> operations, boolean profile) {
+        return prepare(bufferCommands(operations), profile);
+    }
+    default Prepared recordOperationsInto(long commandBuffer, List<? extends Operation> operations) {
+        return recordInto(commandBuffer, bufferCommands(operations));
+    }
+
     /** Interop: the device's native handles. */
     default GpuInterop.NativeDevice nativeDevice() { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "no interop on this backend"); }
     /** Interop: the native buffer and range of {@code bytes} at {@code offset} of an allocation. */
