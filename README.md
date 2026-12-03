@@ -31,10 +31,14 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
 - `dynamis-gpu-primitives`: throughput kernels (`GemmF16`, `Softmax`, `AttentionF16`), accuracy-bounded;
   see [Throughput primitives](docs/primitives.md)
-- `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: 2D, 3D and domain-warped 2D fills), from
+- `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: plain and domain-warped 2D and 3D fills), from
   fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
   [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in
   [Noise benchmarks](docs/benchmarks-noise.md)
+  `GpuWorldNoise` prepares double-coordinate tiles and volumes with shared terrain edges. [Large-world grids](docs/primitives.md#large-world-terrain-grids)
+  `GpuNoise.encode4D` fills a volume at a per-frame fourth coordinate. [Animated 4D slices](docs/primitives.md#animated-4d-slices)
+  `GpuNoiseGraph` runs a supported FastNoiseLite `NoiseNode` graph in a single dispatch. [Supported nodes and example](docs/primitives.md#compiled-noise-graphs)
+  `GpuGridDerivatives` also computes packed 2D/3D gradients and unit surface normals from existing device buffers. [Sampled-grid derivatives](docs/primitives.md#gradients-and-normals-from-device-buffers)
 - `dynamis-gpu-shaders`: the shader build, which compiles Slang kernels to SPIR-V and Metal with every rounding kept
   and records their ABI for `KernelLibrary` (build-time tool)
 - `dynamis-gpu-vulkan`: LWJGL/Vulkan graphics and headless compute backend

@@ -8,6 +8,107 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Analytic value and gradients
+
+The fused kernel returns the field value and its continuous world-space gradient in one dispatch. The two-pass measurement records a scalar fill followed by gradients from neighboring grid samples on the same encoder. Both paths produce one value and two or three slopes per point. The sampled slopes depend on grid spacing. The analytic slopes also work at a single point or with zero spacing.
+
+Median GPU time in **microseconds** on an Apple M4 Max, December 2, 2026. The 512² tile and 64³ volume each contain 262,144 points, centered at the origin with unit spacing, seed 1337 and frequency 0.01. Each GPU timing uses the median of five warmed batches. Outputs stay on the device.
+
+| Field | Grid | Metal analytic | Metal two passes | MoltenVK analytic | MoltenVK two passes |
+|---|---:|---:|---:|---:|---:|
+| Perlin | 512² | 9.55 | 17.82 | 20.47 | 28.42 |
+| Perlin | 64³ | 12.57 | 18.36 | 35.75 | 39.97 |
+| OpenSimplex2 FBm, 4 octaves | 512² | 31.25 | 31.20 | 75.43 | 66.06 |
+| OpenSimplex2 FBm, 4 octaves | 64³ | 56.66 | 49.79 | 133.85 | 123.64 |
+
+Perlin used less GPU time in all four comparisons. For four-octave FBm the Metal tile times were within 0.1 µs, and two passes used less GPU time in the other three comparisons. Submission and completion change the comparison. The 512² Metal Perlin workload took 158 µs wall time for the fused path and 132 µs for two passes. On Temurin 25.0.4, the 16-worker Java analytic baseline took 290 µs for that tile and 2,894 µs for the 64³ FBm volume. Java timings include writing the packed host array. The CSVs include each GPU's completed device-resident wall times and both single-thread and parallel Java measurements. [Java CSV](evidence/benchmarks-noise-analytic/cpu.csv) · [Metal CSV](evidence/benchmarks-noise-analytic/metal.csv) · [MoltenVK CSV](evidence/benchmarks-noise-analytic/vulkan.csv)
+
+To reproduce, use the commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#analyticGradients`, `MetalGpuNoiseBenchmarkTest#analyticGradients` or `VulkanGpuNoiseBenchmarkTest#analyticGradients`. Run each segment separately under `scripts/with-benchmark-lock.py`. [API and precision](primitives.md#analytic-value-and-gradients)
+
+## Large-world terrain grids
+
+Median milliseconds for windows of 262,144 points on the Apple M4 Max with Temurin 25.0.4, December 2, 2026. The xyz origins were `(2⁴⁰ + 0.375, −2⁴¹ + 0.125, 2³⁶)` with spacing `(0.25, −0.5, 0.75)`, seed 1337 and frequency 0.01. Each backend sampled the same global field. The parallel Java fill used 16 workers.
+
+| Field | Shape | Coordinate table | CPU parallel | Metal reused | Metal one-shot | MoltenVK reused | MoltenVK one-shot |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Perlin | 512² | 8 KiB | 0.162 | 0.138 | 0.510 | 0.214 | 0.688 |
+| Perlin | 64³ | 1.5 KiB | 0.260 | 0.139 | 0.392 | 0.202 | 0.595 |
+| Simplex FBm 4 | 512² | 4 MiB | 0.400 | 0.150 | 1.197 | 0.227 | 1.569 |
+| Simplex FBm 4 | 64³ | 6 MiB | 0.975 | 0.166 | 2.541 | 0.261 | 2.392 |
+
+Both GPU columns return the complete field in a reused Java array. A reused window already has its coordinates, pipeline and readback buffer. One-shot timing starts before window preparation and ends after readback and resource cleanup in a warmed JVM. For 64³ four-octave simplex, repeated readback was 5.9× faster on Metal and 3.7× faster on MoltenVK than the parallel Java fill. Java was faster for a single freshly prepared window in all four workloads.
+
+The 64³ simplex coordinate table took 1.620 ms to prepare on Metal and 1.380 ms on MoltenVK. Perlin used independent axis tables, totaling 1.5 KiB for the same volume. GPU-only timing, completed device-resident fills, Java single-thread times and all preparation times are in the raw CSVs. [CPU](evidence/benchmarks-noise-world/cpu.csv) · [Metal](evidence/benchmarks-noise-world/metal.csv) · [MoltenVK](evidence/benchmarks-noise-world/vulkan.csv)
+
+To reproduce, use the hardware and CPU commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#largeWorld`, `MetalGpuNoiseBenchmarkTest#largeWorld` or `VulkanGpuNoiseBenchmarkTest#largeWorld`. Run the three segments separately under `scripts/with-benchmark-lock.py`. [World grid API and precision](primitives.md#large-world-terrain-grids)
+
+## Animated 4D slices
+
+Median milliseconds per complete frame on the Apple M4 Max, Temurin 25.0.4, December 2, 2026. Each workload cycles through four world-space time coordinates (−0.25, 0, 0.25, 0.5) on the same centered cube with unit spacing, seed 1337 and frequency 0.01. Java uses the 1.3.0 sequential and 16-worker parallel `fillGrid4D` methods. The GPU records one dispatch per frame. Resident times include submission and completion. Readback times also copy the frame into a reused Java array.
+
+| Field | Volume | CPU single | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Perlin | 32³ | 0.791 | 0.234 | 0.150 | 0.139 | 0.267 | 0.229 |
+| Perlin | 128³ | 50.481 | 4.533 | 0.389 | 0.540 | 0.806 | 1.019 |
+| Simplex FBm 4 | 32³ | 3.692 | 1.002 | 0.133 | 0.130 | 0.206 | 0.194 |
+| Simplex FBm 4 | 128³ | 270.021 | 22.423 | 0.511 | 0.664 | 1.293 | 1.482 |
+
+For a 128³ frame, Metal readback was 8.4× faster than the parallel CPU fill for Perlin and 33.8× faster for four-octave simplex FBm. MoltenVK readback was 4.4× and 15.1× faster respectively. Pipeline compilation and initial buffer allocation occur during warmup.
+
+To reproduce, select `CpuNoiseBenchmarkTest#animatedSlices`, `MetalGpuNoiseBenchmarkTest#animatedSlices` or `VulkanGpuNoiseBenchmarkTest#animatedSlices` with `-Dnoise.benchmark=true` using the commands below. Run each segment separately under `scripts/with-benchmark-lock.py`. Raw GPU data includes kernel-only times. [CPU timings](evidence/benchmarks-noise-4d/cpu.csv) · [Metal timings](evidence/benchmarks-noise-4d/metal.csv) · [MoltenVK timings](evidence/benchmarks-noise-4d/vulkan.csv)
+
+## Compiled noise graphs
+
+Measured on December 2, 2026 with the M4 Max and Temurin 25.0.4. The workload computes `clamp(Perlin(0.03125) + 0.375 × Value(0.0625), -0.75, 0.75)` with evaluation seed 1337, unit spacing and a grid centered at the origin. The GPU executes all six nodes in one dispatch. Java uses the same root through `NoiseFields` and `FieldSampler`. The parallel CPU pass uses 16 workers.
+
+| Grid | CPU single | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|
+| 256² | 0.586 | 0.123 | 0.152 | 0.129 | 0.246 | 0.214 |
+| 1024² | 9.433 | 0.805 | 0.221 | 0.288 | 0.338 | 0.421 |
+| 64³ | 4.716 | 0.491 | 0.159 | 0.159 | 0.241 | 0.243 |
+| 128³ | 37.811 | 3.101 | 0.320 | 0.482 | 0.650 | 0.879 |
+
+All figures are median milliseconds per completed grid with graph compilation and initial upload outside timing. Resident timings include encoding, submission and waiting on a private output buffer. Readback measures a separate run that writes a reusable shared buffer and copies it to a Java array. The two timings can cross on small grids. At 128³, readback on Metal was 6.4× faster than the parallel CPU pass and readback on MoltenVK was 3.5× faster.
+
+To reproduce, use the hardware and CPU benchmark commands below on the graph branch with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#compiledGraph`, `MetalGpuNoiseBenchmarkTest#compiledGraph` or `VulkanGpuNoiseBenchmarkTest#compiledGraph`. Run each suite separately under `scripts/with-benchmark-lock.py`. The raw GPU files also include kernel-only medians. [CPU timings](evidence/benchmarks-noise-graphs/cpu.csv) · [Metal timings](evidence/benchmarks-noise-graphs/metal.csv) · [MoltenVK timings](evidence/benchmarks-noise-graphs/vulkan.csv)
+
+## Gradients and normals of sampled grids
+
+Measured on the M4 Max with Temurin 25.0.4 on December 2, 2026. Each pass starts with an existing FP32 scalar grid. CPU times use 16 workers. GPU resident times include recording, submission and completion. Readback times also include downloading the packed result into a Java array. Times are median milliseconds per complete derivative pass. The input grid was filled with default OpenSimplex2, seed 1337 and unit spacing. The height scale was 16.
+
+| Operation | Grid | CPU parallel | Metal resident | Metal readback | MoltenVK resident | MoltenVK readback |
+|---|---:|---:|---:|---:|---:|---:|
+| Tile gradients | 256² | 0.050 | 0.158 | 0.297 | 0.196 | 0.362 |
+| Height normals | 256² | 0.071 | 0.134 | 0.261 | 0.171 | 0.335 |
+| Tile gradients | 1024² | 0.189 | 0.171 | 0.832 | 0.204 | 0.914 |
+| Height normals | 1024² | 0.379 | 0.184 | 1.204 | 0.224 | 1.363 |
+| Volume gradients | 64³ | 0.133 | 0.141 | 0.800 | 0.210 | 0.906 |
+| Isosurface normals | 64³ | 0.229 | 0.146 | 0.605 | 0.202 | 0.585 |
+| Volume gradients | 128³ | 0.609 | 0.204 | 5.077 | 0.251 | 6.442 |
+| Isosurface normals | 128³ | 1.394 | 0.241 | 5.023 | 0.293 | 6.475 |
+
+On the 128³ volume, the GPU-resident normal pass finished in under 0.3 ms on either backend. Downloading the 24 MiB XYZ result made the parallel CPU pass faster for a Java consumer. Both GPU runs excluded the initial scalar upload. A GPU producer can record the two passes on the same encoder. [Buffer API](primitives.md#gradients-and-normals-from-device-buffers)
+
+The raw CSVs include single-thread CPU times and GPU kernel-only timings. CPU warmup lasted at least 0.5 s and ten passes per mode. GPU kernel times use five timed batches and wall times use at least seven timed submissions after warmup. [CPU timing data](evidence/benchmarks-grid-derivatives/cpu.csv) · [Metal timing data](evidence/benchmarks-grid-derivatives/metal.csv) · [MoltenVK timing data](evidence/benchmarks-grid-derivatives/vulkan.csv)
+
+To rerun the GPU segment, use the hardware commands below on the derivative branch with `-Dnoise.benchmark=true` and select `-Dtest=MetalGpuNoiseBenchmarkTest#gridDerivatives` or `-Dtest=VulkanGpuNoiseBenchmarkTest#gridDerivatives`. The CPU harness is `com.cognitivedynamics.noisegen.benchmark.GridDerivativeBenchmark` in the FastNoiseLite test classes.
+
+## Warped volumes in development after 1.15.0
+
+The new kernel warps and samples each 3D point in one dispatch. These medians were measured on December 2, 2026 on the M4 Max described below, using JDK 25.0.4. Each grid uses a single OpenSimplex2 warp (seed 4321, frequency 0.005, amplitude 30) followed by four-octave OpenSimplex2 FBm (seed 1337, frequency 0.01). All times are milliseconds per volume.
+
+| Volume | Fastest CPU (1.3.0) | Metal kernel | Metal through Java readback | MoltenVK kernel | MoltenVK through Java readback |
+|---|---:|---:|---:|---:|---:|
+| 16³ | 0.084 | 0.005 | 0.109 | 0.017 | 0.188 |
+| 32³ | 0.313 | 0.009 | 0.122 | 0.025 | 0.194 |
+| 64³ | 2.703 | 0.047 | 0.198 | 0.128 | 0.340 |
+| 128³ | 22.425 | 0.354 | 0.672 | 0.970 | 1.425 |
+| 256³ | 190.334 | 2.798 | 4.130 | 7.683 | 9.119 |
+
+The CPU column includes the per-point warp and sample using the float coordinate vector in FastNoiseLite Nouveau 1.3.0. The GPU includes FP32 coordinate math and uses the same settings. At 16³, CPU won on end-to-end time. From 32³ through 256³, both GPU backends won on the measured sizes. The *kernel* columns exclude submission and transfer time.
+
+For a focused rerun on this branch, add `-Dnoise.benchmark.warpedOnly=true` to the three benchmark commands below. The raw timings also include all seven 2D sizes and the GPU-resident submission times. [CPU CSV](evidence/benchmarks-noise-warped-grids/cpu.csv) · [Metal CSV](evidence/benchmarks-noise-warped-grids/gpu-METAL.csv) · [MoltenVK CSV](evidence/benchmarks-noise-warped-grids/gpu-VULKAN.csv)
+
 ## Machine and software
 
 | Component | Benchmark environment |

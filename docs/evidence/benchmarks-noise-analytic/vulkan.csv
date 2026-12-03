@@ -1,0 +1,5 @@
+config,dimensions,edge,samples,analytic_gpu_ns,two_pass_gpu_ns,analytic_resident_ns,two_pass_resident_ns
+Perlin,2D,512,262144,20474.8,28418.3,217708.0,216062.5
+Perlin,3D,64,262144,35749.5,39974.0,221062.5,227666.5
+Simplex FBm 4,2D,512,262144,75427.4,66058.9,256541.5,232771.0
+Simplex FBm 4,3D,64,262144,133854.6,123644.3,333646.0,330625.0

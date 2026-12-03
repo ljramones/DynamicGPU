@@ -14,7 +14,7 @@
 [vk::constant_id(1)] const int FRACTAL_TYPE = -1;
 
 // The 16 FnlSettings words, flattened: ShaderBuild accepts only 32-bit scalar parameter fields.
-#define NOISE_SETTINGS_FIELDS \
+#define NOISE_SAMPLE_FIELDS \
     int seed; \
     float frequency; \
     int noiseType; \
@@ -27,7 +27,10 @@
     float pingPongStrength; \
     int cellularDistanceFunction; \
     int cellularReturnType; \
-    float cellularJitter; \
+    float cellularJitter;
+
+#define NOISE_SETTINGS_FIELDS \
+    NOISE_SAMPLE_FIELDS \
     int domainWarpType; \
     float domainWarpAmp; \
     int reserved;

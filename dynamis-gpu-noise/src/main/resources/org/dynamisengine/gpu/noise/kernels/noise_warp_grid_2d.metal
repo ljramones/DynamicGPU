@@ -95,39 +95,71 @@ constant int fc_WARP_FRACTAL_TYPE_0 [[function_constant(2)]];
 constant int WARP_FRACTAL_TYPE_0 = is_function_constant_defined(fc_WARP_FRACTAL_TYPE_0) ? fc_WARP_FRACTAL_TYPE_0 : int(-1);
 constant int fc_WARP_TYPE_0 [[function_constant(3)]];
 constant int WARP_TYPE_0 = is_function_constant_defined(fc_WARP_TYPE_0) ? fc_WARP_TYPE_0 : int(-1);
-float fnlFastAbs_0(float f_0)
+FnlSettings_0 warpSettings_0(int seed_2, float frequency_2, int fractalType_2, int octaves_2, float lacunarity_2, float gain_2, int warpType_0, float amp_0, int rotationType3D_2)
 {
-    float _S2;
-    if(f_0 < 0.0)
+    thread FnlSettings_0 w_0 = fnlDefaultSettings_0();
+    (&w_0)->seed_0 = seed_2;
+    (&w_0)->frequency_0 = frequency_2;
+    int _S2;
+    if(WARP_FRACTAL_TYPE_0 >= int(0))
     {
-        _S2 = - f_0;
+        _S2 = WARP_FRACTAL_TYPE_0;
     }
     else
     {
-        _S2 = f_0;
+        _S2 = fractalType_2;
     }
-    return _S2;
+    (&w_0)->fractalType_0 = _S2;
+    (&w_0)->octaves_0 = octaves_2;
+    (&w_0)->lacunarity_0 = lacunarity_2;
+    (&w_0)->gain_0 = gain_2;
+    if(WARP_TYPE_0 >= int(0))
+    {
+        _S2 = WARP_TYPE_0;
+    }
+    else
+    {
+        _S2 = warpType_0;
+    }
+    (&w_0)->domainWarpType_0 = _S2;
+    (&w_0)->domainWarpAmp_0 = amp_0;
+    (&w_0)->rotationType3D_0 = rotationType3D_2;
+    return w_0;
 }
 
-float fnlFractalBounding_0(const FnlSettings_0 thread* s_2, int octaves_2)
+float fnlFastAbs_0(float f_0)
+{
+    float _S3;
+    if(f_0 < 0.0)
+    {
+        _S3 = - f_0;
+    }
+    else
+    {
+        _S3 = f_0;
+    }
+    return _S3;
+}
+
+float fnlFractalBounding_0(const FnlSettings_0 thread* s_2, int octaves_3)
 {
     float g_0 = fnlFastAbs_0(s_2->gain_0);
     int i_0 = int(1);
-    float amp_0 = g_0;
+    float amp_1 = g_0;
     float ampFractal_0 = 1.0;
     for(;;)
     {
-        if(i_0 < octaves_2)
+        if(i_0 < octaves_3)
         {
         }
         else
         {
             break;
         }
-        float ampFractal_1 = ampFractal_0 + amp_0;
-        float amp_1 = amp_0 * g_0;
+        float ampFractal_1 = ampFractal_0 + amp_1;
+        float amp_2 = amp_1 * g_0;
         i_0 = i_0 + int(1);
-        amp_0 = amp_1;
+        amp_1 = amp_2;
         ampFractal_0 = ampFractal_1;
     }
     return 1.0 / ampFractal_0;
@@ -135,55 +167,55 @@ float fnlFractalBounding_0(const FnlSettings_0 thread* s_2, int octaves_2)
 
 float2 fnlWarpSkew2D_0(const FnlSettings_0 thread* s_3, float2 p_0)
 {
-    thread float2 _S3 = p_0;
-    int _S4 = s_3->domainWarpType_0;
-    bool _S5;
+    thread float2 _S4 = p_0;
+    int _S5 = s_3->domainWarpType_0;
+    bool _S6;
     if((s_3->domainWarpType_0) == int(0))
     {
-        _S5 = true;
+        _S6 = true;
     }
     else
     {
-        _S5 = _S4 == int(1);
+        _S6 = _S5 == int(1);
     }
-    if(_S5)
+    if(_S6)
     {
-        float t_0 = (_S3.x + _S3.y) * (as_type<float>((1052469166U)));
-        _S3.x = _S3.x + t_0;
-        _S3.y = _S3.y + t_0;
+        float t_0 = (_S4.x + _S4.y) * (as_type<float>((1052469166U)));
+        _S4.x = _S4.x + t_0;
+        _S4.y = _S4.y + t_0;
     }
-    return _S3;
+    return _S4;
 }
 
-int fnlHash2_0(int seed_2, int xPrimed_0, int yPrimed_0)
+int fnlHash2_0(int seed_3, int xPrimed_0, int yPrimed_0)
 {
-    return ((seed_2 ^ xPrimed_0) ^ yPrimed_0) * int(668265261);
+    return ((seed_3 ^ xPrimed_0) ^ yPrimed_0) * int(668265261);
 }
 
-float2 fnlWarpVertex2D_0(int seed_3, int i_1, int j_0, float x_0, float y_0, bool outGradOnly_0)
+float2 fnlWarpVertex2D_0(int seed_4, int i_1, int j_0, float x_0, float y_0, bool outGradOnly_0)
 {
     if(outGradOnly_0)
     {
-        int hash_0 = (fnlHash2_0(seed_3, i_1, j_0)) & int(510);
+        int hash_0 = (fnlHash2_0(seed_4, i_1, j_0)) & int(510);
         return float2(FNL_RAND_VECS_2D_0[hash_0], FNL_RAND_VECS_2D_0[hash_0 | int(1)]);
     }
-    int hash_1 = fnlHash2_0(seed_3, i_1, j_0);
+    int hash_1 = fnlHash2_0(seed_4, i_1, j_0);
     int index1_0 = hash_1 & int(254);
     int index2_0 = (hash_1 >> 7U) & int(510);
     float value_0 = x_0 * FNL_GRADIENTS_2D_0[index1_0] + y_0 * FNL_GRADIENTS_2D_0[index1_0 | int(1)];
     return float2(value_0 * FNL_RAND_VECS_2D_0[index2_0], value_0 * FNL_RAND_VECS_2D_0[index2_0 | int(1)]);
 }
 
-float2 fnlSingleDomainWarpSimplexGradient_0(int seed_4, float warpAmp_0, float frequency_2, float x_1, float y_1, bool outGradOnly_1)
+float2 fnlSingleDomainWarpSimplexGradient_0(int seed_5, float warpAmp_0, float frequency_3, float x_1, float y_1, bool outGradOnly_1)
 {
-    float _S6 = x_1 * frequency_2;
-    float _S7 = y_1 * frequency_2;
-    float cellI_0 = floor(_S6);
-    float cellJ_0 = floor(_S7);
-    float xi_0 = _S6 - cellI_0;
-    float yi_0 = _S7 - cellJ_0;
-    float _S8 = (as_type<float>((1045980556U)));
-    float t_1 = (xi_0 + yi_0) * _S8;
+    float _S7 = x_1 * frequency_3;
+    float _S8 = y_1 * frequency_3;
+    float cellI_0 = floor(_S7);
+    float cellJ_0 = floor(_S8);
+    float xi_0 = _S7 - cellI_0;
+    float yi_0 = _S8 - cellJ_0;
+    float _S9 = (as_type<float>((1045980556U)));
+    float t_1 = (xi_0 + yi_0) * _S9;
     float x0_0 = xi_0 - t_1;
     float y0_0 = yi_0 - t_1;
     int i_2 = int(cellI_0) * int(501125321);
@@ -193,12 +225,12 @@ float2 fnlSingleDomainWarpSimplexGradient_0(int seed_4, float warpAmp_0, float f
     float vy_0;
     if(a_0 > 0.0)
     {
-        float _S9 = a_0 * a_0;
-        float aaaa_0 = _S9 * _S9;
-        float2 o_0 = fnlWarpVertex2D_0(seed_4, i_2, j_1, x0_0, y0_0, outGradOnly_1);
-        float _S10 = aaaa_0 * o_0.y;
+        float _S10 = a_0 * a_0;
+        float aaaa_0 = _S10 * _S10;
+        float2 o_0 = fnlWarpVertex2D_0(seed_5, i_2, j_1, x0_0, y0_0, outGradOnly_1);
+        float _S11 = aaaa_0 * o_0.y;
         vx_0 = aaaa_0 * o_0.x;
-        vy_0 = _S10;
+        vy_0 = _S11;
     }
     else
     {
@@ -208,24 +240,24 @@ float2 fnlSingleDomainWarpSimplexGradient_0(int seed_4, float warpAmp_0, float f
     float c_0 = (as_type<float>((1078584989U))) * t_1 + ((as_type<float>((3207244458U))) + a_0);
     if(c_0 > 0.0)
     {
-        float _S11 = (as_type<float>((3205745978U)));
-        float _S12 = c_0 * c_0;
-        float cccc_0 = _S12 * _S12;
-        float2 o_1 = fnlWarpVertex2D_0(seed_4, i_2 + int(501125321), j_1 + int(1136930381), x0_0 + _S11, y0_0 + _S11, outGradOnly_1);
+        float _S12 = (as_type<float>((3205745978U)));
+        float _S13 = c_0 * c_0;
+        float cccc_0 = _S13 * _S13;
+        float2 o_1 = fnlWarpVertex2D_0(seed_5, i_2 + int(501125321), j_1 + int(1136930381), x0_0 + _S12, y0_0 + _S12, outGradOnly_1);
         float vy_1 = vy_0 + cccc_0 * o_1.y;
         vx_0 = vx_0 + cccc_0 * o_1.x;
         vy_0 = vy_1;
     }
     if(y0_0 > x0_0)
     {
-        float x1_0 = x0_0 + _S8;
+        float x1_0 = x0_0 + _S9;
         float y1_0 = y0_0 + (as_type<float>((3209291421U)));
         float b_0 = 0.5 - x1_0 * x1_0 - y1_0 * y1_0;
         if(b_0 > 0.0)
         {
-            float _S13 = b_0 * b_0;
-            float bbbb_0 = _S13 * _S13;
-            float2 o_2 = fnlWarpVertex2D_0(seed_4, i_2, j_1 + int(1136930381), x1_0, y1_0, outGradOnly_1);
+            float _S14 = b_0 * b_0;
+            float bbbb_0 = _S14 * _S14;
+            float2 o_2 = fnlWarpVertex2D_0(seed_5, i_2, j_1 + int(1136930381), x1_0, y1_0, outGradOnly_1);
             float vy_2 = vy_0 + bbbb_0 * o_2.y;
             vx_0 = vx_0 + bbbb_0 * o_2.x;
             vy_0 = vy_2;
@@ -234,13 +266,13 @@ float2 fnlSingleDomainWarpSimplexGradient_0(int seed_4, float warpAmp_0, float f
     else
     {
         float x1_1 = x0_0 + (as_type<float>((3209291421U)));
-        float y1_1 = y0_0 + _S8;
+        float y1_1 = y0_0 + _S9;
         float b_1 = 0.5 - x1_1 * x1_1 - y1_1 * y1_1;
         if(b_1 > 0.0)
         {
-            float _S14 = b_1 * b_1;
-            float bbbb_1 = _S14 * _S14;
-            float2 o_3 = fnlWarpVertex2D_0(seed_4, i_2 + int(501125321), j_1, x1_1, y1_1, outGradOnly_1);
+            float _S15 = b_1 * b_1;
+            float bbbb_1 = _S15 * _S15;
+            float2 o_3 = fnlWarpVertex2D_0(seed_5, i_2 + int(501125321), j_1, x1_1, y1_1, outGradOnly_1);
             float vy_3 = vy_0 + bbbb_1 * o_3.y;
             vx_0 = vx_0 + bbbb_1 * o_3.x;
             vy_0 = vy_3;
@@ -259,10 +291,10 @@ float fnlLerp_0(float a_1, float b_2, float t_3)
     return a_1 + t_3 * (b_2 - a_1);
 }
 
-float2 fnlSingleDomainWarpBasicGrid2D_0(int seed_5, float warpAmp_1, float frequency_3, float x_2, float y_2)
+float2 fnlSingleDomainWarpBasicGrid2D_0(int seed_6, float warpAmp_1, float frequency_4, float x_2, float y_2)
 {
-    float xf_0 = x_2 * frequency_3;
-    float yf_0 = y_2 * frequency_3;
+    float xf_0 = x_2 * frequency_4;
+    float yf_0 = y_2 * frequency_4;
     float cellX_0 = floor(xf_0);
     float cellY_0 = floor(yf_0);
     float xs_0 = fnlInterpHermite_0(xf_0 - cellX_0);
@@ -271,28 +303,28 @@ float2 fnlSingleDomainWarpBasicGrid2D_0(int seed_5, float warpAmp_1, float frequ
     int y0_1 = int(cellY_0) * int(1136930381);
     int x1_2 = x0_1 + int(501125321);
     int y1_2 = y0_1 + int(1136930381);
-    int hash0_0 = (fnlHash2_0(seed_5, x0_1, y0_1)) & int(510);
-    int hash1_0 = (fnlHash2_0(seed_5, x1_2, y0_1)) & int(510);
-    int hash0_1 = (fnlHash2_0(seed_5, x0_1, y1_2)) & int(510);
-    int hash1_1 = (fnlHash2_0(seed_5, x1_2, y1_2)) & int(510);
+    int hash0_0 = (fnlHash2_0(seed_6, x0_1, y0_1)) & int(510);
+    int hash1_0 = (fnlHash2_0(seed_6, x1_2, y0_1)) & int(510);
+    int hash0_1 = (fnlHash2_0(seed_6, x0_1, y1_2)) & int(510);
+    int hash1_1 = (fnlHash2_0(seed_6, x1_2, y1_2)) & int(510);
     return float2(fnlLerp_0(fnlLerp_0(FNL_RAND_VECS_2D_0[hash0_0], FNL_RAND_VECS_2D_0[hash1_0], xs_0), fnlLerp_0(FNL_RAND_VECS_2D_0[hash0_1], FNL_RAND_VECS_2D_0[hash1_1], xs_0), ys_0) * warpAmp_1, fnlLerp_0(fnlLerp_0(FNL_RAND_VECS_2D_0[hash0_0 | int(1)], FNL_RAND_VECS_2D_0[hash1_0 | int(1)], xs_0), fnlLerp_0(FNL_RAND_VECS_2D_0[hash0_1 | int(1)], FNL_RAND_VECS_2D_0[hash1_1 | int(1)], xs_0), ys_0) * warpAmp_1);
 }
 
-float2 fnlDoSingleDomainWarp2D_0(const FnlSettings_0 thread* s_4, int seed_6, float amp_2, float freq_0, float x_3, float y_3)
+float2 fnlDoSingleDomainWarp2D_0(const FnlSettings_0 thread* s_4, int seed_7, float amp_3, float freq_0, float x_3, float y_3)
 {
     switch(s_4->domainWarpType_0)
     {
     case int(0):
         {
-            return fnlSingleDomainWarpSimplexGradient_0(seed_6, amp_2 * (as_type<float>((1108943487U))), freq_0, x_3, y_3, false);
+            return fnlSingleDomainWarpSimplexGradient_0(seed_7, amp_3 * (as_type<float>((1108943487U))), freq_0, x_3, y_3, false);
         }
     case int(1):
         {
-            return fnlSingleDomainWarpSimplexGradient_0(seed_6, amp_2 * 16.0, freq_0, x_3, y_3, true);
+            return fnlSingleDomainWarpSimplexGradient_0(seed_7, amp_3 * 16.0, freq_0, x_3, y_3, true);
         }
     case int(2):
         {
-            return fnlSingleDomainWarpBasicGrid2D_0(seed_6, amp_2, freq_0, x_3, y_3);
+            return fnlSingleDomainWarpBasicGrid2D_0(seed_7, amp_3, freq_0, x_3, y_3);
         }
     default:
         {
@@ -303,141 +335,141 @@ float2 fnlDoSingleDomainWarp2D_0(const FnlSettings_0 thread* s_4, int seed_6, fl
 
 float2 fnlDomainWarp2D_0(const FnlSettings_0 thread* s_5, float2 p_1)
 {
-    int _S15 = s_5->seed_0;
-    float _S16 = s_5->domainWarpAmp_0;
-    int _S17 = s_5->octaves_0;
-    float _S18 = fnlFractalBounding_0(s_5, s_5->octaves_0);
-    float amp_3 = _S16 * _S18;
-    float _S19 = s_5->frequency_0;
-    int _S20 = s_5->fractalType_0;
+    int _S16 = s_5->seed_0;
+    float _S17 = s_5->domainWarpAmp_0;
+    int _S18 = s_5->octaves_0;
+    float _S19 = fnlFractalBounding_0(s_5, s_5->octaves_0);
+    float amp_4 = _S17 * _S19;
+    float _S20 = s_5->frequency_0;
+    int _S21 = s_5->fractalType_0;
     int i_3;
-    int seed_7;
-    float amp_4;
+    int seed_8;
+    float amp_5;
     float freq_1;
-    float2 _S21;
+    float2 _S22;
     if((s_5->fractalType_0) == int(4))
     {
         i_3 = int(0);
-        _S21 = p_1;
-        seed_7 = _S15;
-        amp_4 = amp_3;
-        freq_1 = _S19;
+        _S22 = p_1;
+        seed_8 = _S16;
+        amp_5 = amp_4;
+        freq_1 = _S20;
         for(;;)
         {
-            if(i_3 < _S17)
+            if(i_3 < _S18)
             {
             }
             else
             {
                 break;
             }
-            float2 _S22 = fnlWarpSkew2D_0(s_5, _S21);
-            float2 _S23 = fnlDoSingleDomainWarp2D_0(s_5, seed_7, amp_4, freq_1, _S22.x, _S22.y);
-            float2 _S24 = _S21 + _S23;
-            int _S25 = seed_7 + int(1);
-            float amp_5 = amp_4 * s_5->gain_0;
+            float2 _S23 = fnlWarpSkew2D_0(s_5, _S22);
+            float2 _S24 = fnlDoSingleDomainWarp2D_0(s_5, seed_8, amp_5, freq_1, _S23.x, _S23.y);
+            float2 _S25 = _S22 + _S24;
+            int _S26 = seed_8 + int(1);
+            float amp_6 = amp_5 * s_5->gain_0;
             float freq_2 = freq_1 * s_5->lacunarity_0;
             i_3 = i_3 + int(1);
-            _S21 = _S24;
-            seed_7 = _S25;
-            amp_4 = amp_5;
+            _S22 = _S25;
+            seed_8 = _S26;
+            amp_5 = amp_6;
             freq_1 = freq_2;
         }
     }
     else
     {
-        if(_S20 == int(5))
+        if(_S21 == int(5))
         {
-            float2 _S26 = fnlWarpSkew2D_0(s_5, p_1);
+            float2 _S27 = fnlWarpSkew2D_0(s_5, p_1);
             i_3 = int(0);
-            seed_7 = _S15;
-            amp_4 = amp_3;
-            freq_1 = _S19;
-            _S21 = p_1;
+            seed_8 = _S16;
+            amp_5 = amp_4;
+            freq_1 = _S20;
+            _S22 = p_1;
             for(;;)
             {
-                if(i_3 < _S17)
+                if(i_3 < _S18)
                 {
                 }
                 else
                 {
                     break;
                 }
-                float2 _S27 = fnlDoSingleDomainWarp2D_0(s_5, seed_7, amp_4, freq_1, _S26.x, _S26.y);
-                float2 _S28 = _S21 + _S27;
-                int _S29 = seed_7 + int(1);
-                float amp_6 = amp_4 * s_5->gain_0;
+                float2 _S28 = fnlDoSingleDomainWarp2D_0(s_5, seed_8, amp_5, freq_1, _S27.x, _S27.y);
+                float2 _S29 = _S22 + _S28;
+                int _S30 = seed_8 + int(1);
+                float amp_7 = amp_5 * s_5->gain_0;
                 float freq_3 = freq_1 * s_5->lacunarity_0;
                 i_3 = i_3 + int(1);
-                seed_7 = _S29;
-                amp_4 = amp_6;
+                seed_8 = _S30;
+                amp_5 = amp_7;
                 freq_1 = freq_3;
-                _S21 = _S28;
+                _S22 = _S29;
             }
         }
         else
         {
-            float2 _S30 = fnlWarpSkew2D_0(s_5, p_1);
-            float2 _S31 = fnlDoSingleDomainWarp2D_0(s_5, _S15, amp_3, _S19, _S30.x, _S30.y);
-            _S21 = p_1 + _S31;
+            float2 _S31 = fnlWarpSkew2D_0(s_5, p_1);
+            float2 _S32 = fnlDoSingleDomainWarp2D_0(s_5, _S16, amp_4, _S20, _S31.x, _S31.y);
+            _S22 = p_1 + _S32;
         }
     }
-    return _S21;
+    return _S22;
 }
 
-bool fnlIsNoiseFractal_0(int fractalType_2)
+bool fnlIsNoiseFractal_0(int fractalType_3)
 {
-    bool _S32;
-    if(fractalType_2 == int(1))
+    bool _S33;
+    if(fractalType_3 == int(1))
     {
-        _S32 = true;
+        _S33 = true;
     }
     else
     {
-        _S32 = fractalType_2 == int(2);
+        _S33 = fractalType_3 == int(2);
     }
-    if(_S32)
+    if(_S33)
     {
-        _S32 = true;
+        _S33 = true;
     }
     else
     {
-        _S32 = fractalType_2 == int(3);
+        _S33 = fractalType_3 == int(3);
     }
-    if(_S32)
+    if(_S33)
     {
-        _S32 = true;
+        _S33 = true;
     }
     else
     {
-        _S32 = fractalType_2 == int(6);
+        _S33 = fractalType_3 == int(6);
     }
-    if(_S32)
+    if(_S33)
     {
-        _S32 = true;
+        _S33 = true;
     }
     else
     {
-        _S32 = fractalType_2 == int(7);
+        _S33 = fractalType_3 == int(7);
     }
-    return _S32;
+    return _S33;
 }
 
-float fnlGradCoord2_0(int seed_8, int xPrimed_1, int yPrimed_1, float xd_0, float yd_0)
+float fnlGradCoord2_0(int seed_9, int xPrimed_1, int yPrimed_1, float xd_0, float yd_0)
 {
-    int hash_2 = fnlHash2_0(seed_8, xPrimed_1, yPrimed_1);
+    int hash_2 = fnlHash2_0(seed_9, xPrimed_1, yPrimed_1);
     int hash_3 = (hash_2 ^ (hash_2 >> 15U)) & int(254);
     return xd_0 * FNL_GRADIENTS_2D_0[hash_3] + yd_0 * FNL_GRADIENTS_2D_0[hash_3 | int(1)];
 }
 
-float fnlSingleSimplex2D_0(int seed_9, float x_4, float y_4)
+float fnlSingleSimplex2D_0(int seed_10, float x_4, float y_4)
 {
     float cellX_1 = floor(x_4);
     float cellY_1 = floor(y_4);
     float xi_1 = x_4 - cellX_1;
     float yi_1 = y_4 - cellY_1;
-    float _S33 = (as_type<float>((1045980556U)));
-    float t_4 = (xi_1 + yi_1) * _S33;
+    float _S34 = (as_type<float>((1045980556U)));
+    float t_4 = (xi_1 + yi_1) * _S34;
     float x0_2 = xi_1 - t_4;
     float y0_2 = yi_1 - t_4;
     int i_4 = int(cellX_1) * int(501125321);
@@ -450,8 +482,8 @@ float fnlSingleSimplex2D_0(int seed_9, float x_4, float y_4)
     }
     else
     {
-        float _S34 = a_2 * a_2;
-        n0_0 = _S34 * _S34 * fnlGradCoord2_0(seed_9, i_4, j_2, x0_2, y0_2);
+        float _S35 = a_2 * a_2;
+        n0_0 = _S35 * _S35 * fnlGradCoord2_0(seed_10, i_4, j_2, x0_2, y0_2);
     }
     float c_1 = (as_type<float>((1078584989U))) * t_4 + ((as_type<float>((3207244458U))) + a_2);
     float n2_0;
@@ -461,14 +493,14 @@ float fnlSingleSimplex2D_0(int seed_9, float x_4, float y_4)
     }
     else
     {
-        float _S35 = (as_type<float>((3205745978U)));
-        float _S36 = c_1 * c_1;
-        n2_0 = _S36 * _S36 * fnlGradCoord2_0(seed_9, i_4 + int(501125321), j_2 + int(1136930381), x0_2 + _S35, y0_2 + _S35);
+        float _S36 = (as_type<float>((3205745978U)));
+        float _S37 = c_1 * c_1;
+        n2_0 = _S37 * _S37 * fnlGradCoord2_0(seed_10, i_4 + int(501125321), j_2 + int(1136930381), x0_2 + _S36, y0_2 + _S36);
     }
     float n1_0;
     if(y0_2 > x0_2)
     {
-        float x1_3 = x0_2 + _S33;
+        float x1_3 = x0_2 + _S34;
         float y1_3 = y0_2 + (as_type<float>((3209291421U)));
         float b_3 = 0.5 - x1_3 * x1_3 - y1_3 * y1_3;
         if(b_3 <= 0.0)
@@ -477,14 +509,14 @@ float fnlSingleSimplex2D_0(int seed_9, float x_4, float y_4)
         }
         else
         {
-            float _S37 = b_3 * b_3;
-            n1_0 = _S37 * _S37 * fnlGradCoord2_0(seed_9, i_4, j_2 + int(1136930381), x1_3, y1_3);
+            float _S38 = b_3 * b_3;
+            n1_0 = _S38 * _S38 * fnlGradCoord2_0(seed_10, i_4, j_2 + int(1136930381), x1_3, y1_3);
         }
     }
     else
     {
         float x1_4 = x0_2 + (as_type<float>((3209291421U)));
-        float y1_4 = y0_2 + _S33;
+        float y1_4 = y0_2 + _S34;
         float b_4 = 0.5 - x1_4 * x1_4 - y1_4 * y1_4;
         if(b_4 <= 0.0)
         {
@@ -492,14 +524,14 @@ float fnlSingleSimplex2D_0(int seed_9, float x_4, float y_4)
         }
         else
         {
-            float _S38 = b_4 * b_4;
-            n1_0 = _S38 * _S38 * fnlGradCoord2_0(seed_9, i_4 + int(501125321), j_2, x1_4, y1_4);
+            float _S39 = b_4 * b_4;
+            n1_0 = _S39 * _S39 * fnlGradCoord2_0(seed_10, i_4 + int(501125321), j_2, x1_4, y1_4);
         }
     }
     return (n0_0 + n1_0 + n2_0) * (as_type<float>((1120382072U)));
 }
 
-float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
+float fnlSingleOpenSimplex2S2D_0(int seed_11, float x_5, float y_5)
 {
     float cellX_2 = floor(x_5);
     float cellY_2 = floor(y_5);
@@ -509,30 +541,30 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
     int j_3 = int(cellY_2) * int(1136930381);
     int i1_0 = i_5 + int(501125321);
     int j1_0 = j_3 + int(1136930381);
-    float _S39 = (as_type<float>((1045980556U)));
-    float t_5 = (xi_2 + yi_2) * _S39;
+    float _S40 = (as_type<float>((1045980556U)));
+    float t_5 = (xi_2 + yi_2) * _S40;
     float x0_3 = xi_2 - t_5;
     float y0_3 = yi_2 - t_5;
-    float _S40 = (as_type<float>((1059760811U)));
-    float a0_0 = _S40 - x0_3 * x0_3 - y0_3 * y0_3;
-    float _S41 = a0_0 * a0_0;
+    float _S41 = (as_type<float>((1059760811U)));
+    float a0_0 = _S41 - x0_3 * x0_3 - y0_3 * y0_3;
+    float _S42 = a0_0 * a0_0;
     float a1_0 = (as_type<float>((1078584989U))) * t_5 + ((as_type<float>((3207244458U))) + a0_0);
-    float _S42 = (as_type<float>((1058262330U)));
-    float _S43 = a1_0 * a1_0;
-    float value_1 = _S41 * _S41 * fnlGradCoord2_0(seed_10, i_5, j_3, x0_3, y0_3) + _S43 * _S43 * fnlGradCoord2_0(seed_10, i1_0, j1_0, x0_3 - _S42, y0_3 - _S42);
+    float _S43 = (as_type<float>((1058262330U)));
+    float _S44 = a1_0 * a1_0;
+    float value_1 = _S42 * _S42 * fnlGradCoord2_0(seed_11, i_5, j_3, x0_3, y0_3) + _S44 * _S44 * fnlGradCoord2_0(seed_11, i1_0, j1_0, x0_3 - _S43, y0_3 - _S43);
     float xmyi_0 = xi_2 - yi_2;
     float value_2;
-    if(t_5 > _S39)
+    if(t_5 > _S40)
     {
         if((xi_2 + xmyi_0) > 1.0)
         {
             float x2_0 = x0_3 + (as_type<float>((3215907308U)));
             float y2_0 = y0_3 + (as_type<float>((3199952814U)));
-            float a2_0 = _S40 - x2_0 * x2_0 - y2_0 * y2_0;
+            float a2_0 = _S41 - x2_0 * x2_0 - y2_0 * y2_0;
             if(a2_0 > 0.0)
             {
-                float _S44 = a2_0 * a2_0;
-                value_2 = value_1 + _S44 * _S44 * fnlGradCoord2_0(seed_10, i_5 + int(1002250642), j1_0, x2_0, y2_0);
+                float _S45 = a2_0 * a2_0;
+                value_2 = value_1 + _S45 * _S45 * fnlGradCoord2_0(seed_11, i_5 + int(1002250642), j1_0, x2_0, y2_0);
             }
             else
             {
@@ -541,13 +573,13 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
         }
         else
         {
-            float x2_1 = x0_3 + _S39;
+            float x2_1 = x0_3 + _S40;
             float y2_1 = y0_3 + (as_type<float>((3209291421U)));
-            float a2_1 = _S40 - x2_1 * x2_1 - y2_1 * y2_1;
+            float a2_1 = _S41 - x2_1 * x2_1 - y2_1 * y2_1;
             if(a2_1 > 0.0)
             {
-                float _S45 = a2_1 * a2_1;
-                value_2 = value_1 + _S45 * _S45 * fnlGradCoord2_0(seed_10, i_5, j1_0, x2_1, y2_1);
+                float _S46 = a2_1 * a2_1;
+                value_2 = value_1 + _S46 * _S46 * fnlGradCoord2_0(seed_11, i_5, j1_0, x2_1, y2_1);
             }
             else
             {
@@ -558,22 +590,22 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
         {
             float x3_0 = x0_3 + (as_type<float>((3199952814U)));
             float y3_0 = y0_3 + (as_type<float>((3215907308U)));
-            float a3_0 = _S40 - x3_0 * x3_0 - y3_0 * y3_0;
+            float a3_0 = _S41 - x3_0 * x3_0 - y3_0 * y3_0;
             if(a3_0 > 0.0)
             {
-                float _S46 = a3_0 * a3_0;
-                value_2 = value_2 + _S46 * _S46 * fnlGradCoord2_0(seed_10, i1_0, j_3 + int(-2021106534), x3_0, y3_0);
+                float _S47 = a3_0 * a3_0;
+                value_2 = value_2 + _S47 * _S47 * fnlGradCoord2_0(seed_11, i1_0, j_3 + int(-2021106534), x3_0, y3_0);
             }
         }
         else
         {
             float x3_1 = x0_3 + (as_type<float>((3209291421U)));
-            float y3_1 = y0_3 + _S39;
-            float a3_1 = _S40 - x3_1 * x3_1 - y3_1 * y3_1;
+            float y3_1 = y0_3 + _S40;
+            float a3_1 = _S41 - x3_1 * x3_1 - y3_1 * y3_1;
             if(a3_1 > 0.0)
             {
-                float _S47 = a3_1 * a3_1;
-                value_2 = value_2 + _S47 * _S47 * fnlGradCoord2_0(seed_10, i1_0, j_3, x3_1, y3_1);
+                float _S48 = a3_1 * a3_1;
+                value_2 = value_2 + _S48 * _S48 * fnlGradCoord2_0(seed_11, i1_0, j_3, x3_1, y3_1);
             }
         }
     }
@@ -582,12 +614,12 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
         if((xi_2 + xmyi_0) < 0.0)
         {
             float x2_2 = x0_3 + (as_type<float>((1061807773U)));
-            float y2_2 = y0_3 - _S39;
-            float a2_2 = _S40 - x2_2 * x2_2 - y2_2 * y2_2;
+            float y2_2 = y0_3 - _S40;
+            float a2_2 = _S41 - x2_2 * x2_2 - y2_2 * y2_2;
             if(a2_2 > 0.0)
             {
-                float _S48 = a2_2 * a2_2;
-                value_2 = value_1 + _S48 * _S48 * fnlGradCoord2_0(seed_10, i_5 - int(501125321), j_3, x2_2, y2_2);
+                float _S49 = a2_2 * a2_2;
+                value_2 = value_1 + _S49 * _S49 * fnlGradCoord2_0(seed_11, i_5 - int(501125321), j_3, x2_2, y2_2);
             }
             else
             {
@@ -597,12 +629,12 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
         else
         {
             float x2_3 = x0_3 + (as_type<float>((3209291421U)));
-            float y2_3 = y0_3 + _S39;
-            float a2_3 = _S40 - x2_3 * x2_3 - y2_3 * y2_3;
+            float y2_3 = y0_3 + _S40;
+            float a2_3 = _S41 - x2_3 * x2_3 - y2_3 * y2_3;
             if(a2_3 > 0.0)
             {
-                float _S49 = a2_3 * a2_3;
-                value_2 = value_1 + _S49 * _S49 * fnlGradCoord2_0(seed_10, i1_0, j_3, x2_3, y2_3);
+                float _S50 = a2_3 * a2_3;
+                value_2 = value_1 + _S50 * _S50 * fnlGradCoord2_0(seed_11, i1_0, j_3, x2_3, y2_3);
             }
             else
             {
@@ -611,24 +643,24 @@ float fnlSingleOpenSimplex2S2D_0(int seed_10, float x_5, float y_5)
         }
         if(yi_2 < xmyi_0)
         {
-            float x2_4 = x0_3 - _S39;
+            float x2_4 = x0_3 - _S40;
             float y2_4 = y0_3 - (as_type<float>((3209291421U)));
-            float a2_4 = _S40 - x2_4 * x2_4 - y2_4 * y2_4;
+            float a2_4 = _S41 - x2_4 * x2_4 - y2_4 * y2_4;
             if(a2_4 > 0.0)
             {
-                float _S50 = a2_4 * a2_4;
-                value_2 = value_2 + _S50 * _S50 * fnlGradCoord2_0(seed_10, i_5, j_3 - int(1136930381), x2_4, y2_4);
+                float _S51 = a2_4 * a2_4;
+                value_2 = value_2 + _S51 * _S51 * fnlGradCoord2_0(seed_11, i_5, j_3 - int(1136930381), x2_4, y2_4);
             }
         }
         else
         {
-            float x2_5 = x0_3 + _S39;
+            float x2_5 = x0_3 + _S40;
             float y2_5 = y0_3 + (as_type<float>((3209291421U)));
-            float a2_5 = _S40 - x2_5 * x2_5 - y2_5 * y2_5;
+            float a2_5 = _S41 - x2_5 * x2_5 - y2_5 * y2_5;
             if(a2_5 > 0.0)
             {
-                float _S51 = a2_5 * a2_5;
-                value_2 = value_2 + _S51 * _S51 * fnlGradCoord2_0(seed_10, i_5, j1_0, x2_5, y2_5);
+                float _S52 = a2_5 * a2_5;
+                value_2 = value_2 + _S52 * _S52 * fnlGradCoord2_0(seed_11, i_5, j1_0, x2_5, y2_5);
             }
         }
     }
@@ -665,64 +697,64 @@ float fnlCellularDistance2_0(int distanceFunction_0, float vecX_0, float vecY_0)
 
 float fnlFastMin_0(float a_3, float b_5)
 {
-    float _S52;
+    float _S53;
     if(a_3 < b_5)
     {
-        _S52 = a_3;
+        _S53 = a_3;
     }
     else
     {
-        _S52 = b_5;
-    }
-    return _S52;
-}
-
-float fnlFastMax_0(float a_4, float b_6)
-{
-    float _S53;
-    if(a_4 > b_6)
-    {
-        _S53 = a_4;
-    }
-    else
-    {
-        _S53 = b_6;
+        _S53 = b_5;
     }
     return _S53;
 }
 
-float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distance0_0, float distance1_0, int closestHash_0)
+float fnlFastMax_0(float a_4, float b_6)
 {
-    bool _S54;
-    if(distanceFunction_1 == int(0))
+    float _S54;
+    if(a_4 > b_6)
     {
-        _S54 = returnType_0 != int(0);
+        _S54 = a_4;
     }
     else
     {
-        _S54 = false;
+        _S54 = b_6;
     }
-    float _S55;
-    float _S56;
-    if(_S54)
+    return _S54;
+}
+
+float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distance0_0, float distance1_0, int closestHash_0)
+{
+    bool _S55;
+    if(distanceFunction_1 == int(0))
     {
-        float _S57 = sqrt(distance0_0);
+        _S55 = returnType_0 != int(0);
+    }
+    else
+    {
+        _S55 = false;
+    }
+    float _S56;
+    float _S57;
+    if(_S55)
+    {
+        float _S58 = sqrt(distance0_0);
         if(returnType_0 != int(1))
         {
-            _S55 = sqrt(distance1_0);
+            _S56 = sqrt(distance1_0);
         }
         else
         {
-            _S55 = distance1_0;
+            _S56 = distance1_0;
         }
-        float _S58 = _S55;
-        _S55 = _S57;
+        float _S59 = _S56;
         _S56 = _S58;
+        _S57 = _S59;
     }
     else
     {
-        _S55 = distance0_0;
-        _S56 = distance1_0;
+        _S56 = distance0_0;
+        _S57 = distance1_0;
     }
     switch(returnType_0)
     {
@@ -732,27 +764,27 @@ float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distan
         }
     case int(1):
         {
-            return _S55 - 1.0;
+            return _S56 - 1.0;
         }
     case int(2):
         {
-            return _S56 - 1.0;
+            return _S57 - 1.0;
         }
     case int(3):
         {
-            return (_S56 + _S55) * 0.5 - 1.0;
+            return (_S57 + _S56) * 0.5 - 1.0;
         }
     case int(4):
         {
-            return _S56 - _S55 - 1.0;
+            return _S57 - _S56 - 1.0;
         }
     case int(5):
         {
-            return _S56 * _S55 * 0.5 - 1.0;
+            return _S57 * _S56 * 0.5 - 1.0;
         }
     case int(6):
         {
-            return _S55 / _S56 - 1.0;
+            return _S56 / _S57 - 1.0;
         }
     default:
         {
@@ -761,107 +793,107 @@ float fnlCellularResult_0(int distanceFunction_1, int returnType_0, float distan
     }
 }
 
-float fnlSingleCellular2D_0(int seed_11, float x_6, float y_6, int distanceFunction_2, int returnType_1, float jitterModifier_0)
+float fnlSingleCellular2D_0(int seed_12, float x_6, float y_6, int distanceFunction_2, int returnType_1, float jitterModifier_0)
 {
     int xr_0 = fnlRoundLattice_0(x_6);
     int yr_0 = fnlRoundLattice_0(y_6);
-    float _S59 = float(xr_0) - x_6;
-    float _S60 = float(yr_0) - y_6;
-    float _S61 = (as_type<float>((2139095039U)));
-    float _S62 = (as_type<float>((1054851214U))) * jitterModifier_0;
-    int _S63 = (xr_0 - int(1)) * int(501125321);
-    int _S64 = (yr_0 - int(1)) * int(1136930381);
-    int hash_4 = fnlHash2_0(seed_11, _S63, _S64);
+    float _S60 = float(xr_0) - x_6;
+    float _S61 = float(yr_0) - y_6;
+    float _S62 = (as_type<float>((2139095039U)));
+    float _S63 = (as_type<float>((1054851214U))) * jitterModifier_0;
+    int _S64 = (xr_0 - int(1)) * int(501125321);
+    int _S65 = (yr_0 - int(1)) * int(1136930381);
+    int hash_4 = fnlHash2_0(seed_12, _S64, _S65);
     int idx_0 = hash_4 & int(510);
-    float _S65 = -1.0 + _S59;
     float _S66 = -1.0 + _S60;
-    float newDistance_0 = fnlCellularDistance2_0(distanceFunction_2, _S65 + FNL_RAND_VECS_2D_0[idx_0] * _S62, _S66 + FNL_RAND_VECS_2D_0[idx_0 | int(1)] * _S62);
-    float _S67 = fnlFastMax_0(fnlFastMin_0(_S61, newDistance_0), _S61);
+    float _S67 = -1.0 + _S61;
+    float newDistance_0 = fnlCellularDistance2_0(distanceFunction_2, _S66 + FNL_RAND_VECS_2D_0[idx_0] * _S63, _S67 + FNL_RAND_VECS_2D_0[idx_0 | int(1)] * _S63);
+    float _S68 = fnlFastMax_0(fnlFastMin_0(_S62, newDistance_0), _S62);
     float distance0_1;
     int closestHash_1;
-    if(newDistance_0 < _S61)
+    if(newDistance_0 < _S62)
     {
         distance0_1 = newDistance_0;
         closestHash_1 = hash_4;
     }
     else
     {
-        distance0_1 = _S61;
+        distance0_1 = _S62;
         closestHash_1 = int(0);
     }
-    int yPrimed_2 = _S64 + int(1136930381);
-    int hash_5 = fnlHash2_0(seed_11, _S63, yPrimed_2);
+    int yPrimed_2 = _S65 + int(1136930381);
+    int hash_5 = fnlHash2_0(seed_12, _S64, yPrimed_2);
     int idx_1 = hash_5 & int(510);
-    float newDistance_1 = fnlCellularDistance2_0(distanceFunction_2, _S65 + FNL_RAND_VECS_2D_0[idx_1] * _S62, _S60 + FNL_RAND_VECS_2D_0[idx_1 | int(1)] * _S62);
-    float _S68 = fnlFastMax_0(fnlFastMin_0(_S67, newDistance_1), distance0_1);
+    float newDistance_1 = fnlCellularDistance2_0(distanceFunction_2, _S66 + FNL_RAND_VECS_2D_0[idx_1] * _S63, _S61 + FNL_RAND_VECS_2D_0[idx_1 | int(1)] * _S63);
+    float _S69 = fnlFastMax_0(fnlFastMin_0(_S68, newDistance_1), distance0_1);
     if(newDistance_1 < distance0_1)
     {
         distance0_1 = newDistance_1;
         closestHash_1 = hash_5;
     }
     int yPrimed_3 = yPrimed_2 + int(1136930381);
-    int hash_6 = fnlHash2_0(seed_11, _S63, yPrimed_3);
+    int hash_6 = fnlHash2_0(seed_12, _S64, yPrimed_3);
     int idx_2 = hash_6 & int(510);
-    float _S69 = 1.0 + _S60;
-    float newDistance_2 = fnlCellularDistance2_0(distanceFunction_2, _S65 + FNL_RAND_VECS_2D_0[idx_2] * _S62, _S69 + FNL_RAND_VECS_2D_0[idx_2 | int(1)] * _S62);
-    float distance1_1 = fnlFastMax_0(fnlFastMin_0(_S68, newDistance_2), distance0_1);
+    float _S70 = 1.0 + _S61;
+    float newDistance_2 = fnlCellularDistance2_0(distanceFunction_2, _S66 + FNL_RAND_VECS_2D_0[idx_2] * _S63, _S70 + FNL_RAND_VECS_2D_0[idx_2 | int(1)] * _S63);
+    float distance1_1 = fnlFastMax_0(fnlFastMin_0(_S69, newDistance_2), distance0_1);
     if(newDistance_2 < distance0_1)
     {
         distance0_1 = newDistance_2;
         closestHash_1 = hash_6;
     }
-    int xPrimed_2 = _S63 + int(501125321);
-    int hash_7 = fnlHash2_0(seed_11, xPrimed_2, _S64);
+    int xPrimed_2 = _S64 + int(501125321);
+    int hash_7 = fnlHash2_0(seed_12, xPrimed_2, _S65);
     int idx_3 = hash_7 & int(510);
-    float newDistance_3 = fnlCellularDistance2_0(distanceFunction_2, _S59 + FNL_RAND_VECS_2D_0[idx_3] * _S62, _S66 + FNL_RAND_VECS_2D_0[idx_3 | int(1)] * _S62);
-    float _S70 = fnlFastMax_0(fnlFastMin_0(distance1_1, newDistance_3), distance0_1);
+    float newDistance_3 = fnlCellularDistance2_0(distanceFunction_2, _S60 + FNL_RAND_VECS_2D_0[idx_3] * _S63, _S67 + FNL_RAND_VECS_2D_0[idx_3 | int(1)] * _S63);
+    float _S71 = fnlFastMax_0(fnlFastMin_0(distance1_1, newDistance_3), distance0_1);
     if(newDistance_3 < distance0_1)
     {
         distance0_1 = newDistance_3;
         closestHash_1 = hash_7;
     }
-    int hash_8 = fnlHash2_0(seed_11, xPrimed_2, yPrimed_2);
+    int hash_8 = fnlHash2_0(seed_12, xPrimed_2, yPrimed_2);
     int idx_4 = hash_8 & int(510);
-    float newDistance_4 = fnlCellularDistance2_0(distanceFunction_2, _S59 + FNL_RAND_VECS_2D_0[idx_4] * _S62, _S60 + FNL_RAND_VECS_2D_0[idx_4 | int(1)] * _S62);
-    float _S71 = fnlFastMax_0(fnlFastMin_0(_S70, newDistance_4), distance0_1);
+    float newDistance_4 = fnlCellularDistance2_0(distanceFunction_2, _S60 + FNL_RAND_VECS_2D_0[idx_4] * _S63, _S61 + FNL_RAND_VECS_2D_0[idx_4 | int(1)] * _S63);
+    float _S72 = fnlFastMax_0(fnlFastMin_0(_S71, newDistance_4), distance0_1);
     if(newDistance_4 < distance0_1)
     {
         distance0_1 = newDistance_4;
         closestHash_1 = hash_8;
     }
-    int hash_9 = fnlHash2_0(seed_11, xPrimed_2, yPrimed_3);
+    int hash_9 = fnlHash2_0(seed_12, xPrimed_2, yPrimed_3);
     int idx_5 = hash_9 & int(510);
-    float newDistance_5 = fnlCellularDistance2_0(distanceFunction_2, _S59 + FNL_RAND_VECS_2D_0[idx_5] * _S62, _S69 + FNL_RAND_VECS_2D_0[idx_5 | int(1)] * _S62);
-    float distance1_2 = fnlFastMax_0(fnlFastMin_0(_S71, newDistance_5), distance0_1);
+    float newDistance_5 = fnlCellularDistance2_0(distanceFunction_2, _S60 + FNL_RAND_VECS_2D_0[idx_5] * _S63, _S70 + FNL_RAND_VECS_2D_0[idx_5 | int(1)] * _S63);
+    float distance1_2 = fnlFastMax_0(fnlFastMin_0(_S72, newDistance_5), distance0_1);
     if(newDistance_5 < distance0_1)
     {
         distance0_1 = newDistance_5;
         closestHash_1 = hash_9;
     }
     int xPrimed_3 = xPrimed_2 + int(501125321);
-    int hash_10 = fnlHash2_0(seed_11, xPrimed_3, _S64);
+    int hash_10 = fnlHash2_0(seed_12, xPrimed_3, _S65);
     int idx_6 = hash_10 & int(510);
-    float _S72 = 1.0 + _S59;
-    float newDistance_6 = fnlCellularDistance2_0(distanceFunction_2, _S72 + FNL_RAND_VECS_2D_0[idx_6] * _S62, _S66 + FNL_RAND_VECS_2D_0[idx_6 | int(1)] * _S62);
-    float _S73 = fnlFastMax_0(fnlFastMin_0(distance1_2, newDistance_6), distance0_1);
+    float _S73 = 1.0 + _S60;
+    float newDistance_6 = fnlCellularDistance2_0(distanceFunction_2, _S73 + FNL_RAND_VECS_2D_0[idx_6] * _S63, _S67 + FNL_RAND_VECS_2D_0[idx_6 | int(1)] * _S63);
+    float _S74 = fnlFastMax_0(fnlFastMin_0(distance1_2, newDistance_6), distance0_1);
     if(newDistance_6 < distance0_1)
     {
         distance0_1 = newDistance_6;
         closestHash_1 = hash_10;
     }
-    int hash_11 = fnlHash2_0(seed_11, xPrimed_3, yPrimed_2);
+    int hash_11 = fnlHash2_0(seed_12, xPrimed_3, yPrimed_2);
     int idx_7 = hash_11 & int(510);
-    float newDistance_7 = fnlCellularDistance2_0(distanceFunction_2, _S72 + FNL_RAND_VECS_2D_0[idx_7] * _S62, _S60 + FNL_RAND_VECS_2D_0[idx_7 | int(1)] * _S62);
-    float _S74 = fnlFastMax_0(fnlFastMin_0(_S73, newDistance_7), distance0_1);
+    float newDistance_7 = fnlCellularDistance2_0(distanceFunction_2, _S73 + FNL_RAND_VECS_2D_0[idx_7] * _S63, _S61 + FNL_RAND_VECS_2D_0[idx_7 | int(1)] * _S63);
+    float _S75 = fnlFastMax_0(fnlFastMin_0(_S74, newDistance_7), distance0_1);
     if(newDistance_7 < distance0_1)
     {
         distance0_1 = newDistance_7;
         closestHash_1 = hash_11;
     }
-    int hash_12 = fnlHash2_0(seed_11, xPrimed_3, yPrimed_3);
+    int hash_12 = fnlHash2_0(seed_12, xPrimed_3, yPrimed_3);
     int idx_8 = hash_12 & int(510);
-    float newDistance_8 = fnlCellularDistance2_0(distanceFunction_2, _S72 + FNL_RAND_VECS_2D_0[idx_8] * _S62, _S69 + FNL_RAND_VECS_2D_0[idx_8 | int(1)] * _S62);
-    float distance1_3 = fnlFastMax_0(fnlFastMin_0(_S74, newDistance_8), distance0_1);
+    float newDistance_8 = fnlCellularDistance2_0(distanceFunction_2, _S73 + FNL_RAND_VECS_2D_0[idx_8] * _S63, _S70 + FNL_RAND_VECS_2D_0[idx_8 | int(1)] * _S63);
+    float distance1_3 = fnlFastMax_0(fnlFastMin_0(_S75, newDistance_8), distance0_1);
     if(newDistance_8 < distance0_1)
     {
         distance0_1 = newDistance_8;
@@ -875,7 +907,7 @@ float fnlInterpQuintic_0(float t_6)
     return t_6 * t_6 * t_6 * (t_6 * (t_6 * 6.0 - 15.0) + 10.0);
 }
 
-float fnlSinglePerlin2D_0(int seed_12, float x_7, float y_7)
+float fnlSinglePerlin2D_0(int seed_13, float x_7, float y_7)
 {
     float cellX_3 = floor(x_7);
     float cellY_3 = floor(y_7);
@@ -888,30 +920,30 @@ float fnlSinglePerlin2D_0(int seed_12, float x_7, float y_7)
     int y0_4 = int(cellY_3) * int(1136930381);
     int x1_5 = x0_4 + int(501125321);
     int y1_5 = y0_4 + int(1136930381);
-    return fnlLerp_0(fnlLerp_0(fnlGradCoord2_0(seed_12, x0_4, y0_4, xd0_0, yd0_0), fnlGradCoord2_0(seed_12, x1_5, y0_4, xd1_0, yd0_0), xs_1), fnlLerp_0(fnlGradCoord2_0(seed_12, x0_4, y1_5, xd0_0, yd1_0), fnlGradCoord2_0(seed_12, x1_5, y1_5, xd1_0, yd1_0), xs_1), fnlInterpQuintic_0(yd0_0)) * (as_type<float>((1068916438U)));
+    return fnlLerp_0(fnlLerp_0(fnlGradCoord2_0(seed_13, x0_4, y0_4, xd0_0, yd0_0), fnlGradCoord2_0(seed_13, x1_5, y0_4, xd1_0, yd0_0), xs_1), fnlLerp_0(fnlGradCoord2_0(seed_13, x0_4, y1_5, xd0_0, yd1_0), fnlGradCoord2_0(seed_13, x1_5, y1_5, xd1_0, yd1_0), xs_1), fnlInterpQuintic_0(yd0_0)) * (as_type<float>((1068916438U)));
 }
 
-float fnlValCoord2_0(int seed_13, int xPrimed_4, int yPrimed_4)
+float fnlValCoord2_0(int seed_14, int xPrimed_4, int yPrimed_4)
 {
-    int hash_13 = fnlHash2_0(seed_13, xPrimed_4, yPrimed_4);
+    int hash_13 = fnlHash2_0(seed_14, xPrimed_4, yPrimed_4);
     int hash_14 = hash_13 * hash_13;
     return float(hash_14 ^ (hash_14 << 19U)) * (as_type<float>((805306368U)));
 }
 
 float fnlCubicLerp_0(float a_5, float b_7, float c_2, float d_0, float t_7)
 {
-    float _S75 = a_5 - b_7;
-    float p_2 = d_0 - c_2 - _S75;
-    float _S76 = t_7 * t_7;
-    return _S76 * t_7 * p_2 + _S76 * (_S75 - p_2) + t_7 * (c_2 - a_5) + b_7;
+    float _S76 = a_5 - b_7;
+    float p_2 = d_0 - c_2 - _S76;
+    float _S77 = t_7 * t_7;
+    return _S77 * t_7 * p_2 + _S77 * (_S76 - p_2) + t_7 * (c_2 - a_5) + b_7;
 }
 
-float fnlValueCubicRow2_0(int seed_14, int x0_5, int x1_6, int x2_6, int x3_2, int y_8, float xs_2)
+float fnlValueCubicRow2_0(int seed_15, int x0_5, int x1_6, int x2_6, int x3_2, int y_8, float xs_2)
 {
-    return fnlCubicLerp_0(fnlValCoord2_0(seed_14, x0_5, y_8), fnlValCoord2_0(seed_14, x1_6, y_8), fnlValCoord2_0(seed_14, x2_6, y_8), fnlValCoord2_0(seed_14, x3_2, y_8), xs_2);
+    return fnlCubicLerp_0(fnlValCoord2_0(seed_15, x0_5, y_8), fnlValCoord2_0(seed_15, x1_6, y_8), fnlValCoord2_0(seed_15, x2_6, y_8), fnlValCoord2_0(seed_15, x3_2, y_8), xs_2);
 }
 
-float fnlSingleValueCubic2D_0(int seed_15, float x_8, float y_9)
+float fnlSingleValueCubic2D_0(int seed_16, float x_8, float y_9)
 {
     float cellX_4 = floor(x_8);
     float cellY_4 = floor(y_9);
@@ -921,10 +953,10 @@ float fnlSingleValueCubic2D_0(int seed_15, float x_8, float y_9)
     int x0_6 = x1_7 - int(501125321);
     int x2_7 = x1_7 + int(501125321);
     int x3_3 = x1_7 + int(1002250642);
-    return fnlCubicLerp_0(fnlValueCubicRow2_0(seed_15, x0_6, x1_7, x2_7, x3_3, y1_6 - int(1136930381), xs_3), fnlValueCubicRow2_0(seed_15, x0_6, x1_7, x2_7, x3_3, y1_6, xs_3), fnlValueCubicRow2_0(seed_15, x0_6, x1_7, x2_7, x3_3, y1_6 + int(1136930381), xs_3), fnlValueCubicRow2_0(seed_15, x0_6, x1_7, x2_7, x3_3, y1_6 + int(-2021106534), xs_3), y_9 - cellY_4) * (as_type<float>((1055100473U)));
+    return fnlCubicLerp_0(fnlValueCubicRow2_0(seed_16, x0_6, x1_7, x2_7, x3_3, y1_6 - int(1136930381), xs_3), fnlValueCubicRow2_0(seed_16, x0_6, x1_7, x2_7, x3_3, y1_6, xs_3), fnlValueCubicRow2_0(seed_16, x0_6, x1_7, x2_7, x3_3, y1_6 + int(1136930381), xs_3), fnlValueCubicRow2_0(seed_16, x0_6, x1_7, x2_7, x3_3, y1_6 + int(-2021106534), xs_3), y_9 - cellY_4) * (as_type<float>((1055100473U)));
 }
 
-float fnlSingleValue2D_0(int seed_16, float x_9, float y_10)
+float fnlSingleValue2D_0(int seed_17, float x_9, float y_10)
 {
     float cellX_5 = floor(x_9);
     float cellY_5 = floor(y_10);
@@ -933,36 +965,36 @@ float fnlSingleValue2D_0(int seed_16, float x_9, float y_10)
     int y0_5 = int(cellY_5) * int(1136930381);
     int x1_8 = x0_7 + int(501125321);
     int y1_7 = y0_5 + int(1136930381);
-    return fnlLerp_0(fnlLerp_0(fnlValCoord2_0(seed_16, x0_7, y0_5), fnlValCoord2_0(seed_16, x1_8, y0_5), xs_4), fnlLerp_0(fnlValCoord2_0(seed_16, x0_7, y1_7), fnlValCoord2_0(seed_16, x1_8, y1_7), xs_4), fnlInterpHermite_0(y_10 - cellY_5));
+    return fnlLerp_0(fnlLerp_0(fnlValCoord2_0(seed_17, x0_7, y0_5), fnlValCoord2_0(seed_17, x1_8, y0_5), xs_4), fnlLerp_0(fnlValCoord2_0(seed_17, x0_7, y1_7), fnlValCoord2_0(seed_17, x1_8, y1_7), xs_4), fnlInterpHermite_0(y_10 - cellY_5));
 }
 
-float fnlGenSingle2D_0(const FnlSettings_0 thread* s_6, int seed_17, float x_10, float y_11)
+float fnlGenSingle2D_0(const FnlSettings_0 thread* s_6, int seed_18, float x_10, float y_11)
 {
     switch(s_6->noiseType_0)
     {
     case int(0):
         {
-            return fnlSingleSimplex2D_0(seed_17, x_10, y_11);
+            return fnlSingleSimplex2D_0(seed_18, x_10, y_11);
         }
     case int(1):
         {
-            return fnlSingleOpenSimplex2S2D_0(seed_17, x_10, y_11);
+            return fnlSingleOpenSimplex2S2D_0(seed_18, x_10, y_11);
         }
     case int(2):
         {
-            return fnlSingleCellular2D_0(seed_17, x_10, y_11, s_6->cellularDistanceFunction_0, s_6->cellularReturnType_0, s_6->cellularJitter_0);
+            return fnlSingleCellular2D_0(seed_18, x_10, y_11, s_6->cellularDistanceFunction_0, s_6->cellularReturnType_0, s_6->cellularJitter_0);
         }
     case int(3):
         {
-            return fnlSinglePerlin2D_0(seed_17, x_10, y_11);
+            return fnlSinglePerlin2D_0(seed_18, x_10, y_11);
         }
     case int(4):
         {
-            return fnlSingleValueCubic2D_0(seed_17, x_10, y_11);
+            return fnlSingleValueCubic2D_0(seed_18, x_10, y_11);
         }
     case int(5):
         {
-            return fnlSingleValue2D_0(seed_17, x_10, y_11);
+            return fnlSingleValue2D_0(seed_18, x_10, y_11);
         }
     default:
         {
@@ -973,23 +1005,23 @@ float fnlGenSingle2D_0(const FnlSettings_0 thread* s_6, int seed_17, float x_10,
 
 float fnlPingPong_0(float t_8)
 {
-    float _S77 = t_8 - float(int(t_8 * 0.5) * int(2));
-    float _S78;
-    if(_S77 < 1.0)
+    float _S78 = t_8 - float(int(t_8 * 0.5) * int(2));
+    float _S79;
+    if(_S78 < 1.0)
     {
-        _S78 = _S77;
+        _S79 = _S78;
     }
     else
     {
-        _S78 = 2.0 - _S77;
+        _S79 = 2.0 - _S78;
     }
-    return _S78;
+    return _S79;
 }
 
 float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_7, int type_0, bool clampFbm_0, float value_3)
 {
     float weight_0;
-    float _S79;
+    float _S80;
     if(type_0 == int(1))
     {
         float v_0 = value_3 + 1.0;
@@ -1002,107 +1034,107 @@ float2 fnlFractalOctave_0(const FnlSettings_0 thread* s_7, int type_0, bool clam
             weight_0 = v_0;
         }
         weight_0 = weight_0 * 0.5;
-        _S79 = value_3;
+        _S80 = value_3;
     }
     else
     {
         if(type_0 == int(2))
         {
-            float _S80 = abs(value_3);
-            float _S81 = 1.0 - 2.0 * _S80;
-            weight_0 = 1.0 - _S80;
-            _S79 = _S81;
+            float _S81 = abs(value_3);
+            float _S82 = 1.0 - 2.0 * _S81;
+            weight_0 = 1.0 - _S81;
+            _S80 = _S82;
         }
         else
         {
             if(type_0 == int(3))
             {
                 float weight_1 = fnlPingPong_0((value_3 + 1.0) * s_7->pingPongStrength_0);
-                float _S82 = (weight_1 - 0.5) * 2.0;
+                float _S83 = (weight_1 - 0.5) * 2.0;
                 weight_0 = weight_1;
-                _S79 = _S82;
+                _S80 = _S83;
             }
             else
             {
                 float weight_2 = abs(value_3);
-                float _S83 = weight_2 * 2.0 - 1.0;
+                float _S84 = weight_2 * 2.0 - 1.0;
                 weight_0 = weight_2;
-                _S79 = _S83;
+                _S80 = _S84;
             }
         }
     }
-    return float2(weight_0, _S79);
+    return float2(weight_0, _S80);
 }
 
-float fnlFractal2D_0(const FnlSettings_0 thread* s_8, int type_1, int seed_18, int octaves_3, float x_11, float y_12)
+float fnlFractal2D_0(const FnlSettings_0 thread* s_8, int type_1, int seed_19, int octaves_4, float x_11, float y_12)
 {
     int i_6;
-    int _S84;
+    int _S85;
     float weight_3;
     float scale_0;
     float amplitude_0;
     if(type_1 == int(7))
     {
-        float _S85 = fnlGenSingle2D_0(s_8, seed_18, x_11, y_12);
-        float sum_0 = _S85 + 1.0;
-        int _S86 = seed_18 + int(1);
-        float _S87 = s_8->gain_0;
-        float _S88 = s_8->lacunarity_0;
+        float _S86 = fnlGenSingle2D_0(s_8, seed_19, x_11, y_12);
+        float sum_0 = _S86 + 1.0;
+        int _S87 = seed_19 + int(1);
+        float _S88 = s_8->gain_0;
+        float _S89 = s_8->lacunarity_0;
         i_6 = int(1);
         weight_3 = sum_0;
-        _S84 = _S86;
+        _S85 = _S87;
         scale_0 = s_8->lacunarity_0;
         amplitude_0 = s_8->gain_0;
         float sum_1 = sum_0;
         for(;;)
         {
-            if(i_6 < octaves_3)
+            if(i_6 < octaves_4)
             {
             }
             else
             {
                 break;
             }
-            float _S89 = min(weight_3, 1.0);
-            float _S90 = fnlGenSingle2D_0(s_8, _S84, x_11 * scale_0, y_12 * scale_0);
-            int _S91 = _S84 + int(1);
-            float _S92 = _S89 * ((_S90 + 1.0) * amplitude_0);
-            float sum_2 = sum_1 + _S92;
-            float amplitude_1 = amplitude_0 * _S87;
-            float scale_1 = scale_0 * _S88;
+            float _S90 = min(weight_3, 1.0);
+            float _S91 = fnlGenSingle2D_0(s_8, _S85, x_11 * scale_0, y_12 * scale_0);
+            int _S92 = _S85 + int(1);
+            float _S93 = _S90 * ((_S91 + 1.0) * amplitude_0);
+            float sum_2 = sum_1 + _S93;
+            float amplitude_1 = amplitude_0 * _S88;
+            float scale_1 = scale_0 * _S89;
             i_6 = i_6 + int(1);
-            weight_3 = _S92;
-            _S84 = _S91;
+            weight_3 = _S93;
+            _S85 = _S92;
             scale_0 = scale_1;
             amplitude_0 = amplitude_1;
             sum_1 = sum_2;
         }
-        float _S93 = fnlFractalBounding_0(s_8, octaves_3);
-        return sum_1 * _S93 - 1.0;
+        float _S94 = fnlFractalBounding_0(s_8, octaves_4);
+        return sum_1 * _S94 - 1.0;
     }
-    float _S94 = fnlFractalBounding_0(s_8, octaves_3);
+    float _S95 = fnlFractalBounding_0(s_8, octaves_4);
     i_6 = int(0);
-    _S84 = seed_18;
+    _S85 = seed_19;
     weight_3 = 1.0;
-    scale_0 = _S94;
+    scale_0 = _S95;
     amplitude_0 = 0.0;
     for(;;)
     {
-        if(i_6 < octaves_3)
+        if(i_6 < octaves_4)
         {
         }
         else
         {
             break;
         }
-        float _S95 = fnlGenSingle2D_0(s_8, _S84, x_11 * weight_3, y_12 * weight_3);
-        float2 _S96 = fnlFractalOctave_0(s_8, type_1, true, _S95);
-        int _S97 = _S84 + int(1);
-        float sum_3 = amplitude_0 + _S96.y * scale_0;
-        float amplitude_2 = scale_0 * fnlLerp_0(1.0, _S96.x, s_8->weightedStrength_0) * s_8->gain_0;
+        float _S96 = fnlGenSingle2D_0(s_8, _S85, x_11 * weight_3, y_12 * weight_3);
+        float2 _S97 = fnlFractalOctave_0(s_8, type_1, true, _S96);
+        int _S98 = _S85 + int(1);
+        float sum_3 = amplitude_0 + _S97.y * scale_0;
+        float amplitude_2 = scale_0 * fnlLerp_0(1.0, _S97.x, s_8->weightedStrength_0) * s_8->gain_0;
         float scale_2 = weight_3 * s_8->lacunarity_0;
         i_6 = i_6 + int(1);
-        _S84 = _S97;
+        _S85 = _S98;
         weight_3 = scale_2;
         scale_0 = amplitude_2;
         amplitude_0 = sum_3;
@@ -1110,60 +1142,60 @@ float fnlFractal2D_0(const FnlSettings_0 thread* s_8, int type_1, int seed_18, i
     return amplitude_0;
 }
 
-float fnlGetNoiseWithSeed2D_0(const FnlSettings_0 thread* s_9, int seed_19, float x_12, float y_13)
+float fnlGetNoiseWithSeed2D_0(const FnlSettings_0 thread* s_9, int seed_20, float x_12, float y_13)
 {
-    float _S98 = x_12 * s_9->frequency_0;
-    float _S99 = y_13 * s_9->frequency_0;
-    int _S100 = s_9->noiseType_0;
-    bool _S101;
+    float _S99 = x_12 * s_9->frequency_0;
+    float _S100 = y_13 * s_9->frequency_0;
+    int _S101 = s_9->noiseType_0;
+    bool _S102;
     if((s_9->noiseType_0) == int(0))
     {
-        _S101 = true;
+        _S102 = true;
     }
     else
     {
-        _S101 = _S100 == int(1);
+        _S102 = _S101 == int(1);
     }
-    float _S102;
     float _S103;
-    if(_S101)
+    float _S104;
+    if(_S102)
     {
-        float t_9 = (_S98 + _S99) * (as_type<float>((1052469167U)));
-        float _S104 = _S99 + t_9;
-        _S102 = _S98 + t_9;
-        _S103 = _S104;
+        float t_9 = (_S99 + _S100) * (as_type<float>((1052469167U)));
+        float _S105 = _S100 + t_9;
+        _S103 = _S99 + t_9;
+        _S104 = _S105;
     }
     else
     {
-        _S102 = _S98;
         _S103 = _S99;
+        _S104 = _S100;
     }
-    int _S105 = s_9->fractalType_0;
+    int _S106 = s_9->fractalType_0;
     if(fnlIsNoiseFractal_0(s_9->fractalType_0))
     {
-        float _S106 = fnlFractal2D_0(s_9, _S105, seed_19, s_9->octaves_0, _S102, _S103);
-        return _S106;
+        float _S107 = fnlFractal2D_0(s_9, _S106, seed_20, s_9->octaves_0, _S103, _S104);
+        return _S107;
     }
-    float _S107 = fnlGenSingle2D_0(s_9, seed_19, _S102, _S103);
-    return _S107;
+    float _S108 = fnlGenSingle2D_0(s_9, seed_20, _S103, _S104);
+    return _S108;
 }
 
 float fnlGetNoise2D_0(const FnlSettings_0 thread* s_10, float x_13, float y_14)
 {
-    float _S108 = fnlGetNoiseWithSeed2D_0(s_10, s_10->seed_0, x_13, y_14);
-    return _S108;
+    float _S109 = fnlGetNoiseWithSeed2D_0(s_10, s_10->seed_0, x_13, y_14);
+    return _S109;
 }
 
 struct NoiseWarpGrid2DParams_0
 {
-    int seed_20;
-    float frequency_4;
+    int seed_21;
+    float frequency_5;
     int noiseType_2;
-    int rotationType3D_2;
-    int fractalType_3;
-    int octaves_4;
-    float lacunarity_2;
-    float gain_2;
+    int rotationType3D_3;
+    int fractalType_4;
+    int octaves_5;
+    float lacunarity_3;
+    float gain_3;
     float weightedStrength_2;
     float pingPongStrength_2;
     int cellularDistanceFunction_2;
@@ -1178,7 +1210,7 @@ struct NoiseWarpGrid2DParams_0
     int warpOctaves_0;
     float warpLacunarity_0;
     float warpGain_0;
-    int warpType_0;
+    int warpType_1;
     float warpAmp_2;
     uint width_0;
     uint height_0;
@@ -1200,50 +1232,24 @@ struct KernelContext_0
     thread KernelContext_0 kernelContext_0;
     (&kernelContext_0)->p_3 = p_4;
     (&kernelContext_0)->o_4 = o_5;
-    uint _S109 = id_0.x;
-    bool _S110;
-    if(_S109 < (p_4->width_0))
+    uint _S110 = id_0.x;
+    bool _S111;
+    if(_S110 < (p_4->width_0))
     {
-        _S110 = (id_0.y) < ((&kernelContext_0)->p_3->height_0);
+        _S111 = (id_0.y) < ((&kernelContext_0)->p_3->height_0);
     }
     else
     {
-        _S110 = false;
+        _S111 = false;
     }
-    if(_S110)
+    if(_S111)
     {
-        FnlSettings_0 s_11 = noiseSettings_0((&kernelContext_0)->p_3->seed_20, (&kernelContext_0)->p_3->frequency_4, (&kernelContext_0)->p_3->noiseType_2, (&kernelContext_0)->p_3->rotationType3D_2, (&kernelContext_0)->p_3->fractalType_3, (&kernelContext_0)->p_3->octaves_4, (&kernelContext_0)->p_3->lacunarity_2, (&kernelContext_0)->p_3->gain_2, (&kernelContext_0)->p_3->weightedStrength_2, (&kernelContext_0)->p_3->pingPongStrength_2, (&kernelContext_0)->p_3->cellularDistanceFunction_2, (&kernelContext_0)->p_3->cellularReturnType_2, (&kernelContext_0)->p_3->cellularJitter_2, (&kernelContext_0)->p_3->domainWarpType_2, (&kernelContext_0)->p_3->domainWarpAmp_2);
-        thread FnlSettings_0 w_0 = fnlDefaultSettings_0();
-        (&w_0)->seed_0 = (&kernelContext_0)->p_3->warpSeed_0;
-        (&w_0)->frequency_0 = (&kernelContext_0)->p_3->warpFrequency_0;
-        int _S111;
-        if(WARP_FRACTAL_TYPE_0 >= int(0))
-        {
-            _S111 = WARP_FRACTAL_TYPE_0;
-        }
-        else
-        {
-            _S111 = (&kernelContext_0)->p_3->warpFractalType_0;
-        }
-        (&w_0)->fractalType_0 = _S111;
-        (&w_0)->octaves_0 = (&kernelContext_0)->p_3->warpOctaves_0;
-        (&w_0)->lacunarity_0 = (&kernelContext_0)->p_3->warpLacunarity_0;
-        (&w_0)->gain_0 = (&kernelContext_0)->p_3->warpGain_0;
-        if(WARP_TYPE_0 >= int(0))
-        {
-            _S111 = WARP_TYPE_0;
-        }
-        else
-        {
-            _S111 = (&kernelContext_0)->p_3->warpType_0;
-        }
-        (&w_0)->domainWarpType_0 = _S111;
-        (&w_0)->domainWarpAmp_0 = (&kernelContext_0)->p_3->warpAmp_2;
+        FnlSettings_0 s_11 = noiseSettings_0((&kernelContext_0)->p_3->seed_21, (&kernelContext_0)->p_3->frequency_5, (&kernelContext_0)->p_3->noiseType_2, (&kernelContext_0)->p_3->rotationType3D_3, (&kernelContext_0)->p_3->fractalType_4, (&kernelContext_0)->p_3->octaves_5, (&kernelContext_0)->p_3->lacunarity_3, (&kernelContext_0)->p_3->gain_3, (&kernelContext_0)->p_3->weightedStrength_2, (&kernelContext_0)->p_3->pingPongStrength_2, (&kernelContext_0)->p_3->cellularDistanceFunction_2, (&kernelContext_0)->p_3->cellularReturnType_2, (&kernelContext_0)->p_3->cellularJitter_2, (&kernelContext_0)->p_3->domainWarpType_2, (&kernelContext_0)->p_3->domainWarpAmp_2);
         uint _S112 = id_0.y;
-        float2 _S113 = float2((&kernelContext_0)->p_3->originX_0 + float(_S109) * (&kernelContext_0)->p_3->stepX_0, (&kernelContext_0)->p_3->originY_0 + float(_S112) * (&kernelContext_0)->p_3->stepY_0);
-        thread FnlSettings_0 _S114 = w_0;
+        float2 _S113 = float2((&kernelContext_0)->p_3->originX_0 + float(_S110) * (&kernelContext_0)->p_3->stepX_0, (&kernelContext_0)->p_3->originY_0 + float(_S112) * (&kernelContext_0)->p_3->stepY_0);
+        thread FnlSettings_0 _S114 = warpSettings_0((&kernelContext_0)->p_3->warpSeed_0, (&kernelContext_0)->p_3->warpFrequency_0, (&kernelContext_0)->p_3->warpFractalType_0, (&kernelContext_0)->p_3->warpOctaves_0, (&kernelContext_0)->p_3->warpLacunarity_0, (&kernelContext_0)->p_3->warpGain_0, (&kernelContext_0)->p_3->warpType_1, (&kernelContext_0)->p_3->warpAmp_2, int(0));
         float2 _S115 = fnlDomainWarp2D_0(&_S114, _S113);
-        float device* _S116 = (&kernelContext_0)->o_4+((&kernelContext_0)->p_3->offset_0 + _S112 * p_4->width_0 + _S109);
+        float device* _S116 = (&kernelContext_0)->o_4+((&kernelContext_0)->p_3->offset_0 + _S112 * p_4->width_0 + _S110);
         float _S117 = _S115.x;
         float _S118 = _S115.y;
         thread FnlSettings_0 _S119 = s_11;
