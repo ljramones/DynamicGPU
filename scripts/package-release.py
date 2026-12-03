@@ -55,6 +55,7 @@ vectrix-ml 4.0.0 (its block quantization). Vectrix is distributed through its Gi
 (https://github.com/ljramones/vectrix/releases/tag/v4.0.0), not Maven Central: install its
 vectrix-4.0.0-maven.zip first.
 The dynamis-gpu-primitives artifact holds throughput kernels (GemmF16).
+Install the MeshForge 1.2.0 bundle from https://github.com/ljramones/MeshForge/releases/tag/v1.2.0 when using the geometry connector.
 The optional dynamis-gpu-meshforge connector consumes org.dynamisengine:meshforge-runtime:1.2.0
 and prepares vertex and index data for the graphics upload executors in dynamis-gpu-metal and dynamis-gpu-vulkan.
 The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
