@@ -22,6 +22,7 @@ import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.noise.GpuNoise.Grid2D;
 import org.dynamisengine.gpu.noise.GpuNoise.Grid3D;
 import org.dynamisengine.gpu.noise.GpuNoise.Settings;
+import org.dynamisengine.gpu.noise.GpuWorldNoise.Axis;
 import org.junit.jupiter.api.*;
 
 /**
@@ -363,6 +364,134 @@ abstract class GpuNoiseConformance {
             }
         }
     }
+
+    @Test void largeWorldMatchesJavaForSourcesRotationsAndFractals() {
+        Axis x = new Axis(0x1p40 + 0.375, 0.1375, 4_294_967_291L);
+        Axis y = new Axis(-0x1p41 + 0.125, -0.375, -19);
+        Axis z = new Axis(0x1p36, 0.675, 7);
+        for (NoiseType type : NoiseType.values()) for (FractalType fractal : FractalType.values()) {
+            for (RotationType3D rotation : RotationType3D.values()) {
+                var n = base(type, fractal, rotation, true);
+                n.SetFrequency(0.4375f);
+                n.SetFractalLacunarity(-1.875f);
+                if (rotation == RotationType3D.None) checkWorld(n, 67, 3, 1, x, y, null);
+                checkWorld(n, 9, 3, 2, x, y, z);
+            }
+        }
+    }
+
+    private void checkWorld(FastNoiseLite n, int width, int height, int depth, Axis x, Axis y, Axis z) {
+        int seed = Integer.MAX_VALUE - 1;
+        Settings settings = Settings.of(n);
+        try (var world = z == null ? GpuWorldNoise.prepare2D(device, n, width, height, x, y)
+                : GpuWorldNoise.prepare3D(device, n, width, height, depth, x, y, z)) {
+            float[] result = run(world.count(), 3, 5, (e, b, off) -> world.encode(e, seed, b, off));
+            float[] expected = new float[result.length];
+            int slot = 0;
+            for (int k = 0; k < depth; k++) for (int j = 0; j < height; j++) for (int i = 0; i < width; i++) {
+                double wx = x.origin() + (x.first() + i) * x.step();
+                double wy = y.origin() + (y.first() + j) * y.step();
+                expected[slot++] = z == null ? n.getNoiseWithSeed(seed, wx, wy)
+                        : n.getNoiseWithSeed(seed, wx, wy, z.origin() + (z.first() + k) * z.step());
+            }
+            compare("world " + settings, settings, null, result, expected, expected);
+        }
+    }
+
+    @Test void largeWorldPowerOfTwoOctavesKeepAllCellAndFractionBits() {
+        Axis x = new Axis(0x1p40 + 0.5, 0.1875), y = new Axis(-0x1p41, -0.875), z = new Axis(0x1p38 - 0.25, 0.625);
+        for (var type : NoiseType.values()) for (var fractal : new FractalType[]{FractalType.FBm, FractalType.HybridMulti}) {
+            var n = base(type, fractal, RotationType3D.ImproveXYPlanes, true);
+            n.SetFractalLacunarity(2);
+            checkWorld(n, 23, 3, 3, x, y, z);
+            checkWorld(n, 23, 3, 1, x, y, null);
+            try (var w = GpuWorldNoise.prepare3D(device, n, 23, 3, 3, x, y, z)) {
+                assertEquals(8 * 3 * w.count(), w.coordinateBytes(), "one table for all five rotated octaves");
+            }
+        }
+        var n = new FastNoiseLite(1337);
+        n.SetNoiseType(NoiseType.OpenSimplex2);
+        n.SetFrequency(1);
+        n.SetFractalType(FractalType.FBm);
+        n.SetFractalOctaves(3);
+        n.SetFractalLacunarity(0x1p31f);
+        // Zero-sum rotation produces opposing signed half ties. Octave shifts are 0, 31 and 62.
+        checkWorld(n, 1, 1, 1, new Axis(0.5, 0), new Axis(-0.5, 0), new Axis(0, 0));
+        n.SetFractalLacunarity(0x1p16f);
+        checkWorld(n, 3, 3, 3, new Axis(0x1p24, 0.375), new Axis(-0x1p24, 0.5), new Axis(0.25, 1));
+        // Small non-dyadic fractions need explicit per-octave cells. Their full precision is retained.
+        n.SetFractalLacunarity(2);
+        var tiny = new Axis(-0.1137, 0.0039);
+        checkWorld(n, 5, 3, 1, tiny, tiny, null);
+        try (var w = GpuWorldNoise.prepare2D(device, n, 5, 3, tiny, tiny)) {
+            assertEquals(8 * 2 * 3 * w.count(), w.coordinateBytes());
+        }
+    }
+
+    @Test void largeWorldBenchmarkGridsMatchBulkCpuFills() {
+        for (var config : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) {
+            var settings = Settings.of(config.noise());
+            for (var shape : NoiseBenchmarkConfigs.WORLD_GRIDS) {
+                float[] cpu = new float[shape.samples()];
+                shape.fill(config.noise(), cpu, ForkJoinPool.commonPool());
+                try (var window = shape.prepare(device, config.noise())) {
+                    compare("world bulk " + config.name() + " " + shape.dimensions(), settings, null,
+                            window.fill(), cpu, null);
+                }
+            }
+        }
+    }
+
+    @Test void largeWorldCellularHalfTiesAndHashWrap() {
+        var x = new Axis(0x1p32 - 2.5, 0.5);
+        var y = new Axis(-0x1p31 - 1.5, 0.5);
+        var z = new Axis(-0x1p32 + 1.5, -0.5);
+        for (var df : CellularDistanceFunction.values()) for (var rt : CellularReturnType.values()) {
+            var n = new FastNoiseLite(-72);
+            n.SetNoiseType(NoiseType.Cellular); n.SetFrequency(1);
+            n.SetCellularDistanceFunction(df); n.SetCellularReturnType(rt);
+            n.SetCellularJitter(0);
+            checkWorld(n, 9, 5, 1, x, y, null);
+            checkWorld(n, 9, 5, 3, x, y, z);
+        }
+    }
+
+    @Test void independentWorldWindowsShareEveryFaceAtLargeIndices() {
+        var n = base(NoiseType.OpenSimplex2, FractalType.FBm, RotationType3D.ImproveXZPlanes, true);
+        long first = (1L << 43) + 71;
+        Axis x = new Axis(733.125, 0.217, first), y = new Axis(-17, -0.341, -first), z = new Axis(13, 0.457, first);
+        // The double coordinates change throughout this tile, even though FP32 collapses its entire x axis.
+        assertEquals((float) x.coordinate(0), (float) x.coordinate(12));
+        try (var full = GpuWorldNoise.prepare3D(device, n, 13, 9, 7, x, y, z)) {
+            float[] reference = full.fill();
+            assertFalse(reference[0] == reference[1] && reference[1] == reference[2]);
+            for (int dz : new int[]{0, 3}) for (int dy : new int[]{0, 4}) for (int dx : new int[]{0, 6}) {
+                try (var sub = GpuWorldNoise.prepare3D(device, n, 7, 5, 4, shifted(x, dx), shifted(y, dy), shifted(z, dz))) {
+                    float[] tile = sub.fill();
+                    for (int k = 0; k < 4; k++) for (int j = 0; j < 5; j++) for (int i = 0; i < 7; i++) {
+                        assertEquals(Float.floatToRawIntBits(reference[((k + dz) * 9 + j + dy) * 13 + i + dx]),
+                                Float.floatToRawIntBits(tile[(k * 5 + j) * 7 + i]));
+                    }
+                }
+            }
+        }
+        n.SetNoiseType(NoiseType.Perlin);
+        try (var left = GpuWorldNoise.prepare2D(device, n, 7, 9, x, y);
+             var right = GpuWorldNoise.prepare2D(device, n, 5, 9, shifted(x, 6), y)) {
+            float[] a = left.fill(), b = right.fill();
+            for (int j = 0; j < 9; j++) assertEquals(Float.floatToRawIntBits(a[j * 7 + 6]), Float.floatToRawIntBits(b[j * 5]));
+            float[] other = new float[a.length + 2];
+            java.util.Arrays.fill(other, SENTINEL);
+            left.fill(19, other, 1);
+            assertEquals(SENTINEL, other[0]); assertEquals(SENTINEL, other[other.length - 1]);
+            assertEquals(n.getNoiseWithSeed(19, x.coordinate(0), y.coordinate(0)), other[1], 1e-6f);
+            assertNotEquals(a[0], other[1]);
+            n.SetSeed(61);
+            assertArrayEquals(a, left.fill());
+        }
+    }
+
+    private static Axis shifted(Axis a, long by) { return new Axis(a.origin(), a.step(), a.first() + by); }
 
     @Test void consecutiveSliceFramesKeepIndependentTimeAndOutput() {
         var n = base(NoiseType.OpenSimplex2S, FractalType.FBm, RotationType3D.None, true);

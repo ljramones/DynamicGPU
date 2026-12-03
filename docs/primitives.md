@@ -1144,6 +1144,39 @@ try (GpuDevice device = new MetalProvider().adapters().getFirst().open();
 - **The mock backend** runs only its `vector_add` kernel, as for every primitive. `MockGpuNoiseTest` covers the
   argument checks and the refusal of the pipeline. The kernels run in `MetalGpuNoiseTest` and `VulkanGpuNoiseTest`.
 
+### Large-world terrain grids
+
+`GpuWorldNoise` prepares a 2D tile or 3D volume from double-precision coordinates. Use it when terrain features must survive far from the origin or independently generated chunks must share samples along their boundary. Java prepares the lattice geometry once. Each GPU dispatch evaluates the configured field at those cells with a caller-selected seed. This API is on the development branch after DynamisGPU 1.15.0.
+
+```java
+import org.dynamisengine.gpu.noise.GpuWorldNoise;
+import org.dynamisengine.gpu.noise.GpuWorldNoise.Axis;
+
+var noise = new FastNoiseLite(1337);
+noise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
+var y = new Axis(-1.0e12, -0.25, 0);
+try (var west = GpuWorldNoise.prepare2D(device, noise, 257, 257, new Axis(1.0e12, 0.25, 0), y);
+     var east = GpuWorldNoise.prepare2D(device, noise, 257, 257, new Axis(1.0e12, 0.25, 256), y)) {
+    float[] a = west.fill();
+    float[] b = east.fill();              // a[row * 257 + 256] equals b[row * 257]
+    west.fill(42, a, 0);                  // reuse the window and destination with another seed
+}
+```
+
+Each axis evaluates `origin + (double)(first + localIndex) * step`. Adjacent windows use the same origin and step and choose signed 64-bit first indices. This gives both windows the same arithmetic for every shared point, including non-binary and negative steps. The limits are Java double precision, valid signed 64-bit sample indices and signed 64-bit lattice cells at each octave. Beyond the precision of a double, adjacent inputs can coincide even on the CPU.
+
+`prepare3D(device, noise, width, height, depth, x, y, z)` accepts three axes. `encode(encoder, seed, out, offset)` writes x-fastest FP32 values starting at a float-element offset. The result can feed a gradient or normal pass on the same encoder. Keep the window open until submission completes. `fill(seed, dest, offset)` waits and copies to Java. Settings are captured when preparing the window.
+
+| Coordinate storage | Bytes |
+|---|---:|
+| Independent axes (Perlin, Value, ValueCubic, Cellular in 2D or unrotated 3D) | 8 × sampled octaves × sum of axis lengths |
+| Skewed or rotated grid with explicit octave coordinates | 8 × sampled octaves × dimensions × points |
+| Skewed or rotated grid with exactly representable power-of-two octaves | 8 × dimensions × points |
+
+`coordinateBytes()` reports the actual table size, excluding output. For growing power-of-two lacunarity the compact form shifts an integer cell and 31 exact fractional bits. If any coordinate needs more fractional bits, the window uses explicit octave tables. The device storage limit and Java's mapped-buffer size limit apply. Splitting a large grid into smaller windows with the same axis definitions preserves seams.
+
+All six facade sources, the five noise fractals, 3D rotations and cellular modes use the Java 1.3.0 lattice convention. Java selects the cell before rounding its local offset to FP32. The shader hashes the cell's low word, as the Java generators do. The Metal and MoltenVK suites on the M4 Max matched all 25,819 direct Java comparisons bit for bit, including negative origins, wrapping hash words, half-cell ties and a 62-bit octave shift. Across the four benchmark grids, all 1,048,576 outputs on each backend matched Java’s parallel bulk fill bit for bit. The tests also checked every overlap of eight independently prepared subvolumes. Domain-warped grids, compiled graphs and 4D slices retain their existing coordinate APIs. [Setup, one-shot and reused-window timings](benchmarks-noise.md#large-world-terrain-grids)
+
 ### Animated 4D slices
 
 A plain `GpuNoise` instance samples the four-dimensional field into one x-fastest FP32 volume. Pass the fourth coordinate in world units for each frame. The same pipeline and output buffer can serve the entire animation. This API is in development after DynamisGPU 1.15.0.
@@ -1241,6 +1274,7 @@ The `grid_derivatives` kernel uses two storage bindings and 44 bytes of paramete
 - **The kernels:** `noise_common.slang` (the flattened settings and the specialization constants),
   `noise_grid_2d.slang`, `noise_grid_3d.slang`, `noise_warp_grid_2d.slang` and `noise_warp_grid_3d.slang`, listed in `kernels.list`. They
   `#include` the module.
+- The large-world kernels consume local offsets and integer cell indices. The rebuild script runs `scripts/gen-noise-lattice.py` to derive their generator entry points from the pinned Slang source. CI checks that the generated include matches.
 - **After updating the library** (bump `fastnoiselitenouveau.version` in the root POM):
 
   ```sh
@@ -1296,7 +1330,7 @@ contract is `GpuNoise.contract()`, with two statements for every element:
      field**. On the CPU, octave 0 jumps by 0.003 between facade samples 1e-7 apart, and PingPong amplifies the
      jump. The float and double pipelines land on opposite sides of it.
    - **Cellular `CellValue`** is discontinuous at cell borders in the same way.
-   - **Large worlds:** rebase coordinates near the origin; the difference grows with `|coordinate * frequency|`.
+   - **Large worlds.** The FP32 path loses resolution as `|coordinate * frequency|` grows. For double-coordinate 2D and 3D sampling use [large-world terrain grids](#large-world-terrain-grids).
 
 ### Measured
 

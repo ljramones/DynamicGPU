@@ -36,9 +36,23 @@ class CpuNoiseBenchmarkTest {
         if (FastNoiseLite.isSimdActive() != on) throw new IllegalStateException("SIMD did not switch " + (on ? "on" : "off"));
     }
 
+    @Test void largeWorld() {
+        try (var pool = new ForkJoinPool(Runtime.getRuntime().availableProcessors())) {
+            for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) for (var g : NoiseBenchmarkConfigs.WORLD_GRIDS) {
+                float[] a = new float[g.samples()], b = new float[g.samples()];
+                double seq = medianFillNanos(() -> g.fill(c.noise(), a, null));
+                double par = medianFillNanos(() -> g.fill(c.noise(), b, pool));
+                assertTrue(Arrays.equals(a, b));
+                NoiseBenchmarkConfigs.csv("world-cpu.csv", "config,dimensions,edge,samples,sequential_ns,parallel_ns",
+                        String.join(",", c.name(), g.dimensions(), "" + g.edge(), "" + g.samples(),
+                                "%.1f".formatted(seq), "%.1f".formatted(par)));
+            }
+        }
+    }
+
     @Test void animatedSlices() {
         try (var pool = new ForkJoinPool(Runtime.getRuntime().availableProcessors())) {
-            for (var c : NoiseBenchmarkConfigs.slices()) for (int n : NoiseBenchmarkConfigs.SLICE_EDGES) {
+            for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) for (int n : NoiseBenchmarkConfigs.SLICE_EDGES) {
                 var noise = c.noise();
                 var grid = NoiseBenchmarkConfigs.grid3D(n);
                 float[] dest = new float[(int) grid.count()];

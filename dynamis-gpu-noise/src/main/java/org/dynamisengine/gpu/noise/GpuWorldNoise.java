@@ -1,0 +1,158 @@
+package org.dynamisengine.gpu.noise;
+
+import com.cognitivedynamics.noisegen.FastNoiseLite;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.Checks;
+import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
+
+/**
+ * A prepared 2D tile or 3D volume of a double-coordinate world grid. Java prepares seed-independent
+ * lattice coordinates once. Each GPU dispatch can sample another seed into the same or a different output.
+ * Supports all six sources, sampling fractals, 3D rotations and cellular settings of the plain facade.
+ * Use on the device's owner thread. Keep the window open until its recorded work completes.
+ */
+public final class GpuWorldNoise implements AutoCloseable {
+    /** Grid coordinate at local index i is origin + (first + i) * step, evaluated in double. */
+    public record Axis(double origin, double step, long first) {
+        public Axis {
+            if (!Double.isFinite(origin) || !Double.isFinite(step)) {
+                throw new IllegalArgumentException("world grid origin and step must be finite");
+            }
+        }
+        /** A window starting at sample index zero. */
+        public Axis(double origin, double step) { this(origin, step, 0); }
+
+        double coordinate(int i) {
+            if (first > Long.MAX_VALUE - i) throw new IllegalArgumentException("world sample index overflows long");
+            return origin + (double) (first + i) * step;
+        }
+    }
+
+    private final GpuDevice device;
+    private final GpuNoise.Settings settings;
+    private final WorldCoordinates grid;
+    private final GpuBuffer coordinates;
+    private final NoiseReadback readback;
+    private final String kernel;
+    private final ParameterLayout layout;
+    private final Dimensions groups;
+    private GpuComputePipeline pipeline;
+    private boolean closed;
+
+    /** Prepare an x-fastest tile. Adjacent tiles share axis origins and spacings and choose their first indices. */
+    public static GpuWorldNoise prepare2D(GpuDevice device, FastNoiseLite noise, int width, int height, Axis x, Axis y) {
+        return new GpuWorldNoise(device, noise, new int[]{width, height}, x, y);
+    }
+
+    /** Prepare an x-fastest volume. The z planes follow the y rows. */
+    public static GpuWorldNoise prepare3D(GpuDevice device, FastNoiseLite noise, int width, int height, int depth,
+            Axis x, Axis y, Axis z) {
+        return new GpuWorldNoise(device, noise, new int[]{width, height, depth}, x, y, z);
+    }
+
+    private GpuWorldNoise(GpuDevice device, FastNoiseLite noise, int[] sizes, Axis... axes) {
+        this.device = Checks.notNull(device, "device");
+        settings = GpuNoise.Settings.of(Checks.notNull(noise, "noise"));
+        var window = new WorldCoordinates(settings, sizes, true, axes);
+        groups = GpuNoise.groups(device, window.width, window.height, window.depth);
+        var caps = device.capabilities();
+        if (window.points * Float.BYTES > Math.min(caps.maxBufferBytes(), caps.maxStorageRange())) {
+            throw new IllegalArgumentException("world grid output exceeds the device storage range; use a smaller window");
+        }
+        kernel = axes.length == 2 ? "noise_world_2d" : "noise_world_3d";
+        layout = ParameterLayout.of(GpuNoise.KERNELS, kernel);
+        readback = new NoiseReadback(device);
+        var table = upload(window);
+        if (table == null) {
+            window = new WorldCoordinates(settings, sizes, false, axes);
+            table = upload(window);
+        }
+        grid = window;
+        coordinates = table;
+    }
+
+    /** A null result requests explicit cells per octave when the compact representation would lose precision. */
+    private GpuBuffer upload(WorldCoordinates window) {
+        var caps = device.capabilities();
+        if (window.bytes > Math.min(caps.maxBufferBytes(), caps.maxStorageRange())) {
+            throw new IllegalArgumentException("coordinate table needs " + window.bytes + " bytes; use a smaller grid window");
+        }
+        var table = device.allocate(new BufferDescriptor(window.bytes, EnumSet.of(BufferUsage.STORAGE, BufferUsage.MAP_WRITE),
+                Placement.SHARED).withLabel("world-noise-coordinates"));
+        boolean exact;
+        try (var mapping = table.map(Access.WRITE)) {
+            exact = window.write(mapping.bytes());
+        } catch (RuntimeException | Error failure) {
+            table.close();
+            throw failure;
+        }
+        if (exact) return table;
+        table.close();
+        return null;
+    }
+
+    /** Number of scalar samples in each fill. */
+    public long count() { return grid.points; }
+    /** Size of the persistent lattice table, in bytes. */
+    public long coordinateBytes() { return grid.bytes; }
+
+    /** Record one fill into a device buffer, starting at the given float element. */
+    public GpuCommandEncoder encode(GpuCommandEncoder encoder, int seed, GpuBuffer out, long offset) {
+        open();
+        Checks.notNull(encoder, "encoder");
+        Checks.range(out, offset, grid.points, Float.BYTES, "output");
+        var block = layout.block().i32("seed", seed).i32("octaves", grid.octaves)
+                .f32("gain", settings.gain()).f32("weightedStrength", settings.weightedStrength())
+                .f32("pingPongStrength", settings.pingPongStrength()).f32("cellularJitter", settings.cellularJitter())
+                .i32("cellularDistanceFunction", settings.cellularDistanceFunction().ordinal())
+                .i32("cellularReturnType", settings.cellularReturnType().ordinal())
+                .i32("noiseType", settings.noiseType().ordinal()).i32("fractalType", settings.fractalType().ordinal())
+                .u32("width", grid.width).u32("height", grid.height).u32("depth", grid.depth).u32("offset", offset)
+                .u32("octaveStride", grid.octaveShift < 0 ? grid.stride : 0).i32("octaveShift", grid.octaveShift)
+                .u32("separateAxes", grid.separateAxes ? 1 : 0);
+        if (pipeline == null) {
+            Map<String, Object> constants = Map.of("NOISE_TYPE", settings.noiseType().ordinal(),
+                    "FRACTAL_TYPE", settings.fractalType().ordinal());
+            pipeline = device.pipeline(GpuNoise.KERNELS.pipeline(kernel, List.of(Access.READ, Access.WRITE),
+                    Set.of(GpuCapabilities.FP32, GpuCapabilities.INT32), Set.of(), constants));
+        }
+        return encoder.dispatch(pipeline, Map.of(0, coordinates, 1, out), block.bytes(), groups, kernel);
+    }
+
+    /** Sample the captured facade seed and return the completed Java array. */
+    public float[] fill() { return fill(settings.seed()); }
+
+    /** Sample the supplied seed and return the completed Java array. */
+    public float[] fill(int seed) {
+        float[] dest = new float[readbackCount()];
+        fill(seed, dest, 0);
+        return dest;
+    }
+
+    /** Sample the supplied seed into a caller-owned array from element offset. */
+    public void fill(int seed, float[] dest, int offset) {
+        readback.fill(readbackCount(), dest, offset, (e, b) -> encode(e, seed, b, 0));
+    }
+
+    private int readbackCount() {
+        open();
+        if (grid.points > Integer.MAX_VALUE / Float.BYTES) {
+            throw new IllegalArgumentException("Java readback exceeds the mapped buffer size; use a smaller window");
+        }
+        return (int) grid.points;
+    }
+
+    private void open() { if (closed) throw new IllegalStateException("world noise window is closed"); }
+
+    @Override public void close() {
+        if (closed) return;
+        closed = true;
+        if (pipeline != null) pipeline.close();
+        coordinates.close();
+        readback.close();
+    }
+}

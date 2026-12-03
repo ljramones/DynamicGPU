@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.LongSupplier;
+import java.util.concurrent.Executor;
+import org.dynamisengine.gpu.api.compute.GpuDevice;
+import org.dynamisengine.gpu.noise.GpuWorldNoise.Axis;
 
 /** The benchmark's workloads, shared by the GPU and CPU benchmarks, and its timing and output helpers. */
 final class NoiseBenchmarkConfigs {
@@ -32,10 +35,38 @@ final class NoiseBenchmarkConfigs {
 
     static final int[] SLICE_EDGES = {32, 128};
 
-    static List<Config> slices() {
+    static List<Config> perlinAndSimplexFbm() {
         return List.of(new Config("Perlin", noise(NoiseType.Perlin, FractalType.None, 1), null),
                 new Config("Simplex FBm 4", noise(NoiseType.OpenSimplex2, FractalType.FBm, 4), null));
     }
+
+    /** Two shapes with 262,144 samples each, centered far beyond the FP32 integer range. */
+    record WorldGrid(int edge, boolean volume) {
+        static final Axis X = new Axis(0x1p40 + 0.375, 0.25);
+        static final Axis Y = new Axis(-0x1p41 + 0.125, -0.5);
+        static final Axis Z = new Axis(0x1p36, 0.75);
+        int samples() { return edge * edge * (volume ? edge : 1); }
+        String dimensions() { return volume ? "3D" : "2D"; }
+
+        GpuWorldNoise prepare(GpuDevice device, FastNoiseLite n) {
+            return volume ? GpuWorldNoise.prepare3D(device, n, edge, edge, edge, X, Y, Z)
+                          : GpuWorldNoise.prepare2D(device, n, edge, edge, X, Y);
+        }
+
+        void fill(FastNoiseLite n, float[] out, Executor pool) {
+            int seed = n.GetSeed();
+            if (volume && pool != null)
+                n.fillGrid3D(seed, out, 0, edge, edge, edge, X.origin(), Y.origin(), Z.origin(), X.step(), Y.step(), Z.step(), pool);
+            else if (volume)
+                n.fillGrid3D(seed, out, 0, edge, edge, edge, X.origin(), Y.origin(), Z.origin(), X.step(), Y.step(), Z.step());
+            else if (pool != null)
+                n.fillGrid2D(seed, out, 0, edge, edge, X.origin(), Y.origin(), X.step(), Y.step(), pool);
+            else
+                n.fillGrid2D(seed, out, 0, edge, edge, X.origin(), Y.origin(), X.step(), Y.step());
+        }
+    }
+
+    static final List<WorldGrid> WORLD_GRIDS = List.of(new WorldGrid(512, false), new WorldGrid(64, true));
 
     /** Cycle through four fixed-w frames at the same xyz coordinates. */
     static final class FrameClock {

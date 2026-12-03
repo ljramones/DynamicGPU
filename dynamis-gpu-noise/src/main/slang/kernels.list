@@ -7,3 +7,5 @@ grid_derivatives grid_derivatives.slang grid_derivatives
 noise_graph_2d noise_graph_2d.slang noise_graph_2d
 noise_graph_3d noise_graph_3d.slang noise_graph_3d
 noise_slice_4d noise_slice_4d.slang noise_slice_4d
+noise_world_2d noise_world_2d.slang noise_world_2d
+noise_world_3d noise_world_3d.slang noise_world_3d

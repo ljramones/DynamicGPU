@@ -8,6 +8,23 @@ Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
 [Speedup chart for every grid (PDF)](evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
+## Large-world terrain grids
+
+Median milliseconds for windows of 262,144 points on the Apple M4 Max with Temurin 25.0.4, December 2, 2026. The xyz origins were `(2⁴⁰ + 0.375, −2⁴¹ + 0.125, 2³⁶)` with spacing `(0.25, −0.5, 0.75)`, seed 1337 and frequency 0.01. Each backend sampled the same global field. The parallel Java fill used 16 workers.
+
+| Field | Shape | Coordinate table | CPU parallel | Metal reused | Metal one-shot | MoltenVK reused | MoltenVK one-shot |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Perlin | 512² | 8 KiB | 0.162 | 0.138 | 0.510 | 0.214 | 0.688 |
+| Perlin | 64³ | 1.5 KiB | 0.260 | 0.139 | 0.392 | 0.202 | 0.595 |
+| Simplex FBm 4 | 512² | 4 MiB | 0.400 | 0.150 | 1.197 | 0.227 | 1.569 |
+| Simplex FBm 4 | 64³ | 6 MiB | 0.975 | 0.166 | 2.541 | 0.261 | 2.392 |
+
+Both GPU columns return the complete field in a reused Java array. A reused window already has its coordinates, pipeline and readback buffer. One-shot timing starts before window preparation and ends after readback and resource cleanup in a warmed JVM. For 64³ four-octave simplex, repeated readback was 5.9× faster on Metal and 3.7× faster on MoltenVK than the parallel Java fill. Java was faster for a single freshly prepared window in all four workloads.
+
+The 64³ simplex coordinate table took 1.620 ms to prepare on Metal and 1.380 ms on MoltenVK. Perlin used independent axis tables, totaling 1.5 KiB for the same volume. GPU-only timing, completed device-resident fills, Java single-thread times and all preparation times are in the raw CSVs. [CPU](evidence/benchmarks-noise-world/cpu.csv) · [Metal](evidence/benchmarks-noise-world/metal.csv) · [MoltenVK](evidence/benchmarks-noise-world/vulkan.csv)
+
+To reproduce, use the hardware and CPU commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#largeWorld`, `MetalGpuNoiseBenchmarkTest#largeWorld` or `VulkanGpuNoiseBenchmarkTest#largeWorld`. Run the three segments separately under `scripts/with-benchmark-lock.py`. [World grid API and precision](primitives.md#large-world-terrain-grids)
+
 ## Animated 4D slices
 
 Median milliseconds per complete frame on the Apple M4 Max, Temurin 25.0.4, December 2, 2026. Each workload cycles through four world-space time coordinates (−0.25, 0, 0.25, 0.5) on the same centered cube with unit spacing, seed 1337 and frequency 0.01. Java uses the 1.3.0 sequential and 16-worker parallel `fillGrid4D` methods. The GPU records one dispatch per frame. Resident times include submission and completion. Readback times also copy the frame into a reused Java array.

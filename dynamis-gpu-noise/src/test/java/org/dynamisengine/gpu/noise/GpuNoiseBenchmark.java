@@ -143,9 +143,40 @@ abstract class GpuNoiseBenchmark {
         }
     }
 
+    @Test void largeWorld() {
+        String backend = device.adapter().backend().toString();
+        for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) for (var g : NoiseBenchmarkConfigs.WORLD_GRIDS) {
+            int seed = c.noise().GetSeed();
+            float[] dest = new float[g.samples()];
+            double setup = NoiseBenchmarkConfigs.median(() -> {
+                long start = System.nanoTime();
+                try (var window = g.prepare(device, c.noise())) { return System.nanoTime() - start; }
+            }, 7, 300_000_000L);
+            double oneShot = NoiseBenchmarkConfigs.median(() -> {
+                long start = System.nanoTime();
+                try (var window = g.prepare(device, c.noise())) { window.fill(seed, dest, 0); }
+                return System.nanoTime() - start;
+            }, 7, 300_000_000L);
+            try (var window = g.prepare(device, c.noise()); var out = buffer(window.count())) {
+                Consumer<GpuCommandEncoder> encode = e -> window.encode(e, seed, out, 0);
+                double kernel = kernelNanos(encode), resident = residentNanos(encode);
+                double readback = NoiseBenchmarkConfigs.median(() -> {
+                    long start = System.nanoTime();
+                    window.fill(seed, dest, 0);
+                    return System.nanoTime() - start;
+                }, 7, 300_000_000L);
+                NoiseBenchmarkConfigs.csv("world-" + backend + ".csv",
+                        "backend,config,dimensions,edge,samples,coordinate_bytes,prepare_ns,kernel_ns,resident_ns,readback_ns,one_shot_ns",
+                        String.join(",", backend, c.name(), g.dimensions(), "" + g.edge(), "" + g.samples(),
+                                "" + window.coordinateBytes(), "%.1f".formatted(setup), "%.1f".formatted(kernel),
+                                "%.1f".formatted(resident), "%.1f".formatted(readback), "%.1f".formatted(oneShot)));
+            }
+        }
+    }
+
     @Test void animatedSlices() {
         var backend = device.adapter().backend().toString();
-        for (var c : NoiseBenchmarkConfigs.slices()) {
+        for (var c : NoiseBenchmarkConfigs.perlinAndSimplexFbm()) {
             try (var gpu = GpuNoise.create(device, c.noise())) {
                 for (int n : NoiseBenchmarkConfigs.SLICE_EDGES) {
                     var grid = NoiseBenchmarkConfigs.grid3D(n);

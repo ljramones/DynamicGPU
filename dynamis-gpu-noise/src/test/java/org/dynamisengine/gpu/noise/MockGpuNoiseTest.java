@@ -74,6 +74,32 @@ class MockGpuNoiseTest {
         }
     }
 
+    @Test void worldWindowRejectsInvalidIndicesCoordinatesAndDestinations() {
+        var n = new FastNoiseLite();
+        n.SetFrequency(1);
+        var a = new GpuWorldNoise.Axis(0, 1);
+        assertThrows(IllegalArgumentException.class, () -> new GpuWorldNoise.Axis(0, Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> GpuWorldNoise.prepare2D(device, n, 0, 1, a, a));
+        assertThrows(IllegalArgumentException.class, () -> GpuWorldNoise.prepare2D(device, n, 2, 2,
+                new GpuWorldNoise.Axis(0, 1, Long.MAX_VALUE), a));
+        assertThrows(IllegalArgumentException.class, () -> GpuWorldNoise.prepare2D(device, n, 1, 1,
+                new GpuWorldNoise.Axis(0x1p63, 0), a));
+        assertThrows(IllegalArgumentException.class, () -> GpuWorldNoise.prepare3D(device, n, 1024, 1024, 256, a, a, a));
+        n.SetFractalType(FastNoiseLite.FractalType.FBm);
+        n.SetFractalOctaves(3);
+        n.SetFractalLacunarity(17);
+        assertThrows(IllegalArgumentException.class, () -> GpuWorldNoise.prepare2D(device, n, 2, 2,
+                new GpuWorldNoise.Axis(0x1p58, 1), a));
+        try (var world = GpuWorldNoise.prepare2D(device, n, 8, 9, a, a); var e = device.encoder()) {
+            assertEquals(72, world.count());
+            assertEquals(8 * 2 * 72 * 3, world.coordinateBytes());
+            assertThrows(IllegalArgumentException.class, () -> world.encode(e, 13, out, Long.MAX_VALUE));
+            assertThrows(IllegalArgumentException.class, () -> world.fill(3, new float[72], 1));
+            world.close();
+            assertThrows(IllegalStateException.class, world::fill);
+        }
+    }
+
     @Test void theMockRefusesThePipeline() {
         try (var gpu = GpuNoise.create(device, new FastNoiseLite()); var e = device.encoder()) {
             var ex = assertThrows(ComputeException.class, () -> gpu.encode2D(e, new Grid2D(8, 8, 0, 0, 1, 1), out, 0));
@@ -104,7 +130,9 @@ class MockGpuNoiseTest {
             assertTrue(GpuNoise.KERNELS.parameterBytes(k) <= 128, k + " has " + GpuNoise.KERNELS.parameterBytes(k) + " parameter bytes");
             assertEquals(64, GpuNoise.KERNELS.localSize(k).x());
         }
-        assertEquals(8, GpuNoise.KERNELS.kernels().size());
+        assertEquals(10, GpuNoise.KERNELS.kernels().size());
+        assertEquals(68, GpuNoise.KERNELS.parameterBytes("noise_world_2d"));
+        assertEquals(68, GpuNoise.KERNELS.parameterBytes("noise_world_3d"));
         assertEquals(108, GpuNoise.KERNELS.parameterBytes(GpuNoise.SLICE_4D));
         assertEquals(36, GpuNoise.KERNELS.parameterBytes("noise_graph_2d"));
         assertEquals(44, GpuNoise.KERNELS.parameterBytes("noise_graph_3d"));

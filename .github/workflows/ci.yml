@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Check large-world lattice shader against the pinned noise source
+        run: python3 scripts/gen-noise-lattice.py --check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
