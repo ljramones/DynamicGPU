@@ -1,0 +1,95 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+#pragma shader_stage(mesh)
+
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
+layout(max_vertices = 3, max_primitives = 1) out;
+layout(triangles) out;
+
+struct MeshletDesc {
+    uint firstTriangle;
+    uint triangleCount;
+    uint firstIndex;
+    uint indexCount;
+    uint uniqueVertexCount;
+    float minX;
+    float minY;
+    float minZ;
+    float maxX;
+    float maxY;
+    float maxZ;
+    float coneX;
+    float coneY;
+    float coneZ;
+    float coneCutoff;
+};
+
+layout(set = 0, binding = 0, std430) readonly buffer Meshlets {
+    MeshletDesc meshlets[];
+} meshBuf;
+
+layout(set = 0, binding = 1, std430) readonly buffer Vertices {
+    float vtxData[];
+} vtxBuf;
+
+layout(set = 0, binding = 2, std430) readonly buffer Indices {
+    uint idxData[];
+} idxBuf;
+
+layout(push_constant) uniform Push {
+    vec4 centerScale; // xyz center, w scale
+    uint meshletCount;
+    float triSize;
+    uint strideFloats;
+    uint positionOffsetFloats;
+} pc;
+
+layout(location = 0) out vec3 outColor[];
+
+void main() {
+    uint mid = gl_GlobalInvocationID.x;
+    if (mid >= pc.meshletCount) {
+        return;
+    }
+
+    MeshletDesc m = meshBuf.meshlets[mid];
+    if (m.indexCount < 3u) {
+        return;
+    }
+
+    uint i0 = idxBuf.idxData[m.firstIndex + 0u];
+    uint i1 = idxBuf.idxData[m.firstIndex + 1u];
+    uint i2 = idxBuf.idxData[m.firstIndex + 2u];
+
+    uint o0 = i0 * pc.strideFloats + pc.positionOffsetFloats;
+    uint o1 = i1 * pc.strideFloats + pc.positionOffsetFloats;
+    uint o2 = i2 * pc.strideFloats + pc.positionOffsetFloats;
+
+    vec3 p0 = vec3(vtxBuf.vtxData[o0 + 0u], vtxBuf.vtxData[o0 + 1u], vtxBuf.vtxData[o0 + 2u]);
+    vec3 p1 = vec3(vtxBuf.vtxData[o1 + 0u], vtxBuf.vtxData[o1 + 1u], vtxBuf.vtxData[o1 + 2u]);
+    vec3 p2 = vec3(vtxBuf.vtxData[o2 + 0u], vtxBuf.vtxData[o2 + 1u], vtxBuf.vtxData[o2 + 2u]);
+
+    vec3 n0 = (p0 - pc.centerScale.xyz) / max(pc.centerScale.w, 1e-5);
+    vec3 n1 = (p1 - pc.centerScale.xyz) / max(pc.centerScale.w, 1e-5);
+    vec3 n2 = (p2 - pc.centerScale.xyz) / max(pc.centerScale.w, 1e-5);
+
+    vec3 meshletCenter = vec3(
+        (m.minX + m.maxX) * 0.5,
+        (m.minY + m.maxY) * 0.5,
+        (m.minZ + m.maxZ) * 0.5
+    );
+    vec3 cNdc = (meshletCenter - pc.centerScale.xyz) / max(pc.centerScale.w, 1e-5);
+    float z = clamp(cNdc.z * 0.2, -0.9, 0.9);
+
+    SetMeshOutputsEXT(3, 1);
+    gl_MeshVerticesEXT[0].gl_Position = vec4(n0.xy, z, 1.0);
+    gl_MeshVerticesEXT[1].gl_Position = vec4(n1.xy, z, 1.0);
+    gl_MeshVerticesEXT[2].gl_Position = vec4(n2.xy, z, 1.0);
+
+    vec3 col = normalize(abs(vec3(m.coneX, m.coneY, m.coneZ)) + vec3(1e-3));
+
+    outColor[0] = col;
+    outColor[1] = col;
+    outColor[2] = col;
+    gl_PrimitiveTriangleIndicesEXT[0] = uvec3(0, 1, 2);
+}

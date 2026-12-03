@@ -1,0 +1,97 @@
+package org.dynamisengine.gpu.metal;
+
+import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Set;
+import org.dynamisengine.gpu.api.buffer.GpuBufferHandle;
+import org.dynamisengine.gpu.api.buffer.GpuBufferUsage;
+import org.dynamisengine.gpu.api.buffer.GpuMemoryLocation;
+import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.error.GpuErrorCode;
+import org.dynamisengine.gpu.api.error.GpuException;
+import org.dynamisengine.gpu.api.resource.GpuMeshResource;
+import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
+import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
+
+/**
+ * Blocking geometry uploads on a caller-owned Metal device. Use the device's owner thread for
+ * upload and resource release. Bind each returned MTLBuffer at its offsetBytes() and retain
+ * the resource until the renderer completes its last use.
+ */
+public final class MetalGpuUploadExecutor implements GpuUploadExecutor {
+    private static final Set<BufferUsage> STAGING = Set.of(BufferUsage.MAP_WRITE, BufferUsage.TRANSFER_SOURCE);
+    private static final Duration BLOCKING_WAIT = Duration.ofNanos(Long.MAX_VALUE);
+    private static final Set<BufferUsage> GEOMETRY = Set.of(BufferUsage.TRANSFER_DESTINATION, BufferUsage.TRANSFER_SOURCE);
+    private final GpuDevice device;
+
+    public MetalGpuUploadExecutor(GpuDevice device) {
+        this.device = Objects.requireNonNull(device, "device");
+        if (device.adapter().backend() != Backend.METAL) {
+            throw new IllegalArgumentException("A native Metal device is required");
+        }
+    }
+
+    @Override public GpuMeshResource upload(GpuGeometryUploadPlan plan) throws GpuException {
+        Objects.requireNonNull(plan, "plan");
+        Binding vertices = null;
+        Binding indices = null;
+        boolean complete = false;
+        try (var encoder = device.encoder()) {
+            vertices = stage(encoder, plan.vertexData(), GpuBufferUsage.VERTEX);
+            if (plan.indexData() != null) {
+                indices = stage(encoder, plan.indexData(), GpuBufferUsage.INDEX);
+            }
+            try (var submission = device.queue().submit(encoder)) {
+                if (!submission.await(BLOCKING_WAIT)) {
+                    throw new GpuException(GpuErrorCode.BACKEND_INIT_FAILED, "Metal geometry upload timed out", true);
+                }
+            }
+            var mesh = new GpuMeshResource(vertices, indices, plan.vertexLayout(), plan.indexType(), plan.submeshes());
+            complete = true;
+            return mesh;
+        } catch (ComputeException e) {
+            throw new GpuException(GpuErrorCode.BACKEND_INIT_FAILED, "Metal geometry upload failed", e, false);
+        } finally {
+            if (!complete) {
+                try {
+                    if (indices != null) indices.close();
+                } finally {
+                    if (vertices != null) vertices.close();
+                }
+            }
+        }
+    }
+
+    private Binding stage(GpuCommandEncoder encoder, ByteBuffer source, GpuBufferUsage usage) {
+        int bytes = source.remaining();
+        long aligned = ((long) bytes + 3L) & ~3L;
+        try (var staging = device.allocate(new BufferDescriptor(aligned, STAGING, Placement.SHARED))) {
+            // A slice also lets a logical Integer.MAX_VALUE-byte view fit Java's mapping limit.
+            try (var slice = staging.slice(0, bytes); var map = slice.map(Access.WRITE)) {
+                map.bytes().put(source.duplicate());
+            }
+            if (bytes < aligned) {
+                try (var tail = staging.slice(bytes, aligned - bytes); var map = tail.map(Access.WRITE)) {
+                    var pad = map.bytes();
+                    while (pad.hasRemaining()) pad.put((byte) 0);
+                }
+            }
+            var allocation = device.allocate(new BufferDescriptor(aligned, GEOMETRY, Placement.PRIVATE));
+            try {
+                encoder.copy(staging, allocation);
+                var nativeBuffer = device.interop().nativeBuffer(allocation);
+                return new Binding(allocation, new GpuBufferHandle(nativeBuffer.handle()), nativeBuffer.offset(), bytes, usage);
+            } catch (RuntimeException | Error e) {
+                allocation.close();
+                throw e;
+            }
+        }
+    }
+
+    record Binding(GpuBuffer allocation, GpuBufferHandle handle, long offsetBytes, long sizeBytes, GpuBufferUsage usage)
+            implements org.dynamisengine.gpu.api.buffer.GpuBuffer {
+        @Override public GpuMemoryLocation memoryLocation() { return GpuMemoryLocation.DEVICE_LOCAL; }
+        @Override public void close() { allocation.close(); }
+    }
+}
