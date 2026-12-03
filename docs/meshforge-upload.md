@@ -28,6 +28,34 @@ used 32-bit indices. All variants produced identical layout metadata and input
 SHA-256 values. Each upload checked the resulting GPU buffer sizes, layout, index type and ranges.
 A separate Vulkan readback checked every staged byte for heap and direct buffer views with nonzero source offsets, including an aligned arena suballocation. The timings cover warm, blocking uploads on this device. [Raw samples](evidence/meshforge-upload/samples.csv)
 
+## Native Metal, Vulkan and standalone activation
+
+The December 3 cross-backend run covered nine MeshForge fixtures. For each fixture the CPU endpoint is a ready host payload. The native Metal and Vulkan endpoints include completed private-buffer uploads. Both consume the same adapter's borrowed or snapshotted plan. Each source/ownership/backend configuration ran in two fresh JVMs, with 30 timed samples per fork for geometry cache hits and nine for forced OBJ rebuilds. Packed lengths and SHA-256 hashes matched in all 3,510 samples. [Median and p95 by stage](evidence/meshforge-upload/m4max-backends-summary.csv) · [Raw samples](evidence/meshforge-upload/m4max-backends.csv.gz)
+
+On RevitHouse (24.82 MB), median cache-hit activation took 4.259 ms for a CPU payload, 5.661 ms for Vulkan and 6.150 ms for native Metal with borrowed input. The initial Metal implementation is recorded at `6007c09`. The updated executor retains its staging allocations. This reduced its upload stage on this mesh from 3.227 ms to 1.819 ms. Its private destination crosses the 16 MiB dedicated-allocation threshold. [Before staging reuse](evidence/meshforge-upload/m4max-before-staging-reuse.csv.gz) · [Threshold probe](evidence/meshforge-upload/MetalAllocationProbe.java) · [Allocation counters](evidence/meshforge-upload/m4max-metal-allocations.csv)
+
+### Destination reuse control
+
+The allocation-only control ran the same Metal uploader with fresh or reusable private destinations, interleaved with Vulkan on a prepared plan. RevitHouse measured 1.225 ms on Metal with a new destination, 0.769 ms with a reusable destination and 0.838 ms on Vulkan (median of 120 uploads per configuration). The control waits for release before reusing the destinations. [Probe source](evidence/meshforge-upload/MetalDestinationControl.java) · [Control samples](evidence/meshforge-upload/m4max-metal-destination-control.csv.gz)
+
+With JDK 25 and native Metal and Vulkan available, set `fixtures` to MeshForge's `fixtures/baseline` directory. Set `VULKAN_SDK` and `VK_DRIVER_FILES` to the macOS SDK and its MoltenVK manifest. Run these commands in the DynamisGPU checkout. The matrix runner reads the benchmark class path from Surefire and checks every fixture's payload hash.
+
+```sh
+mvn -pl dynamis-gpu-bench -am -Pmetal-native test
+python3 scripts/with-benchmark-lock.py -- python3 scripts/benchmark-meshforge-backends.py "$fixtures" /tmp/backend-samples.csv.gz
+```
+
+For the destination control, use the class path from the benchmark module's Surefire report and launch the supplied Java source with the same JVM options. Run once in the order shown and once in reverse fixture order. The control starts native Metal and Vulkan in the same process.
+
+```sh
+python3 scripts/with-benchmark-lock.py -- java -Xms1g -Xmx2g --enable-preview \
+  --enable-native-access=ALL-UNNAMED --add-modules jdk.incubator.vector -cp "$cp_gpu" \
+  docs/evidence/meshforge-upload/MetalDestinationControl.java \
+  "$fixtures/lucy.obj" "$fixtures/xyzrgb_dragon.obj" "$fixtures/RevitHouse.obj"
+```
+
+The Vulkan ingestion runs completed for all three supported modes and all three of their fixtures. The repeated, batched and scheduling suites produced 40 scenario results. The optional meshlet rendering smoke test reported no `VK_EXT_mesh_shader` on this MoltenVK device. Its entry points now live in `dynamis-gpu-bench`. [Vulkan ingestion and scheduling measurements](evidence/meshforge-upload/m4max-vulkan-scenarios.txt)
+
 ## Reproduce
 
 Use JDK 25, the MeshForge `fixtures/baseline` directory, and a working Vulkan driver.

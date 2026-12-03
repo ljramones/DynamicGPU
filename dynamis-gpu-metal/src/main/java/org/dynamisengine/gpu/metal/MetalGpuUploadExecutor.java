@@ -17,13 +17,16 @@ import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 /**
  * Blocking geometry uploads on a caller-owned Metal device. Use the device's owner thread for
  * upload and resource release. Bind each returned MTLBuffer at its offsetBytes() and retain
- * the resource until the renderer completes its last use.
+ * the resource until the renderer completes its last use. Close this executor to release its reusable staging buffers.
  */
-public final class MetalGpuUploadExecutor implements GpuUploadExecutor {
+public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoCloseable {
     private static final Set<BufferUsage> STAGING = Set.of(BufferUsage.MAP_WRITE, BufferUsage.TRANSFER_SOURCE);
     private static final Duration BLOCKING_WAIT = Duration.ofNanos(Long.MAX_VALUE);
     private static final Set<BufferUsage> GEOMETRY = Set.of(BufferUsage.TRANSFER_DESTINATION, BufferUsage.TRANSFER_SOURCE);
     private final GpuDevice device;
+    private GpuBuffer vertexStaging;
+    private GpuBuffer indexStaging;
+    private boolean closed;
 
     public MetalGpuUploadExecutor(GpuDevice device) {
         this.device = Objects.requireNonNull(device, "device");
@@ -34,6 +37,7 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor {
 
     @Override public GpuMeshResource upload(GpuGeometryUploadPlan plan) throws GpuException {
         Objects.requireNonNull(plan, "plan");
+        if (closed) throw new IllegalStateException("Metal upload executor is closed");
         Binding vertices = null;
         Binding indices = null;
         boolean complete = false;
@@ -66,7 +70,7 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor {
     private Binding stage(GpuCommandEncoder encoder, ByteBuffer source, GpuBufferUsage usage) {
         int bytes = source.remaining();
         long aligned = ((long) bytes + 3L) & ~3L;
-        try (var staging = device.allocate(new BufferDescriptor(aligned, STAGING, Placement.SHARED))) {
+        try (var staging = stagingRange(usage, aligned)) {
             // A slice also lets a logical Integer.MAX_VALUE-byte view fit Java's mapping limit.
             try (var slice = staging.slice(0, bytes); var map = slice.map(Access.WRITE)) {
                 map.bytes().put(source.duplicate());
@@ -86,6 +90,26 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor {
                 allocation.close();
                 throw e;
             }
+        }
+    }
+
+    private GpuBuffer stagingRange(GpuBufferUsage usage, long size) {
+        GpuBuffer buffer = usage == GpuBufferUsage.VERTEX ? vertexStaging : indexStaging;
+        if (buffer == null || buffer.bytes() < size) {
+            var replacement = device.allocate(new BufferDescriptor(size, STAGING, Placement.SHARED));
+            if (buffer != null) buffer.close();
+            buffer = replacement;
+            if (usage == GpuBufferUsage.VERTEX) vertexStaging = buffer;
+            else indexStaging = buffer;
+        }
+        return buffer.slice(0, size);
+    }
+
+    @Override public void close() {
+        if (!closed) {
+            if (vertexStaging != null) vertexStaging.close();
+            if (indexStaging != null) indexStaging.close();
+            closed = true;
         }
     }
 

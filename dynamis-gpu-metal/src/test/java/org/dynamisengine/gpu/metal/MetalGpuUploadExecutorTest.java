@@ -20,8 +20,8 @@ class MetalGpuUploadExecutorTest {
         var layout = new VertexLayout(4, List.of(new VertexAttribute(0, 0, VertexFormat.FLOAT1)));
         var draws = List.of(new SubmeshRange(0, 3, 0));
         var indexed = new GpuGeometryUploadPlan(vertices, indices, layout, IndexType.UINT16, draws);
-        try (var device = new MetalProvider().adapters().getFirst().open()) {
-            var executor = new MetalGpuUploadExecutor(device);
+        try (var device = new MetalProvider().adapters().getFirst().open();
+             var executor = new MetalGpuUploadExecutor(device)) {
             try (var mesh = executor.upload(indexed);
                  var other = executor.upload(new GpuGeometryUploadPlan(vertices, null, layout, null, draws))) {
                 var vertex = (MetalGpuUploadExecutor.Binding) mesh.vertexBuffer();

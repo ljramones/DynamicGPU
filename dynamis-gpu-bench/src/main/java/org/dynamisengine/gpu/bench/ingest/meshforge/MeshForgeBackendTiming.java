@@ -43,8 +43,7 @@ public final class MeshForgeBackendTiming {
             case "cpu" -> run(backend, ownership, fixtures, caches, rebuild, null);
             case "metal" -> {
                 var adapter = new MetalProvider().adapters().getFirst();
-                try (var device = adapter.open()) {
-                    var executor = new MetalGpuUploadExecutor(device);
+                try (var device = adapter.open(); var executor = new MetalGpuUploadExecutor(device)) {
                     System.err.println("Metal device: " + adapter.name());
                     run(backend, ownership, fixtures, caches, rebuild, executor);
                 }

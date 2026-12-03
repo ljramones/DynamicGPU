@@ -56,7 +56,7 @@ vectrix-ml 4.0.0 (its block quantization). Vectrix is distributed through its Gi
 vectrix-4.0.0-maven.zip first.
 The dynamis-gpu-primitives artifact holds throughput kernels (GemmF16).
 The optional dynamis-gpu-meshforge connector consumes org.dynamisengine:meshforge-dynamisgpu:1.1.0
-and prepares vertex and index data for the graphics upload executor in dynamis-gpu-vulkan.
+and prepares vertex and index data for the graphics upload executors in dynamis-gpu-metal and dynamis-gpu-vulkan.
 The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
 For this module install com.cognitivedynamics:fastnoiselitenouveau:1.3.0 from
 https://github.com/ljramones/fastnoiselitenouveau/releases/tag/v1.3.0.

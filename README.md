@@ -1,6 +1,6 @@
 # DynamisGPU
 
-Headless compute for native Metal and Vulkan, plus Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
+Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
 ## Release 1.15.0
 
@@ -89,8 +89,8 @@ for actual hardware results and remaining validation.
 
 ## Runtime Geometry Upload Path
 
-Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry and
-`org.dynamisengine:dynamis-gpu-vulkan` for the graphics upload executor. MeshForge 1.1.0 supplies
+Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
+graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.1.0 supplies
 the packed bytes. This connector first appears in source after the 1.15.0 release.
 
 ```java
@@ -104,7 +104,10 @@ var meshResource = executor.upload(plan);
 `toApiPlan(payload)` snapshots the bytes for applications that immediately reuse their packing
 workspace. Both accept heap and direct buffers, preserve packed-layout order for shader locations,
 and emit each nonempty source draw range in order. The renderer keeps the source material bindings.
-[MeshForge upload measurements and reproduction](docs/meshforge-upload.md)
+With a caller-owned Metal device, create a `MetalGpuUploadExecutor(device)` and reuse it across
+uploads. Close the executor to release its staging buffers. Each returned graphics buffer binds at
+`buffer.offsetBytes()` within `buffer.handle().value()`. Keep its mesh resource open until all
+draws using it finish. [MeshForge upload measurements and reproduction](docs/meshforge-upload.md)
 
 `VulkanGpuUploadExecutor` supports three internal modes:
 - `SIMPLE`: baseline, per-upload staging/allocation path
