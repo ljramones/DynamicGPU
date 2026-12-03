@@ -1209,15 +1209,15 @@ contract is `GpuNoise.contract()`, with two statements for every element:
 
 ### Measured
 
-[docs/benchmarks-noise.md](benchmarks-noise.md) compares GPU kernel time, GPU-resident and read-back wall time with
-FastNoiseLite's scalar, SIMD and parallel CPU fills, on the same grids. It gives the crossover sizes, the machine and
-the commands to reproduce. On an M4 Max with native Metal:
-- **Single-octave fields** run at 29 to 40 Gsamples/s of GPU time. OpenSimplex2 FBm 8 runs at 7.4 Gsamples/s in 2D
-  and 3.5 in 3D.
-- **Against the best CPU fill** (SIMD on 16 cores), that is 6 to 61 times faster in kernel time, and 1.4 to 31 times
-  faster with read-back into a `float[]`.
-- **A submission costs about 0.1 ms,** so the CPU wins end to end below about 1024² for the simple 2D fields, and
-  below 64² to 128² for the heavy ones.
+The M4 Max measurements below use DynamisGPU 1.15.0 with native Metal. Each speedup compares against the fastest
+of scalar, SIMD and all-core CPU fills at the same grid size. [GPU noise benchmarks](benchmarks-noise.md)
+
+- On the largest grids, OpenSimplex2, Perlin, Value and one-octave FBm reach 29 to 40 Gsamples/s of GPU kernel
+  throughput. Eight-octave FBm reaches 7.4 Gsamples/s in 2D and 3.5 in 3D.
+- Across the 15 largest-grid cases, kernel speedups range from 5.7× to 58.7×. Including read-back into a
+  Java `float[]`, speedups range from 1.4× to 30.2×.
+- Metal first beats the CPU including read-back at 1024² for 2D OpenSimplex2 and Perlin, 2048² for Value,
+  128² for Cellular and four-octave FBm, and 64² for eight-octave FBm.
 
 ## Planned
 
