@@ -3,6 +3,7 @@ package org.dynamisengine.gpu.vulkan.compute;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,6 +79,25 @@ class VulkanRayTracingBlasCapabilityTest {
     assertThrows(GpuException.class, () -> capability.execute(RayTracingBlasWork.fromBuildInputResource(buildInputResource)));
   }
 
+  @Test
+  void preparesFiveThousandGeometryRangesInCallerOwnedMemory() {
+    int count = 5_000;
+    var regions = ByteBuffer.allocate(count * 5 * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+    for (int i = 0; i < count; i++) {
+      regions.putInt(i).putInt(3 * i).putInt(3).putInt(0).putInt(0);
+    }
+    var payload = GpuRayTracingGeometryPayload.fromLittleEndianBytes(count, 0, 5, regions.flip());
+    try (var arena = Arena.ofConfined(); var input = createBuildInputResource(payload)) {
+      var parsed = VulkanRayTracingBlasCapability.prepareBuildRanges(input, arena);
+      assertEquals(count, parsed.maxPrimitiveCounts().remaining());
+      assertEquals(count, parsed.geometryBuffer().remaining());
+      assertEquals(1, parsed.maxPrimitiveCounts().get(count - 1));
+      assertEquals(1, parsed.rangeBuffer().get(count - 1).primitiveCount());
+      assertEquals(3 * (count - 1) * input.indexType().byteSize(), parsed.rangeBuffer().get(count - 1).primitiveOffset());
+      assertEquals(input.vertexBufferDeviceAddress(), parsed.geometryBuffer().get(count - 1).geometry().triangles().vertexData().deviceAddress());
+    }
+  }
+
   private static GpuRayTracingBuildInputResource createBuildInputResource() {
     ByteBuffer bytes = ByteBuffer.allocate(2 * 5 * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
     bytes
@@ -86,6 +106,10 @@ class VulkanRayTracingBlasCapabilityTest {
         .flip();
     GpuRayTracingGeometryPayload geometryPayload =
         GpuRayTracingGeometryPayload.fromLittleEndianBytes(2, 0, 5, bytes);
+    return createBuildInputResource(geometryPayload);
+  }
+
+  private static GpuRayTracingBuildInputResource createBuildInputResource(GpuRayTracingGeometryPayload geometryPayload) {
     GpuRayTracingGeometryResource geometryResource =
         new GpuRayTracingGeometryResource(new TestBuffer(9103L, geometryPayload.regionsByteSize()), geometryPayload);
     GpuRayTracingBuildInputPayload buildInputPayload =

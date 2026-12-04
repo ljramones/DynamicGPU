@@ -3,7 +3,11 @@ package org.dynamisengine.gpu.vulkan.compute;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
+import java.util.Collections;
+import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.vulkan.VkAccelerationStructureInstanceKHR;
 import java.nio.ByteOrder;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -54,6 +58,26 @@ class VulkanRayTracingTlasCapabilityTest {
             });
 
     assertThrows(GpuException.class, () -> capability.execute(work));
+  }
+
+  @Test
+  void packsTenThousandInstancesInCallerOwnedMemory() throws GpuException {
+    var instance = createWork().instances().getFirst();
+    int count = 10_000;
+    var lookups = new AtomicInteger();
+    try (var arena = Arena.ofConfined()) {
+      var bytes = VulkanRayTracingTlasCapability.packInstances(
+          Collections.nCopies(count, instance), arena, handle -> {
+            assertEquals(instance.blasResource().accelerationStructureHandle(), handle);
+            return 4_096L + lookups.getAndIncrement();
+          });
+      assertEquals(count * VkAccelerationStructureInstanceKHR.SIZEOF, bytes.remaining());
+      var packed = VkAccelerationStructureInstanceKHR.create(MemoryUtil.memAddress(bytes), count);
+      assertEquals(4_096L, packed.get(0).accelerationStructureReference());
+      assertEquals(4_096L + count - 1, packed.get(count - 1).accelerationStructureReference());
+      assertEquals(1f, packed.get(count - 1).transform().matrix(10));
+      assertEquals(0xFF, packed.get(count - 1).mask());
+    }
   }
 
   private static RayTracingTlasWork createWork() {
