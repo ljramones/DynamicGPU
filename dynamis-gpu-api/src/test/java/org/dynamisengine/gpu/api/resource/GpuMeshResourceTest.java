@@ -39,9 +39,26 @@ class GpuMeshResourceTest {
     assertEquals(1, index.closeCount.get());
   }
 
+  @Test
+  void failedRetirementCanBeRetriedWithoutReleasingOtherBuffersTwice() {
+    var vertex = new TestBuffer(1, GpuBufferUsage.VERTEX);
+    var index = new TestBuffer(2, GpuBufferUsage.INDEX);
+    index.tryAgain = true;
+    var layout = new VertexLayout(12, List.of(new VertexAttribute(0, 0, VertexFormat.FLOAT3)));
+    var resource = new GpuMeshResource(vertex, index, layout,
+        org.dynamisengine.gpu.api.layout.IndexType.UINT32, List.of(new SubmeshRange(0, 3, 0)));
+    org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, resource::close);
+    assertFalse(resource.isClosed());
+    resource.close();
+    assertTrue(resource.isClosed());
+    assertEquals(1, vertex.closeCount.get());
+    assertEquals(1, index.closeCount.get());
+  }
+
   private static final class TestBuffer implements GpuBuffer {
     private final GpuBufferHandle handle;
     private final GpuBufferUsage usage;
+    private boolean tryAgain;
     private final AtomicInteger closeCount = new AtomicInteger();
 
     private TestBuffer(long handle, GpuBufferUsage usage) {
@@ -71,6 +88,10 @@ class GpuMeshResourceTest {
 
     @Override
     public void close() {
+      if (tryAgain) {
+        tryAgain = false;
+        throw new IllegalStateException("completion unavailable");
+      }
       closeCount.incrementAndGet();
     }
   }

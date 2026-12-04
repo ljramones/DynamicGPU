@@ -36,6 +36,12 @@ With both optimizations enabled, median RevitHouse cache-hit activation took 4.8
 
 ### Destination reuse on Metal
 
+The Vulkan executor keeps a timed-out upload pending. Collect it again, drain it, or retry closing
+the executor after the fence signals. Leased destination buffers can outlive the executor. Keep
+the Vulkan device alive until the last mesh closes. Closing a leased mesh waits for device work to
+finish before recycling or destroying its buffers. Applications sharing raw Vulkan queues must
+externally synchronize their queue submissions with this device-idle operation.
+
 The Metal executor retains shared staging and can reuse a dedicated private destination after its mesh resource is closed. A live mesh keeps its own destination until its owner releases it after the last draw completes. The default policy retains one vertex buffer and one index buffer of up to 64 MiB each. A smaller upload can use the leading range of a larger retired buffer. Set the constructor's per-stream limit to zero to disable destination retention. Closing the executor releases its idle buffers. Live meshes can outlast the executor.
 
 For the direct comparison, the benchmark prepared the same bytes once and interleaved three configurations on the M4 Max. Each median covers 120 completed uploads across two JVMs. The last column counts fresh native Metal block allocations in the two Metal configurations.
