@@ -86,6 +86,7 @@ public final class MeshForgeRuntimePlanAdapter {
       case I32x2 -> VertexFormat.INT32X2;
       case I32x3 -> VertexFormat.INT32X3;
       case I32x4 -> VertexFormat.INT32X4;
+      case UNORM16x2 -> VertexFormat.UNORM16X2;
       case F16x2 -> VertexFormat.FLOAT16X2;
       case I16x2 -> VertexFormat.INT16X2;
       case I16x4 -> VertexFormat.INT16X4;

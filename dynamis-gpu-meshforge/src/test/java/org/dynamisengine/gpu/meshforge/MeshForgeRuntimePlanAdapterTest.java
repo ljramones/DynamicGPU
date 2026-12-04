@@ -9,6 +9,8 @@ import org.dynamisengine.gpu.api.layout.VertexAttribute;
 import org.dynamisengine.gpu.api.layout.VertexFormat;
 import org.dynamisengine.meshforge.api.Meshes;
 import org.dynamisengine.meshforge.api.Packers;
+import org.dynamisengine.meshforge.core.attr.AttributeKey;
+import org.dynamisengine.meshforge.core.attr.AttributeSemantic;
 import org.dynamisengine.meshforge.core.mesh.MeshData;
 import org.dynamisengine.meshforge.runtime.MeshForgeGpuBridge;
 import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
@@ -41,6 +43,23 @@ class MeshForgeRuntimePlanAdapterTest {
       assertNotNull(plan.indexData());
       assertEquals(payload.indexBytes().remaining(), plan.indexData().remaining());
       assertNotNull(plan.indexType());
+    }
+  }
+
+  @Test
+  void mapsInRangeRealtimeUvsToNormalizedUnsignedShorts() {
+    var mesh = Meshes.cube(1);
+    var uv = mesh.addAttribute(AttributeSemantic.UV, 0, org.dynamisengine.meshforge.core.attr.VertexFormat.F32x2);
+    for (int v = 0; v < mesh.vertexCount(); v++) uv.set2f(v, 0.25f, 0.75f);
+    var payload = MeshForgeGpuBridge.payloadFromPackedMesh(MeshPacker.pack(mesh, Packers.realtime()));
+    var packedUv = payload.layout().entry(new AttributeKey(AttributeSemantic.UV, 0));
+    assertEquals(org.dynamisengine.meshforge.core.attr.VertexFormat.UNORM16x2, packedUv.format());
+    for (var plan : List.of(MeshForgeRuntimePlanAdapter.toApiPlan(payload), MeshForgeRuntimePlanAdapter.borrowPlan(payload))) {
+      var attr = plan.vertexLayout().attributes().stream().filter(a -> a.offsetBytes() == packedUv.offsetBytes())
+          .findFirst().orElseThrow();
+      assertEquals(VertexFormat.UNORM16X2, attr.format());
+      assertEquals(16384, Short.toUnsignedInt(plan.vertexData().getShort(attr.offsetBytes())));
+      assertEquals(49151, Short.toUnsignedInt(plan.vertexData().getShort(attr.offsetBytes() + 2)));
     }
   }
 
