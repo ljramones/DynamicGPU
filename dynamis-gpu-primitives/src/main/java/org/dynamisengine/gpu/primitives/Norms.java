@@ -208,9 +208,8 @@ public final class Norms implements AutoCloseable {
 
     /** Whether two buffers are the same range of the same memory (one may be bound in place of both). */
     static boolean same(GpuBuffer a, GpuBuffer b) {
-        return a == b || a.offset() == b.offset() && a.bytes() == b.bytes() && root(a) == root(b);
+        return a.sharesStorageWith(b) && a.offset() == b.offset() && a.bytes() == b.bytes();
     }
-    private static Object root(GpuBuffer b) { return b instanceof BufferSlice ? b.descriptor() : b; }
 
     /**
      * The norm of {@code v} (the values the kernel normalizes: x, or h after the residual add) in double, the exact

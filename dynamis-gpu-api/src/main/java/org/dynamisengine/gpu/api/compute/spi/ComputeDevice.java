@@ -312,6 +312,9 @@ public final class ComputeDevice implements GpuDevice {
         @Override public long offset() { return offset; }
         @Override public GpuDevice device() { return ComputeDevice.this; }
         @Override public BufferDescriptor descriptor() { return descriptor; }
+        @Override public boolean sharesStorageWith(GpuBuffer other) {
+            return other instanceof ComputeDevice.Buffer buffer && resource == buffer.resource;
+        }
         @Override public BufferSlice slice(long relativeOffset, long length) {
             valid(); range(relativeOffset, length, bytes); return new Buffer(resource, descriptor, Math.addExact(offset, relativeOffset), length);
         }
@@ -462,7 +465,7 @@ public final class ComputeDevice implements GpuDevice {
             valid(); Buffer a = buffer(source), b = buffer(destination);
             a.usage(BufferUsage.TRANSFER_SOURCE); b.usage(BufferUsage.TRANSFER_DESTINATION); aligned(a); aligned(b);
             require(a.bytes == b.bytes, "Copy ranges must have equal byte sizes");
-            require(!overlap(a, b), "Overlapping device copy is unsupported");
+            require(!a.overlaps(b), "Overlapping device copy is unsupported");
             Region ar = a.region(), br = b.region(); retain(a.resource); retain(b.resource); add(new Copy(ar, br), a.resource, b.resource); return this;
         }
         @Override public GpuCommandEncoder fill(GpuBuffer destination, int pattern) {
@@ -497,7 +500,7 @@ public final class ComputeDevice implements GpuDevice {
                 bound.add(new Bound(spec.slot(), b.region(), spec.access())); buffers.add(b);
             }
             for (int i = 0; i < buffers.size(); i++) for (int j = i + 1; j < buffers.size(); j++)
-                require(!overlap(buffers.get(i), buffers.get(j)) || (!bound.get(i).access().writes() && !bound.get(j).access().writes()), "Writable dispatch bindings overlap");
+                require(!buffers.get(i).overlaps(buffers.get(j)) || (!bound.get(i).access().writes() && !bound.get(j).access().writes()), "Writable dispatch bindings overlap");
             Region indirect = null; Buffer args = indirectArgs;
             if (args != null) {
                 for (int i = 0; i < buffers.size(); i++) {
@@ -544,7 +547,6 @@ public final class ComputeDevice implements GpuDevice {
             }
         }
     }
-    private boolean overlap(Buffer a, Buffer b) { return a.resource == b.resource && a.offset < b.offset + b.bytes && b.offset < a.offset + a.bytes; }
     private GpuSubmission submit(Queue q, GpuCommandEncoder encoder) {
         check(); progress(); if (queueFailure != null) throw queueFailure;
         require(encoder instanceof ComputeDevice.Encoder && handles.contains(encoder), "Foreign or consumed encoder");

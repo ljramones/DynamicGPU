@@ -29,6 +29,21 @@ public abstract class ComputeConformance {
     }
     protected static byte[] scalar(int n) { return ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(n).array(); }
     protected void await(GpuSubmission s) { assertTrue(s.await(WAIT), "GPU completion timeout"); }
+    @Test void distinctAllocationsAndSlicesReportTheirStorageAndByteOverlap() {
+        try (var root = buffer(64, Placement.PRIVATE); var independent = device.allocate(root.descriptor());
+             var first = root.slice(8, 16); var nested = first.slice(4, 8);
+             var equalRange = root.slice(12, 8); var adjacent = root.slice(20, 8)) {
+            assertFalse(root.sharesStorageWith(independent));
+            assertFalse(root.overlaps(independent));
+            assertTrue(first.sharesStorageWith(adjacent));
+            assertTrue(nested.overlaps(first));
+            assertTrue(first.overlaps(nested));
+            assertTrue(equalRange.overlaps(nested));
+            assertFalse(nested.overlaps(adjacent));
+            assertTrue(first.overlaps(adjacent));
+        }
+    }
+
     @Test void transfersDistinctDepthSlicesAndRetainsClosedHandles() {
         var descriptor = new ImageDescriptor(ImageDescriptor.Shape.D3, 3, 2, 32, ImageDescriptor.Format.RGBA16_FLOAT,
                 EnumSet.allOf(ImageDescriptor.Usage.class));

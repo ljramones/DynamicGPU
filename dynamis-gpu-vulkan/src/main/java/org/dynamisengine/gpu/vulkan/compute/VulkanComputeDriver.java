@@ -37,7 +37,6 @@ final class VulkanComputeDriver implements ComputeDriver {
     private final int computeFamily, transferFamily;
     /** Whether the transfer family runs transfers only (no compute stage in its barriers). */
     private final boolean transferOnly;
-    private final int transferTimestampBits;
     private final VulkanFeatures features;
     /** The device's VkPipelineCache, and the file it is loaded from and saved to (null: in memory only). */
     private final long pipelineCache;
@@ -60,7 +59,7 @@ final class VulkanComputeDriver implements ComputeDriver {
         ownsDevice = false;
         queue = rendererQueue; device = queue.getDevice(); physical = device.getPhysicalDevice(); instance = physical.getInstance();
         computeFamily = family; features = baseline; transferFamily = -1; transferOnly = false;
-        transfer = null; transferPool = 0; transferTimestampBits = 0;
+        transfer = null; transferPool = 0;
         memoryBudget = false; debugLabels = false; pipelineCacheFile = null; pipelineCache = VK_NULL_HANDLE;
         try (var stack = MemoryStack.stackPush()) {
             var properties = VkPhysicalDeviceProperties.calloc(stack);
@@ -114,7 +113,6 @@ final class VulkanComputeDriver implements ComputeDriver {
             timestampPeriod = limits.limits().timestampPeriod();
             alignment = poolAlignment(limits.limits());
             timestampBits = timestampPeriod > 0 ? VulkanProvider.timestampBits(physical, family) : 0;
-            transferTimestampBits = timestampPeriod > 0 && tf >= 0 ? VulkanProvider.timestampBits(physical, tf) : 0;
             var info = VkDeviceCreateInfo.calloc(stack).sType$Default().pQueueCreateInfos(qi).pNext(features.enableChain(stack));
             List<String> extensions = new ArrayList<>(features.extensions());
             memoryBudget = VulkanProvider.extension(physical, "VK_EXT_memory_budget");
@@ -337,10 +335,14 @@ final class VulkanComputeDriver implements ComputeDriver {
         int stages = transferOnly ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
         // on a compute queue, later indirect dispatches read their group counts at the draw-indirect stage
         int dstStages = transferOnly ? stages : stages | VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
-        int dstAccess = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT
-                | (transferOnly ? 0 : VK_ACCESS_INDIRECT_COMMAND_READ_BIT);
+        int srcAccess = VK_ACCESS_TRANSFER_WRITE_BIT;
+        int dstAccess = VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+        if (!transferOnly) {
+            srcAccess |= VK_ACCESS_SHADER_WRITE_BIT;
+            dstAccess |= VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
+        }
         var memory = VkMemoryBarrier.calloc(1, stack); memory.get(0).sType$Default()
-                .srcAccessMask(VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT)
+                .srcAccessMask(srcAccess)
                 .dstAccessMask(host ? VK_ACCESS_HOST_READ_BIT : dstAccess);
         vkCmdPipelineBarrier(cmd, stages, host ? VK_PIPELINE_STAGE_HOST_BIT : dstStages, 0, memory, null, null);
     }
@@ -375,7 +377,9 @@ final class VulkanComputeDriver implements ComputeDriver {
             this.profile = profile; this.external = externalCommands != null;
             boolean onTransfer = q == 1 && transfer != null;
             target = onTransfer ? transfer : queue; commandPool = onTransfer ? transferPool : pool;
-            transferStages = onTransfer && transferOnly; bits = external ? 0 : onTransfer ? transferTimestampBits : timestampBits;
+            transferStages = onTransfer && transferOnly;
+            // Resetting a query pool requires compute or graphics capability, even on DMA families with timestamps.
+            bits = external || transferStages ? 0 : timestampBits;
             try (var stack = MemoryStack.stackPush()) {
                 int n = commands.size(), dispatches = 0, descriptors = 0;
                 sets = new long[n]; stages = new Allocation[n];
