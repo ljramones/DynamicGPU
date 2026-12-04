@@ -1,5 +1,6 @@
 package org.dynamisengine.gpu.api.compute;
 
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -26,12 +27,21 @@ import java.util.TreeSet;
  * @since 1.2.0
  */
 public final class KernelLibrary {
+    /** Declares a kernel's replay contract after its specialization constants have been resolved. */
+    @FunctionalInterface
+    public interface ReplayContracts {
+        ReplayBounds bounds(KernelLibrary library, String kernel, Map<Integer, Integer> specialization);
+    }
+
+    private static final ReplayContracts OPAQUE = (library, kernel, specialization) -> ReplayBounds.opaque();
+    private final ReplayContracts contracts;
     private final Class<?> anchor;
     private final String directory;
     private final String namePrefix;
     private final Properties manifest = new Properties();
 
-    private KernelLibrary(Class<?> anchor, String directory, String manifestName, String namePrefix) {
+    private KernelLibrary(Class<?> anchor, String directory, String manifestName, String namePrefix, ReplayContracts contracts) {
+        this.contracts = java.util.Objects.requireNonNull(contracts);
         this.anchor = anchor;
         this.directory = directory.endsWith("/") ? directory : directory + "/";
         this.namePrefix = namePrefix;
@@ -48,12 +58,18 @@ public final class KernelLibrary {
      * {@code /}). Bundles are named after their kernels.
      */
     public static KernelLibrary load(Class<?> anchor, String directory) {
-        return new KernelLibrary(anchor, directory, "kernels.properties", "");
+        return new KernelLibrary(anchor, directory, "kernels.properties", "", OPAQUE);
     }
 
     /** As {@link #load(Class, String)}, with another manifest file name and a prefix for bundle names. */
     public static KernelLibrary load(Class<?> anchor, String directory, String manifestName, String namePrefix) {
-        return new KernelLibrary(anchor, directory, manifestName, namePrefix);
+        return new KernelLibrary(anchor, directory, manifestName, namePrefix, OPAQUE);
+    }
+
+    /** Load a library with host-side replay contracts supplied by its kernel authors. */
+    public static KernelLibrary load(Class<?> anchor, String directory, String manifestName, String namePrefix,
+            ReplayContracts contracts) {
+        return new KernelLibrary(anchor, directory, manifestName, namePrefix, contracts);
     }
 
     private InputStream open(String file) {
@@ -210,8 +226,7 @@ public final class KernelLibrary {
             if (c == null) throw new IllegalArgumentException(kernel + " has no specialization constant " + e.getKey() + "; it has " + declared.keySet());
             values.put(c.id(), c.bits(e.getValue()));
         }
-        var d = pipeline(kernel, accesses, dataTypes, features);
-        return new PipelineDescriptor(d.kernel(), d.entryPoint(), d.layout(), d.localSize(), values, d.requiredDataTypes(), d.requiredFeatures());
+        return descriptor(kernel, accesses, dataTypes, features, Map.copyOf(values));
     }
 
     private List<String[]> fields(String kernel) {
@@ -239,6 +254,11 @@ public final class KernelLibrary {
      * at the given accesses (minimum range one 32-bit element) and its parameter block.
      */
     public PipelineDescriptor pipeline(String kernel, List<Access> accesses, Set<String> dataTypes, Set<String> features) {
+        return descriptor(kernel, accesses, dataTypes, features, Map.of());
+    }
+
+    private PipelineDescriptor descriptor(String kernel, List<Access> accesses, Set<String> dataTypes, Set<String> features,
+            Map<Integer, Integer> specialization) {
         int slots = buffers(kernel).size();
         if (accesses.size() != slots) {
             throw new IllegalArgumentException(kernel + " has " + slots + " buffers, got " + accesses.size() + " accesses");
@@ -246,6 +266,6 @@ public final class KernelLibrary {
         List<BindingLayout.BufferBinding> b = new ArrayList<>();
         for (int i = 0; i < slots; i++) b.add(new BindingLayout.BufferBinding(i, accesses.get(i), 4));
         return new PipelineDescriptor(bundle(kernel), entryPoint(kernel), new BindingLayout(b, parameterBytes(kernel)),
-                localSize(kernel), Map.of(), dataTypes, features);
+                localSize(kernel), specialization, dataTypes, features, contracts.bounds(this, kernel, specialization));
     }
 }

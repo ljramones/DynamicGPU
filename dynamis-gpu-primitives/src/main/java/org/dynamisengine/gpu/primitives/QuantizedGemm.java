@@ -6,6 +6,7 @@ import org.dynamisengine.gpu.api.compute.kit.Checks;
 import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 import org.dynamisengine.gpu.api.compute.kit.PipelineSet;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 import org.dynamisengine.gpu.primitives.GemmF16.Elements;
 import org.dynamisengine.gpu.primitives.GemmF16.Epilogue;
 import org.dynamisengine.gpu.primitives.GemmF16.Input;
@@ -282,8 +283,15 @@ public final class QuantizedGemm implements AutoCloseable {
             var library = GemmF16.KERNELS;
             return device.pipeline(new PipelineDescriptor(library.bundle(name), library.entryPoint(name),
                     new BindingLayout(slots, 0), library.localSize(name), Map.of(), types(input, output),
-                    Set.of(GpuCapabilities.SUBGROUP_SHUFFLE)));
+                    Set.of(GpuCapabilities.SUBGROUP_SHUFFLE), packedReplayBounds(w.format(), residual)));
         });
+    }
+
+    private static ReplayBounds packedReplayBounds(QuantizedMatrix.Format format,
+            boolean residual) {
+        if (format == QuantizedMatrix.Format.Q4K)
+            return residual ? PrimitiveReplayBounds.fixed(16, 16, 2, 2) : PrimitiveReplayBounds.fixed(4, 4, 2);
+        return residual ? PrimitiveReplayBounds.fixed(16, 16, 4, 2, 2) : PrimitiveReplayBounds.fixed(16, 16, 4, 2);
     }
 
     /** One SIMD group per output. Q6_K reads its high bits and scales through a second view of the same weights. */
@@ -329,7 +337,7 @@ public final class QuantizedGemm implements AutoCloseable {
         var kernels = GemmF16.KERNELS;
         return new PipelineDescriptor(kernels.bundle(FUSED_FFN_KERNEL), kernels.entryPoint(FUSED_FFN_KERNEL),
                 new BindingLayout(slots, 0), kernels.localSize(FUSED_FFN_KERNEL), Map.of(),
-                types(Input.FP16, Precision.FP16), Set.of());
+                types(Input.FP16, Precision.FP16), Set.of(), PrimitiveReplayBounds.fixed(16, 16, 16, 2));
     }
 
     private GpuBuffer operand(GpuBuffer buffer, boolean used, long elements, String name) {

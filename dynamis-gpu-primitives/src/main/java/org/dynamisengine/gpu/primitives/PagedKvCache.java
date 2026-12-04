@@ -252,7 +252,7 @@ public final class PagedKvCache implements AutoCloseable {
         var grid = Grid.forThreads(device.capabilities(), words, 256);
         byte[] params = layout.block().u32("kvHeads", config.kvHeads()).u32("headDim", config.headDim()).u32("tokens", tokens)
                 .u32("position", position).u32("pageSize", config.pageSize()).u32("headStride", headStride).u32("tokenStride", tokenStride)
-                .u32("gridX", grid.gridX()).bytes();
+                .u32("gridX", grid.gridX()).u32("reservedTokens", s.tokens).bytes();
         try (var table = table(s)) {
             encoder.dispatch(pipelines.get(0), Map.of(0, k, 1, v, 2, keys[layer], 3, values[layer], 4, table), params, grid.groups(), "kv.write");
         }

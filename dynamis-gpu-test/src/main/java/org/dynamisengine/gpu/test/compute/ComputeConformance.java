@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.test.compute;
 
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 import org.junit.jupiter.api.*;
 import java.nio.*;
 import java.time.Duration;
@@ -25,7 +26,16 @@ public abstract class ComputeConformance {
     protected GpuComputePipeline pipeline(int n) {
         var layout = new BindingLayout(List.of(new BindingLayout.BufferBinding(0, Access.READ, n * 4L),
                 new BindingLayout.BufferBinding(1, Access.READ, n * 4L), new BindingLayout.BufferBinding(2, Access.WRITE, n * 4L)), 4);
-        return device.pipeline(new PipelineDescriptor(kernel(), "vector_add", layout, new Dimensions(64, 1, 1), Map.of(), Set.of("FP32"), Set.of()));
+        var bounds = ReplayBounds.of(Set.of(0), (recorded, edited) -> {
+            long required = edited.u32(0) * Float.BYTES;
+            for (int slot = 0; slot < 3; slot++) {
+                ReplayBounds.require(required <= edited.binding(slot).bytes(),
+                        "vector_add count exceeds binding " + slot);
+            }
+            ReplayBounds.require(edited.groups().y() == 1 && edited.groups().z() == 1,
+                    "vector_add needs a one-dimensional grid");
+        });
+        return device.pipeline(new PipelineDescriptor(kernel(), "vector_add", layout, new Dimensions(64, 1, 1), Map.of(), Set.of("FP32"), Set.of(), bounds));
     }
     protected static byte[] scalar(int n) { return ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(n).array(); }
     protected void await(GpuSubmission s) { assertTrue(s.await(WAIT), "GPU completion timeout"); }

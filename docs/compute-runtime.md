@@ -424,7 +424,15 @@ state:
 
 **Recordings (1.5.0).** `encoder.record()` ends an encoder as a `GpuRecording`, and `queue.submit(recording)` runs
 it as often as needed. Between runs, `parameters(i, bytes)`, `bind(i, slot, buffer)` and `groups(i, dims)` change
-dispatch `i`, each validated like the original dispatch.
+dispatch `i`. The queue checks the combined edits before submission. An unchanged replay skips that check.
+
+Kernel authors register a contract with `KernelLibrary.load(..., contracts)` or `PipelineDescriptor.withReplayBounds`.
+Use `ParameterLayout.replayBounds(shapeFields, validator)` to name the fields that change addressing or the
+permitted grid. The validator receives the recorded and edited parameters, group counts and bound byte ranges.
+A kernel without a declaration treats every field as shape-changing. A change to shape, binding or grid requires
+a validator and an invalid edit raises `ComputeException(INVALID_ARGUMENT)` before the driver receives work.
+An indirect dispatch keeps its captured shape and bindings because the CPU cannot inspect its final grid.
+For a paged KV write, the final position plus the token count must fit the captured sequence reservation.
 
 ```java
 GpuRecording step;

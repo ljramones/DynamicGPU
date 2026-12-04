@@ -1,11 +1,77 @@
 package org.dynamisengine.gpu.test.compute;
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 class MockComputeTest extends CapabilityTierConformance {
     @Override protected GpuProvider provider() { return new MockComputeProvider(); }
+    @Test void opaqueReplayEditsAreRejectedBeforeTheDriverReceivesThem() {
+        // The mock has no native memory access. Every edited grid and count is small.
+        var descriptor = new PipelineDescriptor(kernel(), "vector_add", new BindingLayout(List.of(
+                new BindingLayout.BufferBinding(0, Access.READ, 4), new BindingLayout.BufferBinding(1, Access.READ, 4),
+                new BindingLayout.BufferBinding(2, Access.WRITE, 4)), 4), new Dimensions(64, 1, 1), Map.of(), Set.of("FP32"), Set.of());
+        try (var a = buffer(32, Placement.PRIVATE); var b = buffer(32, Placement.PRIVATE);
+             var c = buffer(32, Placement.PRIVATE); var p = device.pipeline(descriptor); var e = device.encoder()) {
+            e.dispatch(p, Map.of(0, a, 1, b, 2, c), scalar(8), new Dimensions(1, 1, 1));
+            try (var recording = e.record()) {
+                var random = new SplittableRandom(17);
+                var baseline = device.queue().stats();
+                for (int i = 0; i < 60; i++) {
+                    recording.parameters(0, scalar(9 + random.nextInt(20)));
+                    assertEquals(ComputeException.Code.INVALID_ARGUMENT,
+                            assertThrows(ComputeException.class, () -> device.queue().submit(recording)).code());
+                }
+                recording.parameters(0, scalar(8)).groups(0, new Dimensions(2, 1, 1));
+                assertThrows(ComputeException.class, () -> device.queue().submit(recording));
+                assertEquals(baseline, device.queue().stats());
+                recording.groups(0, new Dimensions(1, 1, 1));
+                await(device.queue().submit(recording));
+            }
+        }
+    }
+
+    @Test void replayChecksTheFinalTupleOnceAndOnlyBeforeSubmission() {
+        var calls = new AtomicInteger();
+        var layout = new BindingLayout(List.of(new BindingLayout.BufferBinding(0, Access.READ, 4),
+                new BindingLayout.BufferBinding(1, Access.READ, 4), new BindingLayout.BufferBinding(2, Access.WRITE, 4)), 8);
+        var bounds = ReplayBounds.of(Set.of(0), (before, after) -> {
+            calls.incrementAndGet();
+            long count = after.u32(0);
+            ReplayBounds.require(count == after.groups().x() * 4L, "grid does not match count");
+            for (int slot = 0; slot < 3; slot++)
+                ReplayBounds.require(after.binding(slot).bytes() >= count * 4, "short vector");
+        });
+        var descriptor = new PipelineDescriptor(kernel(), "vector_add", layout, new Dimensions(64, 1, 1),
+                Map.of(), Set.of("FP32"), Set.of(), bounds);
+        var block = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putInt(0, 4);
+        try (var a = buffer(32, Placement.PRIVATE); var b = buffer(32, Placement.PRIVATE);
+             var c = buffer(16, Placement.PRIVATE); var large = buffer(32, Placement.PRIVATE);
+             var pipeline = device.pipeline(descriptor); var encoder = device.encoder()) {
+            encoder.dispatch(pipeline, Map.of(0, a, 1, b, 2, c), block.array(), new Dimensions(1, 1, 1));
+            try (var recording = encoder.record()) {
+                await(device.queue().submit(recording));
+                recording.parameters(0, block.putInt(4, 19).array());
+                await(device.queue().submit(recording));
+                assertEquals(0, calls.get(), "the second word is a non-shape scalar");
+
+                recording.groups(0, new Dimensions(2, 1, 1)).parameters(0, block.putInt(0, 8).array());
+                var before = device.queue().stats();
+                assertThrows(ComputeException.class, () -> device.queue().submit(recording));
+                assertEquals(before, device.queue().stats());
+                recording.bind(0, 2, large);
+                await(device.queue().submit(recording));
+                assertEquals(2, calls.get(), "the repaired tuple is validated on retry");
+                await(device.queue().submit(recording));
+                assertEquals(2, calls.get());
+            }
+        }
+    }
+
     @Test void externalDrawAndPendingSubmissionReleaseEachOwnerExactlyOnce() {
         var driver = new MockComputeProvider.MockDriver();
         try (var local = new MockComputeProvider(driver).adapters().getFirst().open()) {

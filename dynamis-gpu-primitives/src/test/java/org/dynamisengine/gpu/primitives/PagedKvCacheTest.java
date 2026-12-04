@@ -7,10 +7,48 @@ import org.junit.jupiter.api.Test;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PagedKvCacheTest {
+    @Test void nnjavaPositionPatchUsesReservedTokensEvenWithAPaddedPageTable() {
+        String kernel = "kv_write";
+        var library = GemmF16.KERNELS;
+        var layout = ParameterLayout.of(library, kernel);
+        var bounds = library.pipeline(kernel, List.of(Access.READ, Access.READ, Access.READ_WRITE,
+                Access.READ_WRITE, Access.READ), Set.of(), Set.of()).replayBounds();
+        var parameters = layout.block().u32("kvHeads", 1).u32("headDim", 2).u32("tokens", 2)
+                .u32("position", 0).u32("pageSize", 32).u32("headStride", 4).u32("tokenStride", 2)
+                .u32("gridX", 1).u32("reservedTokens", 7).bytes();
+        var groups = new Dimensions(1, 1, 1);
+        var regions = Map.of(0, new ReplayBounds.Region(1, 0, 8), 1, new ReplayBounds.Region(2, 0, 8),
+                2, new ReplayBounds.Region(3, 0, 128), 3, new ReplayBounds.Region(4, 0, 128),
+                4, new ReplayBounds.Region(5, 0, 16));
+        var original = new ReplayBounds.Arguments(parameters, groups, regions);
+        var patch = ByteBuffer.wrap(parameters).order(ByteOrder.LITTLE_ENDIAN);
+        // NNJava looks up this offset in the release manifest and patches a copy of the recorded parameters.
+        int at = library.parameterOffsets(kernel).get("position");
+        for (int position = 0; position <= 5; position++) {
+            patch.putInt(at, position);
+            bounds.check(kernel, original, new ReplayBounds.Arguments(parameters, groups, regions));
+        }
+        var random = new SplittableRandom(41);
+        for (int n = 0; n < 64; n++) {
+            patch.putInt(at, 6 + random.nextInt(100));
+            assertEquals(ComputeException.Code.INVALID_ARGUMENT, assertThrows(ComputeException.class,
+                    () -> bounds.check(kernel, original, new ReplayBounds.Arguments(parameters, groups, regions))).code());
+        }
+        patch.putInt(at, 6).putInt(layout.offset("reservedTokens"), 8);
+        assertThrows(ComputeException.class,
+                () -> bounds.check(kernel, original, new ReplayBounds.Arguments(parameters, groups, regions)));
+    }
+
     @Test void copyOnWriteReleasesThePoolsWhenTheRecordedCopiesComplete() {
         var driver = new MockComputeProvider.MockDriver();
         var adapter = new MockComputeProvider(driver).adapters().getFirst();

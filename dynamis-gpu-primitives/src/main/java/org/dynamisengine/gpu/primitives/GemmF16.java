@@ -49,7 +49,8 @@ import java.util.Set;
  * {@link ComputeException.Code#UNSUPPORTED} without it.
  */
 public final class GemmF16 implements AutoCloseable {
-    static final KernelLibrary KERNELS = KernelLibrary.load(GemmF16.class, "kernels", "kernels.properties", "dynamisgpu.primitives.");
+    static final KernelLibrary KERNELS = KernelLibrary.load(GemmF16.class, "kernels", "kernels.properties",
+            "dynamisgpu.primitives.", PrimitiveReplayBounds::forKernel);
     /** The output tile one group computes (both algorithms). */
     static final int TILE = 64;
     private static final long MAX_INDEX = Checks.MAX_INDEX;

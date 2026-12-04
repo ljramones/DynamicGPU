@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.api.compute.spi;
 
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.*;
@@ -273,7 +274,9 @@ public final class ComputeDevice implements GpuDevice {
         }
     }
 
+    private long nextResourceId;
     private final class Resource {
+        final long id = ++nextResourceId;
         final Object nativeObject;
         final java.util.function.Consumer<Object> destroy;
         int references;
@@ -704,16 +707,45 @@ public final class ComputeDevice implements GpuDevice {
         @Override public GpuRecording tag(Object tag) { valid(); this.tag = tag; return this; }
         @Override public GpuRecording waitFor(GpuFence f, long value) { valid(); waits = f == null ? List.of() : List.of(new FenceUse(fence(f), value)); return this; }
         @Override public GpuRecording signal(GpuFence f, long value) { valid(); signals = f == null ? List.of() : List.of(new FenceUse(fence(f), value)); return this; }
+        // Allocate snapshots lazily. An unedited recording has no per-dispatch validation work on submit.
+        final Map<Integer, ReplayBounds.Arguments> original = new HashMap<>();
+        final java.util.BitSet edited = new java.util.BitSet();
+
+        ReplayBounds.Arguments arguments(int i) {
+            Dispatch d = (Dispatch) commands.get(i);
+            var regions = new HashMap<Integer, ReplayBounds.Region>();
+            for (int k = 0; k < d.bindings().size(); k++) {
+                Bound b = d.bindings().get(k);
+                regions.put(b.slot(), new ReplayBounds.Region(commandResources.get(i).get(k + 1).id,
+                        b.region().offset(), b.region().bytes()));
+            }
+            return new ReplayBounds.Arguments(d.parameters(), d.groups(), regions, d.indirect() != null);
+        }
+
+        void beforeEdit(int i) {
+            original.computeIfAbsent(i, this::arguments);
+            edited.set(i);
+        }
+
+        void validateEdits() {
+            for (int i = edited.nextSetBit(0); i >= 0; i = edited.nextSetBit(i + 1)) {
+                var d = (Dispatch) commands.get(i);
+                d.descriptor().replayBounds().check(d.descriptor().entryPoint(), original.get(i), arguments(i));
+            }
+            edited.clear();
+        }
         @Override public GpuRecording parameters(int dispatch, byte[] parameters) {
             valid(); int i = index(dispatch); var d = (Dispatch) commands.get(i);
             require(parameters.length == d.descriptor().layout().parameterBytes(), "Scalar parameter byte count differs from layout");
-            idle(); commands.set(i, d.withParameters(parameters.clone())); return this;
+            if (java.util.Arrays.equals(d.parameters(), parameters)) return this;
+            idle(); beforeEdit(i); commands.set(i, d.withParameters(parameters.clone())); return this;
         }
         @Override public GpuRecording groups(int dispatch, Dimensions groups) {
             valid(); int i = index(dispatch); var d = (Dispatch) commands.get(i);
             require(d.indirect() == null, "Dispatch " + dispatch + " is indirect: its group counts come from its argument buffer");
             limits().validateGroups(d.descriptor().localSize(), groups);
-            idle(); commands.set(i, d.withGroups(groups)); return this;
+            if (d.groups().equals(groups)) return this;
+            idle(); beforeEdit(i); commands.set(i, d.withGroups(groups)); return this;
         }
         @Override public GpuRecording bind(int dispatch, int slot, GpuBuffer buffer) {
             valid(); int i = index(dispatch); var d = (Dispatch) commands.get(i);
@@ -733,7 +765,13 @@ public final class ComputeDevice implements GpuDevice {
                 boolean overlaps = rs.get(k + 1) == b.resource && b.offset < other.offset() + other.bytes() && other.offset() < b.offset + b.bytes;
                 require(!overlaps || (!spec.access().writes() && !d.bindings().get(k).access().writes()), "Writable dispatch bindings overlap");
             }
-            idle();
+            if (d.indirect() != null && spec.access().writes() && rs.getLast() == b.resource) {
+                var args = d.indirect();
+                require(b.offset >= args.offset() + 12 || args.offset() >= b.offset + b.bytes,
+                        "The dispatch writes its own indirect arguments");
+            }
+            if (rs.get(position + 1) == b.resource && d.bindings().get(position).region().equals(region)) return this;
+            idle(); beforeEdit(i);
             var bound = new ArrayList<>(d.bindings()); bound.set(position, new Bound(slot, region, spec.access()));
             commands.set(i, d.withBindings(List.copyOf(bound)));
             var newRs = new ArrayList<>(rs); Resource old = newRs.set(position + 1, b.resource); commandResources.set(i, newRs);
@@ -750,7 +788,7 @@ public final class ComputeDevice implements GpuDevice {
     private GpuSubmission submit(GpuRecording recording) {
         check(); progress(); if (queueFailure != null) throw queueFailure;
         require(recording instanceof ComputeDevice.Recording r0 && handles.contains(recording), "Foreign or closed recording");
-        Recording r = (Recording) recording; r.valid(); r.idle();
+        Recording r = (Recording) recording; r.valid(); r.idle(); r.validateEdits();
         var inUse = List.copyOf(r.counts.keySet());
         for (var res : inUse) require(!res.mapped, "A buffer of the recording is mapped; close the mapping before submitting");
         for (var res : inUse) res.recorded++;
