@@ -1,9 +1,0 @@
-run,backend,comparison,quartets_in_cycle,pairs,paired_wall_p50_ms,paired_wall_p99_ms,paired_wall_mean_ms
-metal-host,METAL,ordinary-probe-cost,0-3,1516,-0.019271,2.0548225,0.017322094
-metal-host,METAL,ordinary-probe-cost,4-7,1516,0.034021,1.528559,0.009511874
-metal-host,METAL,mapped-replay-saving,0-3,1516,0.8623755,2.8109018,0.858651315
-metal-host,METAL,mapped-replay-saving,4-7,1516,0.785146,2.04448745,0.799601536
-metal-host,METAL,mapped-check-change,0-3,1516,-0.1056255,1.8881641,-0.114751013
-metal-host,METAL,mapped-check-change,4-7,1516,-0.0684795,1.17618135,-0.104161413
-metal-host,METAL,ordinary-to-mapped-replay-saving,0-3,1516,0.921855,3.3036643,0.973402328
-metal-host,METAL,ordinary-to-mapped-replay-saving,4-7,1516,0.9024795,2.34768915,0.903762949

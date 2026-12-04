@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Step 5 baseline on the M4 Max. See docs/benchmarks-1.15-step5-test-plan.md."""
+"""Run the Step 5 baseline on the M4 Max. See docs/history/benchmarks-1.15-step5-test-plan.md."""
 import argparse
 import csv
 import datetime as dt

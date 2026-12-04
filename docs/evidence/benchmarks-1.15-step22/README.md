@@ -1,1 +1,0 @@
-Open [the Step 22 report](benchmarks-1.15-step22.md). The four evidence directories contain the inputs, code, summaries, and compact measurements. The full hardware tensors and vocabulary outputs remain in the machine-local raw directory. The root SHA256SUMS covers every included evidence file.

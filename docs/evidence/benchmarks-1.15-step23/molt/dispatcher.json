@@ -1,7 +1,0 @@
-{
-  "v1": "7f7dffdbc5919d5ce199907270a4c269ff66d7c76d2ce3d7662cbb3c4448d8ba",
-  "v2": "9f4cd3a8c9d4ce8fbceec022f580675b0adc77b4c3b08f1032c7ee670ea2d9e6",
-  "new_argument": "plain",
-  "first_receipt": "/private/tmp/step23/stages/045-molt.json",
-  "retained_source": "frozen-v1/run.py"
-}

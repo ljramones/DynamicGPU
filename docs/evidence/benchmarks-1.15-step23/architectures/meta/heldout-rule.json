@@ -1,7 +1,0 @@
-{
-  "frozen_before_architecture_inference":true,
-  "decision_source":"Step 23 campaign controller",
-  "condition":"Within a family at least one arm completes eight of 32 direct pairs, and two-hop pair counts differ among its arms.",
-  "action":"Run that entire family on the independently frozen 96-item museum probe, including unfavorable contrasts.",
-  "fixture_sha256":"85b128e168366cd463b74058dc0a13766717991d2443b57476e988b152e815bf"
-}

@@ -1,7 +1,0 @@
-model,family,source_pairs,best4,exact_gold_id,generated_assertion
-loom,locker,32,29,12,13
-loom,museum,24,22,21,21
-pythia,locker,32,0,0,0
-pythia,museum,24,5,2,2
-mhc,locker,32,2,2,2
-mhc,museum,24,5,5,5

@@ -1,7 +1,0 @@
-first,second,task,pairs_corrected,pairs_spoiled,items_corrected,items_spoiled
-pythia,loom,direct,9,0,14,0
-pythia,loom,two_hop,17,0,22,0
-pythia,mhc,direct,6,2,9,4
-pythia,mhc,two_hop,3,3,9,7
-loom,mhc,direct,0,5,0,9
-loom,mhc,two_hop,0,17,1,21

@@ -666,8 +666,8 @@ in the sequence, and with the causal mask key blocks that no query of a group se
     Llama 3.1 8B prompts, the final package saved 0.83 and 1.02 ms/token and matched all stock logits bit for bit.
     Starting from 24,574 occupied tokens, the 24K-only package saved 1.24 ms/token in four paired 128-call
     confirmations. After a 32,768-token prefix, ordinary decode resumes on call 513 (33,281 visible keys).
-    [Step 19 hardware results](benchmarks-1.15-step19.md), [Step 20 range qualification](benchmarks-1.15-step20.md),
-    and [Step 21 application measurements](benchmarks-1.15-step21.md)
+    [Step 19 hardware results](history/benchmarks-1.15-step19.md), [Step 20 range qualification](history/benchmarks-1.15-step20.md),
+    and [Step 21 application measurements](history/benchmarks-1.15-step21.md)
   - **Short decode, Metal** (head dimension 128, up to 512 keys and 8 rows per KV head). One 512-thread group per
     output row computes Q·K, the softmax, and P·V, then writes O directly. K and V can be paged. This needs
     32-lane SIMD-groups and room for 512 threads in the compiled pipeline. Other configurations use Slang decode.

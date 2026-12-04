@@ -1,8 +1,0 @@
-{
-  "cases": 64,
-  "pairs": 32,
-  "seed": 240188,
-  "oracle": 64,
-  "sha256": "27f2147d5b1b3b970d4b02a241b5b09577955d6217c0bd8cd6aecfa31b7575c5",
-  "design": "Two paragraphs per prompt. Counterfactual swaps change assignment or supply in one paragraph only. All words, final question and other paragraph remain fixed. Each family uses four uniformly represented answers."
-}

@@ -1,7 +1,0 @@
-arm,decode,qgemm.skinny.q4k.down,qgemm.skinny.q6k.down,qgemm.skinny.q4k.kv,qgemm.skinny.q6k.kv
-stock,1,0,0,0,0
-stock,2,0,0,0,0
-down,1,16,16,0,0
-down,2,32,32,0,0
-kv,1,16,16,48,16
-kv,2,32,32,96,32

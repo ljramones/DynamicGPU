@@ -1,3 +1,0 @@
-START ['/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home/bin/java', '--enable-native-access=ALL-UNNAMED', '-Xmx2g', '-Djava.library.path=/private/tmp/step24-loomport/build', '-cp', '/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/private/tmp/step24-loomport/build/classes', 'org.dynamisengine.nn.research.loom.Verify', 'mps', '/private/tmp/step24-loomport/results/java-mps/attempt-2', '/private/tmp/step24-loomport/results/oracle/attempt-2', '/private/tmp/step23-arch/assets/loom']
-Completed Java mps graph and all cache boundary operations.
-

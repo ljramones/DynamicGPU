@@ -1,2 +1,0 @@
-Exception in thread "main" java.lang.AssertionError: native dispatch receipt at 4096 rc=0 [32, 0, 0, 32, 4097, 256, 17, 136, 128, 418]
-	at Observe.main(Observe.java:53)

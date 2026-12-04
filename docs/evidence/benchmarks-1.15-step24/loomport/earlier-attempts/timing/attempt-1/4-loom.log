@@ -1,24 +1,0 @@
-<unknown>:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/d532a44762ecb1fa/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
-/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
-Loading weights:   0%|          | 0/1950 [00:00<?, ?it/s]Loading weights:  51%|█████▏    | 1004/1950 [00:00<00:00, 10032.31it/s]Loading weights: 100%|██████████| 1950/1950 [00:00<00:00, 10276.14it/s]
-       11.51 real         4.81 user         1.60 sys
-           703283200  maximum resident set size
-                   0  average shared memory size
-                   0  average unshared data size
-                   0  average unshared stack size
-             -274656  page reclaims
-              340344  page faults
-                   0  swaps
-                   0  block input operations
-                   0  block output operations
-                   0  messages sent
-                   0  messages received
-                   0  signals received
-                4150  voluntary context switches
-               65355  involuntary context switches
-         75106143767  instructions retired
-         25464150773  cycles elapsed
-         11468507080  peak memory footprint

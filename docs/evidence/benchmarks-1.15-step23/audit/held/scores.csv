@@ -1,7 +1,0 @@
-model,task,items_correct,items,pairs_passed,pairs,pairs_under_all_tie_orders,pairs_possible_with_ties,direction_correct,zero,median_signed_contrast
-pythia,direct,34,48,15,24,13,15,24,0,1.953125
-pythia,two_hop,22,48,5,24,5,5,20,1,0.28125
-loom,direct,48,48,24,24,24,24,24,0,4.477264642715454
-loom,two_hop,44,48,22,24,22,22,24,0,2.0312838554382324
-mhc,direct,39,48,19,24,19,19,24,0,2.5062021017074585
-mhc,two_hop,24,48,5,24,5,5,22,0,0.5180239677429199

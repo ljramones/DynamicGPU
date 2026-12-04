@@ -1,5 +1,0 @@
-seed,layout,positions,bitwise_values,worst_absolute_cpu_error
-1,linear,644,2637824,1.525193539e-05
-1,fragmented,644,2637824,1.525193539e-05
-2,fragmented,644,2637824,3.040246037e-05
-2,linear,644,2637824,3.040246037e-05

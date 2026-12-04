@@ -16,15 +16,15 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 - **The primitives:** [docs/primitives.md](docs/primitives.md) covers the kernels, their accuracy contracts and
   measurements.
 - For real-checkpoint inference on the M4 Max, start with the fusion, selector and prefill accuracy decisions in
-  [the Step 12 hardware report](docs/benchmarks-1.15-step12.md).
-- For qualified M4 Max GGUF decode routes, replay compatibility and the 4K attention experiment, see [Step 17](docs/benchmarks-1.15-step17.md).
-- For the K/V routing decision, batched RoPE checks, and matched 4K and 32K continuations, see [Step 18](docs/benchmarks-1.15-step18.md).
-- For long-context paged decode, the qualified key range, and full-checkpoint results on two 32K prompts, see [Step 19](docs/benchmarks-1.15-step19.md).
-- For 512-call decode, the qualified exact-attention intervals, and the separate 4K schedule comparison, see [Step 20](docs/benchmarks-1.15-step20.md).
-- For the M4 Max 4K attention decision and the same-model 32K controls, see [Step 21](docs/benchmarks-1.15-step21.md).
-- For the matched Step 10–21 scoreboard, long-context selective KV reads, and real four-request shared-prefix experiment on M4 Max, see [Step 22](docs/benchmarks-1.15-step22.md).
-- For batched private-question ingestion and the LoomFormer, LoopFormer and MoLT research decisions, see [Step 23](docs/benchmarks-1.15-step23.md).
-- For independently delivered packed requests, the Loom reference adapter, and unrestricted two-hop answers, see [Step 24](docs/benchmarks-1.15-step24.md).
+  [the Step 12 hardware report](docs/history/benchmarks-1.15-step12.md).
+- For qualified M4 Max GGUF decode routes, replay compatibility and the 4K attention experiment, see [Step 17](docs/history/benchmarks-1.15-step17.md).
+- For the K/V routing decision, batched RoPE checks, and matched 4K and 32K continuations, see [Step 18](docs/history/benchmarks-1.15-step18.md).
+- For long-context paged decode, the qualified key range, and full-checkpoint results on two 32K prompts, see [Step 19](docs/history/benchmarks-1.15-step19.md).
+- For 512-call decode, the qualified exact-attention intervals, and the separate 4K schedule comparison, see [Step 20](docs/history/benchmarks-1.15-step20.md).
+- For the M4 Max 4K attention decision and the same-model 32K controls, see [Step 21](docs/history/benchmarks-1.15-step21.md).
+- For the matched Step 10–21 scoreboard, long-context selective KV reads, and real four-request shared-prefix experiment on M4 Max, see [Step 22](docs/history/benchmarks-1.15-step22.md).
+- For batched private-question ingestion and the LoomFormer, LoopFormer and MoLT research decisions, see [Step 23](docs/history/benchmarks-1.15-step23.md).
+- For independently delivered packed requests, the Loom reference adapter, and unrestricted two-hop answers, see [Step 24](docs/history/benchmarks-1.15-step24.md).
 - **Releases:** `docs/releases/<version>.md` has the notes for each release.
 
 ## Modules
@@ -349,3 +349,7 @@ A new hardware test module must be added to the `-pl` lists of the hardware jobs
 - **Incremental kernel builds:** `build-slang-kernels.sh` rebuilds every kernel (about 90 s). While iterating, building
   a subset into a scratch directory and merging its lines into `kernels.properties` works, but run the full script
   before committing: it also refreshes `source.sha256`, which `ShaderBuildTest.sourceHashMatchesTheManifest` checks.
+
+## Archived benchmark evidence
+
+The 1.15 step reports live in [benchmark history](docs/history/). To run commands that read `docs/evidence/`, verify the ZIP against `SHA256SUMS` and extract it at the repository root. [Evidence release](https://github.com/ljramones/DynamicGPU/releases/tag/evidence-1.15)

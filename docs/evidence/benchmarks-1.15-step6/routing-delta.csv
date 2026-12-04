@@ -1,8 +1,0 @@
-backend,section,format,block,n,k,output,epilogue,m,seed,old_verdict,new_verdict,comparator,ratio_vs_comparator,wins_vs_comparator,ratio_vs_auto,wins_vs_auto
-METAL,route-low:kv,Q6K,256,1024,4096,FP16,NONE,14,1515,inconclusive,keep,SKINNY,1.316,0,0.4542,12
-METAL,route-low:kv,Q6K,256,1024,4096,FP16,NONE,15,1515,inconclusive,keep,SKINNY,1.2965,0,0.4825,12
-METAL,route:kv,Q6K,256,1024,4096,FP16,NONE,16,1515,inconclusive,keep,SKINNY,1.1997,0,0.4851,12
-VULKAN,route-low:kv,Q6K,256,1024,4096,FP16,NONE,14,1515,inconclusive,keep,SKINNY,1.1903,0,0.3862,12
-VULKAN,route-low:kv,Q6K,256,1024,4096,FP16,NONE,15,1515,inconclusive,keep,SKINNY,1.1828,0,0.4107,12
-VULKAN,route-low:down,Q4M,128,4096,14336,FP16,RESIDUAL,14,1515,inconclusive,keep,SKINNY,1.051,0,1.049,0
-VULKAN,route:kv,Q6K,256,1024,4096,FP16,NONE,16,1515,inconclusive,keep,SKINNY,1.1285,0,0.4126,12

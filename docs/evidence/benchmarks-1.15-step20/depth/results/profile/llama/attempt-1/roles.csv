@@ -1,8 +1,0 @@
-role,weighted_ms,total_strata,sampled_strata,fraction,samples
-attention,1.7592372500000002,2,2,1.0,256
-ffn_down,3.1150112500000002,32,32,1.0,128
-ffn_up_gate,4.99382125,65,65,1.0,384
-other,1.30303225,70,70,1.0,1036
-out_projection,0.8831985,32,32,1.0,128
-qkv,1.7300407500000001,96,96,1.0,384
-vocab,0.9490935,1,1,1.0,4

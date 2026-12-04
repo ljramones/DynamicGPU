@@ -1,2 +1,0 @@
-Read the book and four short archive records. When asked about a record, respond with its one-word codeword.
-

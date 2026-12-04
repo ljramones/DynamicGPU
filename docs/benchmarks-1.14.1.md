@@ -1,7 +1,7 @@
 # DynamisGPU 1.14.1 benchmarks
 
 Every benchmark in the repository, plus a new harness for the training and kit kernels, run on DynamisGPU 1.14.1
-(`95c38e7`) on 2026-11-25. All tables come from one dataset: [results.csv](evidence/benchmarks-1.14.1/results.csv)
+(`95c38e7`) on 2026-11-25. All tables come from one dataset: [results.csv](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.14.1/results.csv)
 (2,242 values, including the GEMM shape sweep and the transposed-B and wall-time rates that the tables leave out).
 
 **Machine:** Apple M4 Max, macOS 27.0.1, Temurin 25.0.4. Two backends on the same GPU:

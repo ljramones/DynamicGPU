@@ -1,4 +1,0 @@
-Checking fork 1 linear max=4224 layers=8
-Checking fork 1 fragmented max=4224 layers=8
-Checking fork 1 linear max=32896 layers=2
-Checking fork 1 fragmented max=32896 layers=2

@@ -17,7 +17,7 @@ run consecutive dependent compute operations through the same public control flo
 The benchmark module supplies `ComputeExampleMain` and `ComputeBenchmarkMain`.
 [The runtime guide](compute-runtime.md) documents selection, shader/parameter ABI,
 cache identity, capabilities, ownership, native flags, packaging, and adapter handoff.
-[Captured evidence](evidence/compute-2026-11-23.txt) preserves verification summaries,
+[Captured evidence](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/compute-2026-11-23.txt) preserves verification summaries,
 actual device diagnostics, example results, and unedited benchmark phase measurements.
 
 ## Baseline and build migration
