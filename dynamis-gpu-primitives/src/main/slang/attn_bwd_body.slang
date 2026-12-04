@@ -30,8 +30,7 @@ static const uint PPT = BQ * BK / THREADS;   // (row, key) pairs per thread
 
 groupshared uint qs[BQ * STRIDE];
 groupshared uint ks[BK * STRIDE];
-groupshared uint vs[BK * STRIDE];
-groupshared float dos[BQ * (DMAX + 1)];
+groupshared uint outputGradientRow[BQ];
 groupshared float ls[BQ];
 groupshared float ds[BQ];
 groupshared float ps[BQ * BK];
@@ -45,6 +44,13 @@ uint validKeys(uint row)
     return dD[p.heads * p.queries + (row / p.queries) / p.lengthGroup];
 }
 
+// The padded row has zero gradient. Every live row uses its original FP32 dO values.
+float outputGradient(uint row, uint col)
+{
+    uint index = outputGradientRow[row];
+    return index != 0xffffffffu && col < p.headDim ? dO[index * p.headDim + col] : 0.0f;
+}
+
 // Only stage keys used by at least one of these rows. Padding can contain nonfinite data.
 uint maxValidKeys(uint firstHead, uint lastHead)
 {
@@ -56,7 +62,7 @@ uint maxValidKeys(uint firstHead, uint lastHead)
 }
 
 // S, P, dP and dS of the staged rows and keys into ps and dss. P and dS are zero outside each row's visible keys.
-void pairs(uint t, uint k0, uint d2)
+void pairs(uint t, uint kvHead, uint k0, uint d2, uint keyEnd)
 {
     // the thread's pairs side by side: their dot products as independent chains (one pair after the other left each
     // thread waiting on its own fma chain)
@@ -75,11 +81,13 @@ void pairs(uint t, uint k0, uint d2)
                 [ForceUnroll]
                 for (uint u = 0; u < PPT; u++)
                 {
-                    uint qw = qs[ii[u] * STRIDE + pr], kw = ks[kv[u] * STRIDE + pr], vw = vs[kv[u] * STRIDE + pr];
+                    uint qw = qs[ii[u] * STRIDE + pr], kw = ks[kv[u] * STRIDE + pr];
+                    uint key = k0 + kv[u];
+                    uint vw = key < keyEnd ? v[(kvHead * p.cacheKeys + key) * d2 + pr] : 0u;
                     sv[u] = fma(attnLo(qw), attnLo(kw), sv[u]);   // FP16 products are exact
                     sv[u] = fma(attnHi(qw), attnHi(kw), sv[u]);
-                    dp[u] = dp[u] + dos[ii[u] * (DMAX + 1) + 2 * pr] * attnLo(vw);
-                    dp[u] = dp[u] + dos[ii[u] * (DMAX + 1) + 2 * pr + 1] * attnHi(vw);
+                    dp[u] = dp[u] + outputGradient(ii[u], 2 * pr) * attnLo(vw);
+                    dp[u] = dp[u] + outputGradient(ii[u], 2 * pr + 1) * attnHi(vw);
                 }
             }
         }
@@ -102,13 +110,12 @@ void loadRows(uint t, uint base, uint r0, uint rows, uint d2)
         uint i = e / D2, pr = e % D2, r = r0 + i;
         bool ok = r < rows && pr < d2 && validKeys(base + r) != 0;
         qs[i * STRIDE + pr] = ok ? q[(base + r) * d2 + pr] : 0u;
-        dos[i * (DMAX + 1) + 2 * pr] = ok ? dO[(base + r) * p.headDim + 2 * pr] : 0.0f;
-        dos[i * (DMAX + 1) + 2 * pr + 1] = ok ? dO[(base + r) * p.headDim + 2 * pr + 1] : 0.0f;
     }
     if (t < BQ)
     {
         uint r = r0 + t;
         uint end = r < rows ? validKeys(base + r) : 0u;
+        outputGradientRow[t] = end != 0 ? base + r : 0xffffffffu;
         if (p.causal != 0) end = min(end, r % p.queries + (p.keys - p.queries) + 1);
         qs[t * STRIDE + D2] = end; // the padding word after the query holds its exclusive key limit
         ls[t] = end != 0 ? lse[base + r] : 0.0f;
@@ -124,7 +131,6 @@ void loadKeys(uint t, uint kvHead, uint k0, uint d2, uint end)
         bool ok = key < end && pr < d2;
         uint at = (kvHead * p.cacheKeys + key) * d2 + pr;
         ks[kk * STRIDE + pr] = ok ? k[at] : 0u;
-        vs[kk * STRIDE + pr] = ok ? v[at] : 0u;
     }
 }
 
@@ -154,7 +160,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         GroupMemoryBarrierWithGroupSync();   // the previous tile's rows are no longer read
         loadRows(t, base, r0, rows, d2);
         GroupMemoryBarrierWithGroupSync();
-        pairs(t, k0, d2);
+        pairs(t, kvHead, k0, d2, end);
         GroupMemoryBarrierWithGroupSync();
         // key `owner` (16 keys, 8 threads each): dV += P dO, dK += dS Q, row by row
         for (uint i = 0; i < BQ; i++)
@@ -164,7 +170,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             for (uint c = 0; c < CPT; c++)
             {
                 uint col = part + 8 * c;
-                a1[c] = a1[c] + pv * dos[i * (DMAX + 1) + col];
+                a1[c] = a1[c] + pv * outputGradient(i, col);
                 a0[c] = a0[c] + dsv * half2At(qs[i * STRIDE + col / 2], col);
             }
         }
@@ -195,7 +201,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         GroupMemoryBarrierWithGroupSync();   // the previous tile's keys are no longer read
         loadKeys(t, kvHead, k0, d2, kEnd);
         GroupMemoryBarrierWithGroupSync();
-        pairs(t, k0, d2);
+        pairs(t, kvHead, k0, d2, kEnd);
         GroupMemoryBarrierWithGroupSync();
         // row `owner` (BQ rows, 128 / BQ threads each): dQ += dS K, key by key
         if (owner < BQ)

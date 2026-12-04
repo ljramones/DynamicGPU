@@ -17,6 +17,41 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 class MetalAttentionTest extends AttentionConformance {
     @Override protected GpuProvider provider() { return new org.dynamisengine.gpu.metal.MetalProvider(); }
 
+    @Test void matrixPipelinesFitTheDeviceBeforeDispatch() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(device.capabilities().shaderFeatures()
+                .contains(GpuCapabilities.SUBGROUP_MATRIX_F16));
+        for (var precision : Precision.values()) {
+            try (var attention = AttentionF16.create(device, precision)) {
+                for (int dim : new int[] {64, 128}) {
+                    assertAll(
+                            () -> assertFits(attention.fusedPipelines(dim).get(2)),
+                            () -> assertFits(attention.matrixBackwardQ(dim)),
+                            () -> assertFits(attention.matrixBackwardKV(dim)));
+                }
+            }
+        }
+    }
+
+    @Test void portableAttentionPipelinesFitTheDeviceBeforeDispatch() {
+        for (var precision : Precision.values()) {
+            try (var attention = AttentionF16.create(device, precision)) {
+                for (int dim : new int[] {64, 128, 256}) {
+                    assertAll(
+                            () -> assertFits(attention.fusedPipelines(dim).get(0)),
+                            () -> assertFits(attention.backwardPipelines(dim).get(1)),
+                            () -> assertFits(attention.backwardPipelines(dim).get(2)));
+                }
+            }
+        }
+    }
+
+    private void assertFits(GpuComputePipeline pipeline) {
+        long bytes = pipeline.limits().groupSharedBytes();
+        long limit = device.capabilities().maxGroupSharedBytes();
+        assertTrue(bytes >= 0 && bytes <= limit,
+                () -> pipeline.descriptor().entryPoint() + " needs " + bytes + " bytes, device limit " + limit);
+    }
+
     /** The recording keeps its pipeline even when the caller changes the split or the visible rows. */
     @Test void mutatedFullPartitionRecordingMatchesOrdinaryDecode() {
         if (!"Apple M4 Max".equals(device.adapter().name()) || device.adapter().coreCount() != 40) {

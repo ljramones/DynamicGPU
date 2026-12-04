@@ -185,10 +185,7 @@ public final class AttentionF16 implements AutoCloseable {
     // Reflection reads immutable packaged SPIR-V. Share its result across devices and output precisions.
     private static final Map<Integer, Long> GROUP_BYTES = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /**
-     * The group memory a variant's kernels declare, in bytes, read from their SPIR-V: above the 16 KiB every device
-     * has (up to 26 KiB), so devices with less refuse the fused attention.
-     */
+    /** Largest reflected workgroup allocation in bytes for a portable forward variant. */
     static long groupBytes(int variant) {
         return GROUP_BYTES.computeIfAbsent(variant, AttentionF16::readGroupBytes);
     }
@@ -256,7 +253,7 @@ public final class AttentionF16 implements AutoCloseable {
     /** The kernel {@link #encode(GpuCommandEncoder, GpuBuffer, GpuBuffer, GpuBuffer, GpuBuffer, Shape)} runs for {@code s}. */
     String fusedKernel(Shape s) { return shortDecode(s) ? "decode.short" : decodes(s) ? "decode" : matrixPath(s.headDim()) ? "flash.simdgroup" : "flash"; }
 
-    private PipelineSet fusedPipelines(int variant) {
+    PipelineSet fusedPipelines(int variant) {
         if (closed) throw new IllegalStateException("closed");
         return fused.computeIfAbsent(variant, d -> {
             String suffix = output() == Precision.FP32 ? "_f32" : "";
@@ -629,7 +626,7 @@ public final class AttentionF16 implements AutoCloseable {
     private static final List<Access> BWD_KV_ACCESSES = List.of(Access.READ, Access.READ, Access.READ, Access.READ,
             Access.READ, Access.READ, Access.READ_WRITE, Access.READ_WRITE);
 
-    private PipelineSet backwardPipelines(int variant) {
+    PipelineSet backwardPipelines(int variant) {
         if (closed) throw new IllegalStateException("closed");
         return backwardPipelines.computeIfAbsent(variant, d -> {
             var types = Set.of(GpuCapabilities.FP32);
@@ -656,7 +653,7 @@ public final class AttentionF16 implements AutoCloseable {
 
     private final Map<Integer, GpuComputePipeline> matrixBackwardKV = new HashMap<>();
 
-    private GpuComputePipeline matrixBackwardKV(int d) {
+    GpuComputePipeline matrixBackwardKV(int d) {
         return matrixBackwardKV.computeIfAbsent(d, x -> {
             var acc = BWD_KV_ACCESSES;
             var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
@@ -667,7 +664,7 @@ public final class AttentionF16 implements AutoCloseable {
         });
     }
 
-    private GpuComputePipeline matrixBackwardQ(int d) {
+    GpuComputePipeline matrixBackwardQ(int d) {
         return matrixBackwardQ.computeIfAbsent(d, x -> {
             var acc = BWD_Q_ACCESSES;
             var b = new java.util.ArrayList<BindingLayout.BufferBinding>();

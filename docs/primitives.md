@@ -676,8 +676,8 @@ in the sequence, and with the causal mask key blocks that no query of a group se
   read once for all of them.
 - **Key ranges:** with few rows, the keys are split into ranges across groups (aiming at 256 groups), and a second
   dispatch combines their maxima, sums and accumulators.
-- **Group memory:** up to 26 KiB, more than the 16 KiB every device guarantees; `fusedSupports` refuses a device with
-  less.
+- Portable forward attention stages K and V in the same tile at different times. `fusedSupports` compares the
+  reflected allocation with the device limit.
 - **Accuracy (`fusedContract`):** bounded. Each weight carries:
   - the scores' error;
   - the rounding of its exponent's argument;
