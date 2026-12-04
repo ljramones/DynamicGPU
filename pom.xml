@@ -14,7 +14,7 @@
 
   <groupId>org.dynamisengine</groupId>
   <artifactId>dynamisgpu-parent</artifactId>
-  <version>1.16.0</version>
+  <version>1.16.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>DynamisGPU Parent</name>
   <description>Headless Metal and Vulkan compute and GPU resource services for Dynamis Engine.</description>
