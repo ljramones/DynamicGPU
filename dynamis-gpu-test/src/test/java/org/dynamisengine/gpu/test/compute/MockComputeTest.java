@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.test.compute;
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
+import org.dynamisengine.gpu.api.compute.kit.KernelVariants;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -69,6 +70,30 @@ class MockComputeTest extends CapabilityTierConformance {
                 await(device.queue().submit(recording));
                 assertEquals(2, calls.get());
             }
+        }
+    }
+
+    @Test void stagingUsesThePreferredCompiledPipelineThatFitsAndReleasesEachRejectedOne() {
+        var driver = new MockComputeProvider.MockDriver();
+        var layout = new BindingLayout(List.of(), 0);
+        var fast = new PipelineDescriptor(new KernelBundle("fast", "1", kernel().executables()), "vector_add", layout,
+                new Dimensions(64, 1, 1), Map.of(), Set.of(), Set.of());
+        var compact = new PipelineDescriptor(new KernelBundle("compact", "1", kernel().executables()), "vector_add",
+                layout, fast.localSize(), Map.of(), Set.of(), Set.of());
+        var variants = KernelVariants.staging(fast, compact);
+        try (var dev = new MockComputeProvider(driver).adapters().getFirst().open()) {
+            long max = dev.capabilities().maxGroupSharedBytes();
+            var fits = new PipelineLimits(256, 32, max, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE);
+            driver.compiledLimits.put("compact", fits);
+            driver.compiledLimits.put("fast", fits);
+            try (var selected = variants.compile(dev)) { assertSame(fast, selected.descriptor()); }
+            assertEquals(1, driver.pipelinesReleased);
+            driver.compiledLimits.put("fast", new PipelineLimits(256, 32, max + 16, fits.sharedMemorySource()));
+            try (var selected = variants.compile(dev)) { assertSame(compact, selected.descriptor()); }
+            assertEquals(3, driver.pipelinesReleased);
+            driver.compiledLimits.put("compact", new PipelineLimits(256, 32, -1, PipelineLimits.SharedMemorySource.UNKNOWN));
+            assertEquals(ComputeException.Code.UNSUPPORTED, assertThrows(ComputeException.class, () -> variants.compile(dev)).code());
+            assertEquals(5, driver.pipelinesReleased);
         }
     }
 

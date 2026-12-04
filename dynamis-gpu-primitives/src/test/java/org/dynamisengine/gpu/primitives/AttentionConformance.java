@@ -2,6 +2,7 @@ package org.dynamisengine.gpu.primitives;
 
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.primitives.AttentionF16.Shape;
+import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 import org.junit.jupiter.api.*;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -22,11 +23,47 @@ import static org.junit.jupiter.api.Assertions.*;
 abstract class AttentionConformance {
     protected abstract GpuProvider provider();
     protected GpuDevice device;
+
+    protected AttentionF16 attention(Precision output) {
+        var result = AttentionF16.create(device, output);
+        if (Boolean.getBoolean("dynamisgpu.test.attention.compact")) result.useCompactStaging();
+        return result;
+    }
     static final Duration WAIT = Duration.ofSeconds(120);
     static final double U = 0x1p-24;
 
     @BeforeEach void open() { device = provider().adapters().getFirst().open(); }
     @AfterEach void close() { device.close(); }
+
+    @Test void replayedKvPositionWritesOnlyTheLastReservedToken() {
+        var layout = ParameterLayout.of(GemmF16.KERNELS, "kv_write");
+        var config = new PagedKvCache.Config(1, 1, 2, 32, 1);
+        try (var cache = PagedKvCache.create(device, config); var sequence = cache.newSequence();
+             var key = buffer(4); var value = buffer(4); var setup = device.encoder(); var step = device.encoder()) {
+            cache.reserve(setup, sequence, 7);
+            setup.fill(cache.keys(0), 0).fill(cache.values(0), 0).fill(key, 0x3c003800).fill(value, 0x40003c00);
+            try (var job = device.queue().submit(setup)) { assertTrue(job.await(WAIT)); }
+            cache.write(step, 0, sequence, 0, key, value, 1, 2, 2);
+            try (var recorded = step.record()) {
+                var bytes = layout.block().u32("kvHeads", 1).u32("headDim", 2).u32("tokens", 1).u32("position", 0)
+                        .u32("pageSize", 32).u32("headStride", 2).u32("tokenStride", 2).u32("gridX", 1)
+                        .u32("reservedTokens", 7).bytes();
+                ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(layout.offset("position"), 6);
+                recorded.parameters(0, bytes);
+                try (var job = device.queue().submit(recorded)) { assertTrue(job.await(WAIT)); }
+            }
+            try (var read = device.encoder()) {
+                var keys = read.download(cache.keys(0)); var values = read.download(cache.values(0));
+                try (var job = device.queue().submit(read)) { assertTrue(job.await(WAIT)); }
+                var k = ByteBuffer.wrap(keys.bytes()).order(ByteOrder.LITTLE_ENDIAN);
+                var v = ByteBuffer.wrap(values.bytes()).order(ByteOrder.LITTLE_ENDIAN);
+                for (int token = 0; token < 32; token++) {
+                    assertEquals(token == 6 ? 0x3c003800 : 0, k.getInt(), "key at token " + token);
+                    assertEquals(token == 6 ? 0x40003c00 : 0, v.getInt(), "value at token " + token);
+                }
+            }
+        }
+    }
 
     @Test void pagedCopyOnWriteReleasesPools() {
         var baseline = device.memoryByLabel();
@@ -302,7 +339,7 @@ abstract class AttentionConformance {
                 double worst = checkFused(a, shape, 1, 112, mixed);
                 System.out.printf("attention masked %s %s worst error/bound %.3g (%s)%n", a.output(), shape, worst, dispatchDescription(a, shape));
             }
-            try (var fixed = AttentionF16.create(device, a.output())) {
+            try (var fixed = attention(a.output())) {
                 fixed.useFixedTreeDecode();
                 checkFused(fixed, Shape.of(6, 2, 641, 64).withKvHeads(2).asCausal(), 1, 113, mixed);
             }
@@ -359,7 +396,7 @@ abstract class AttentionConformance {
     private void checkPagedMatchesContiguous(int d) {
         int layers = 2, kvh = 2, ps = 32;
         var r = new SplittableRandom(50);
-        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(layers, kvh, d, ps, 16)); var a = AttentionF16.create(device, Precision.FP32)) {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(layers, kvh, d, ps, 16)); var a = attention(Precision.FP32)) {
             // expected[layer][seq] K and V, [kvHeads][tokens][d]
             short[][][] ek = new short[layers][2][], ev = new short[layers][2][];
             var seqA = cache.newSequence();
@@ -490,7 +527,7 @@ abstract class AttentionConformance {
      */
     @Test void fixedTreeDecodeMatchesTheReference() {
         for (var out : Precision.values()) {
-            try (var a = AttentionF16.create(device, out)) {
+            try (var a = attention(out)) {
                 a.useFixedTreeDecode();
                 for (var s : new Shape[] {Shape.of(2, 1, 300, 64), Shape.of(32, 1, 2000, 128).withKvHeads(8).withCacheKeys(2048),
                         Shape.of(8, 2, 513, 64).withKvHeads(2).asCausal(), Shape.of(2, 3, 5000, 256).withKvHeads(1).asCausal()}) {
@@ -513,7 +550,7 @@ abstract class AttentionConformance {
             var mask = new Mask(3, 0, 7, -1);
             int[] tokens = {41, 513};
             checkBatch(a, shape, tokens, false, 120, mask);
-            try (var fixed = AttentionF16.create(device, a.output())) {
+            try (var fixed = attention(a.output())) {
                 fixed.useFixedTreeDecode();
                 checkBatch(fixed, shape, tokens, false, 120, mask);
             }
@@ -597,7 +634,7 @@ abstract class AttentionConformance {
         for (int[] cfg : new int[][] {{8, 4096}, {32, 1024}, {32, 4096}, {64, 512}}) {
             int batch = cfg[0], keys = cfg[1], ps = 64;
             var config = new PagedKvCache.Config(1, 8, 128, ps, batch * Math.ceilDiv(keys, ps));
-            try (var a = AttentionF16.create(device, Precision.FP16); var cache = PagedKvCache.create(device, config);
+            try (var a = attention(Precision.FP16); var cache = PagedKvCache.create(device, config);
                  var q = buffer(b.qBytes(batch)); var o = buffer(b.oBytes(Precision.FP16, batch)); var init = device.encoder()) {
                 var seqs = new java.util.ArrayList<PagedKvCache.Sequence>();
                 for (int i = 0; i < batch; i++) { var seq = cache.newSequence(); cache.reserve(init, seq, keys); seqs.add(seq); }
@@ -674,7 +711,7 @@ abstract class AttentionConformance {
      * backward's own through every step.
      */
     @Test void backwardMatchesTheReference() {
-        for (boolean scalar : new boolean[] {false, true}) for (var out : Precision.values()) try (var a = AttentionF16.create(device, out)) {
+        for (boolean scalar : new boolean[] {false, true}) for (var out : Precision.values()) try (var a = attention(out)) {
             if (scalar) a.useScalarBackward();   // the portable kernels, where the matrix ones would serve
             for (var s : new Shape[] {Shape.of(4, 64, 64, 64).asCausal(), Shape.of(3, 37, 50, 40), Shape.of(8, 20, 45, 128).withKvHeads(2).asCausal(),
                     Shape.of(2, 9, 33, 256), Shape.of(2, 1, 300, 64), Shape.of(2, 30, 30, 2).asCausal(), Shape.of(4, 17, 40, 128).withKvHeads(4).withCacheKeys(48)}) {
@@ -869,7 +906,7 @@ abstract class AttentionConformance {
     }
 
     void eachOutput(java.util.function.Consumer<AttentionF16> body) {
-        for (var out : Precision.values()) try (var a = AttentionF16.create(device, out)) { body.accept(a); }
+        for (var out : Precision.values()) try (var a = attention(out)) { body.accept(a); }
     }
 
     @Test void matchesTheReferenceWithinTheComposedBound() {
@@ -893,7 +930,7 @@ abstract class AttentionConformance {
     @Test void recordedAttentionRetainsItsPageTable() {
         var shape = Shape.of(1, 1, 1, 2);
         try (var q = buffer(shape.qBytes()); var first = buffer(8); var second = buffer(8);
-             var a = AttentionF16.create(device, Precision.FP32); var e = device.encoder()) {
+             var a = attention(Precision.FP32); var e = device.encoder()) {
             try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 2));
                  var seq = cache.newSequence()) {
                 e.fill(q, 0).fill(cache.keys(0), 0);
@@ -928,7 +965,7 @@ abstract class AttentionConformance {
     /** -Dgemm.benchmark=true: attention throughput (the two products' FLOPs) by GPU time. */
     @Test void benchmark() {
         Assumptions.assumeTrue(Boolean.getBoolean("gemm.benchmark"), "set -Dgemm.benchmark=true");
-        try (var a = AttentionF16.create(device, Precision.FP16)) {
+        try (var a = attention(Precision.FP16)) {
             for (var s : new Shape[] {Shape.of(32, 512, 512, 128).asCausal(), Shape.of(32, 1024, 1024, 128).asCausal(), Shape.of(32, 2048, 2048, 128).asCausal()}) {
                 try (var gq = buffer(s.qBytes()); var gk = buffer(s.kBytes()); var gv = buffer(s.vBytes()); var go = buffer(s.oBytes(Precision.FP16));
                      var gs = buffer(s.scoresBytes()); var gp = buffer(s.probsBytes())) {
@@ -938,6 +975,10 @@ abstract class AttentionConformance {
                     }
                     double best = time(e -> a.encode(e, gq, gk, gv, go, gs, gp, s));
                     double fusedBest = time(e -> a.encode(e, gq, gk, gv, go, s));
+                    if (s.queries() == 2048 && Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
+                            && device.adapter().backend() == Backend.VULKAN) {
+                        assertTrue(fusedBest * 1e3 <= 9.6, "2048-token MoltenVK forward took " + fusedBest * 1e3 + " ms (limit 9.6)");
+                    }
                     System.out.printf("attention %s %s heads=%d seq=%d dim=%d causal: %.2f ms, %.0f GFLOP/s (dense-equivalent); fused %.2f ms, %.0f GFLOP/s%n", device.adapter().name(),
                             a.algorithm(), s.heads(), s.queries(), s.headDim(), best * 1e3, s.flops() / best / 1e9, fusedBest * 1e3, s.flops() / fusedBest / 1e9);
                 }
@@ -953,6 +994,10 @@ abstract class AttentionConformance {
                     }
                     double fwd = time(e -> a.encode(e, gq, gk, gv, go, gl, s));
                     double bwd = time(e -> a.backward(e, gq, gk, gv, go, gl, gdo, gdq, gdk, gdv, s));
+                    if (s.queries() == 2048 && Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
+                            && device.adapter().backend() == Backend.METAL) {
+                        assertTrue(bwd * 1e3 <= 39.8, "2048-token Metal backward took " + bwd * 1e3 + " ms (limit 39.8)");
+                    }
                     System.out.printf("attention %s training heads=%d seq=%d dim=%d causal: forward with lse %.2f ms, backward %.2f ms (%.0f GFLOP/s dense-equivalent at 2.5x the forward's)%n",
                             device.adapter().name(), s.heads(), s.queries(), s.headDim(), fwd * 1e3, bwd * 1e3, 2.5 * s.flops() / bwd / 1e9);
                     var stages = new java.util.TreeMap<String, Double>();
@@ -998,7 +1043,7 @@ abstract class AttentionConformance {
         Assumptions.assumeTrue(Boolean.getBoolean("attentionMask.benchmark"), "set -DattentionMask.benchmark=true");
         var s = Shape.of(16, 512, 512, 128).asCausal();
         var r = new SplittableRandom(1141);
-        try (var a = AttentionF16.create(device, Precision.FP16); var composed = MaskedComposition.create(device, Precision.FP16);
+        try (var a = attention(Precision.FP16); var composed = MaskedComposition.create(device, Precision.FP16);
              var q = buffer(s.qBytes()); var k = buffer(s.kBytes());
              var v = buffer(s.vBytes()); var o = buffer(s.oBytes(Precision.FP16)); var lengths = buffer(16);
              var scores = buffer(s.scoresBytes()); var probs = buffer(s.probsBytes()); var init = device.encoder()) {
@@ -1025,7 +1070,7 @@ abstract class AttentionConformance {
         Assumptions.assumeTrue(Boolean.getBoolean("gemm.benchmark"), "set -Dgemm.benchmark=true");
         var shape = Shape.of(32, 1, 512, 128).withKvHeads(8);
         var config = new PagedKvCache.Config(4, 8, 128, 32, 16);
-        try (var a = AttentionF16.create(device, Precision.FP16); var cache = PagedKvCache.create(device, config);
+        try (var a = attention(Precision.FP16); var cache = PagedKvCache.create(device, config);
              var seq = cache.newSequence(); var q = buffer(shape.qBytes()); var o = buffer(shape.oBytes(Precision.FP16));
              var init = device.encoder()) {
             init.fill(q, 0x3800b800);
@@ -1045,7 +1090,7 @@ abstract class AttentionConformance {
     @Test void benchmarkPagedDecodeWorkingSet() {
         Assumptions.assumeTrue(Boolean.getBoolean("pagedDecode.benchmark"), "set -DpagedDecode.benchmark=true");
         var b = AttentionF16.DecodeBatch.of(32, 8, 128);
-        try (var attention = AttentionF16.create(device, Precision.FP16)) {
+        try (var attention = attention(Precision.FP16)) {
             for (int keys : new int[] {4096, 32768}) {
                 for (int batch : new int[] {1, 2}) {
                     long bytesPerLayer = 4L * batch * keys * b.kvHeads() * b.headDim();

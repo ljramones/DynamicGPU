@@ -1000,6 +1000,12 @@ AdamW and SGD (momentum, Nesterov, weight decay) over FP32 parameters.
   - **What is left:** each matrix kernel still takes 3 to 4 times the forward pass's time, for 1.5 to 2 times its
     matrix work. The elementwise passes go through threadgroup memory.
 
+Native Metal attention has two staging implementations for forward and backward. Each kernel uses the preferred
+implementation when its compiled threadgroup allocation fits, including under shader validation. The compact
+implementation reuses staging memory. Both run against the attention correctness suite in fidelity and validation CI.
+The fidelity timing gate measures the 2,048-token backward pass on the Apple runner. Its 39.8 ms limit includes
+the spread between two pre-G1 measurements of 37.88 ms and 38.81 ms.
+
 ## Tensor programs (1.14.0)
 
 1.14.0 adds what NNJava's adapter needs to run whole tensor programs on the GPU (its requests G-T1 to G-T7, in

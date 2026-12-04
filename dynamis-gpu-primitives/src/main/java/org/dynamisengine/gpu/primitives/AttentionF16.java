@@ -6,6 +6,7 @@ import org.dynamisengine.gpu.api.compute.kit.Checks;
 import org.dynamisengine.gpu.api.compute.kit.Grid;
 import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 import org.dynamisengine.gpu.api.compute.kit.PipelineSet;
+import org.dynamisengine.gpu.api.compute.kit.KernelVariants;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -253,6 +254,38 @@ public final class AttentionF16 implements AutoCloseable {
     /** The kernel {@link #encode(GpuCommandEncoder, GpuBuffer, GpuBuffer, GpuBuffer, GpuBuffer, Shape)} runs for {@code s}. */
     String fusedKernel(Shape s) { return shortDecode(s) ? "decode.short" : decodes(s) ? "decode" : matrixPath(s.headDim()) ? "flash.simdgroup" : "flash"; }
 
+    private boolean compactStaging;
+
+    /** Test each compact implementation even on devices where the preferred implementation fits. */
+    void useCompactStaging() {
+        if (!fused.isEmpty() || !backwardPipelines.isEmpty() || !matrixBackwardQ.isEmpty() || !matrixBackwardKV.isEmpty())
+            throw new IllegalStateException("attention staging pipelines are already compiled");
+        compactStaging = true;
+    }
+
+    private KernelVariants portableStaging(String name, List<Access> accesses) {
+        var types = Set.of(GpuCapabilities.FP32);
+        var compact = GemmF16.KERNELS.pipeline(name, accesses, types, Set.of());
+        if (device.adapter().backend() != Backend.METAL) return KernelVariants.single(compact);
+        if (compactStaging) return KernelVariants.staging(compact);
+        var fast = GemmF16.KERNELS.pipeline(name + "_fast", accesses, types, Set.of());
+        return KernelVariants.staging(fast, compact);
+    }
+
+    private KernelVariants matrixStaging(String source, String entry, String abi, List<Access> accesses) {
+        var slots = new java.util.ArrayList<BindingLayout.BufferBinding>();
+        for (int i = 0; i < accesses.size(); i++) slots.add(new BindingLayout.BufferBinding(i, accesses.get(i), 4));
+        var layout = new BindingLayout(slots, GemmF16.KERNELS.parameterBytes(abi));
+        var compact = matrixDescriptor(source, entry, layout, false);
+        return compactStaging ? KernelVariants.staging(compact)
+                : KernelVariants.staging(matrixDescriptor(source, entry, layout, true), compact);
+    }
+
+    private static PipelineDescriptor matrixDescriptor(String source, String entry, BindingLayout layout, boolean fast) {
+        return new PipelineDescriptor(metalBundle(source, fast), entry, layout, new Dimensions(128, 1, 1), Map.of(),
+                Set.of(GpuCapabilities.FP32), Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16));
+    }
+
     PipelineSet fusedPipelines(int variant) {
         if (closed) throw new IllegalStateException("closed");
         return fused.computeIfAbsent(variant, d -> {
@@ -262,17 +295,13 @@ public final class AttentionF16 implements AutoCloseable {
             boolean wide = d == 128 && device.adapter().backend() == Backend.VULKAN
                     && caps.maxGroupThreads() >= 256 && caps.maxGroupSize().x() >= 256;
             String flashName = "attn_flash_" + d + (wide ? "_wide" : "") + suffix;
-            var list = new java.util.ArrayList<>(List.of(
-                    GemmF16.KERNELS.pipeline(flashName, FLASH_ACCESSES, types, Set.of()),
-                    GemmF16.KERNELS.pipeline("attn_combine" + suffix, COMBINE_ACCESSES, types, Set.of())));
+            var list = new java.util.ArrayList<>(List.of(portableStaging(flashName, FLASH_ACCESSES),
+                    KernelVariants.single(GemmF16.KERNELS.pipeline("attn_combine" + suffix, COMBINE_ACCESSES, types, Set.of()))));
             if (matrixPath(d)) {
-                var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
-                for (int i = 0; i < FLASH_ACCESSES.size(); i++) b.add(new BindingLayout.BufferBinding(i, FLASH_ACCESSES.get(i), 4));
-                list.add(new PipelineDescriptor(metalBundle("attn_flash_simdgroup"), "attn_flash_" + d + suffix + "_simdgroup",
-                        new BindingLayout(b, GemmF16.KERNELS.parameterBytes("attn_flash_" + d + suffix)), new Dimensions(128, 1, 1), Map.of(),
-                        types, Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16)));
+                String abi = "attn_flash_" + d + suffix;
+                list.add(matrixStaging("attn_flash_simdgroup", abi + "_simdgroup", abi, FLASH_ACCESSES));
             }
-            return PipelineSet.compile(device, list);
+            return PipelineSet.compileVariants(device, list);
         });
     }
 
@@ -343,11 +372,22 @@ public final class AttentionF16 implements AutoCloseable {
     }
 
     private static KernelBundle metalBundle(String name) {
+        return metalBundle(name, false);
+    }
+
+    private static KernelBundle metalBundle(String name, boolean fast) {
         String path = "metal/" + name + ".metal";
         try (var in = AttentionF16.class.getResourceAsStream(path)) {
             if (in == null) throw new IllegalStateException("missing " + path);
-            return new KernelBundle("dynamisgpu.primitives." + name, "1",
-                    Map.of(Backend.METAL, new KernelBundle.Executable(KernelBundle.Format.MSL_SOURCE, in.readAllBytes())));
+            byte[] bytes = in.readAllBytes();
+            if (fast) {
+                var source = new java.io.ByteArrayOutputStream();
+                source.write("#define DG_FAST_STAGING 1\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                source.write(bytes);
+                bytes = source.toByteArray();
+            }
+            return new KernelBundle("dynamisgpu.primitives." + name + (fast ? "_fast" : ""), "1",
+                    Map.of(Backend.METAL, new KernelBundle.Executable(KernelBundle.Format.MSL_SOURCE, bytes)));
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -630,10 +670,10 @@ public final class AttentionF16 implements AutoCloseable {
         if (closed) throw new IllegalStateException("closed");
         return backwardPipelines.computeIfAbsent(variant, d -> {
             var types = Set.of(GpuCapabilities.FP32);
-            return PipelineSet.compile(device, List.of(
-                    GemmF16.KERNELS.pipeline(output() == Precision.FP32 ? "attn_bwd_dot" : "attn_bwd_dot_h", List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ), types, Set.of()),
-                    GemmF16.KERNELS.pipeline("attn_bwd_kv_" + d, BWD_KV_ACCESSES, types, Set.of()),
-                    GemmF16.KERNELS.pipeline("attn_bwd_q_" + d, BWD_Q_ACCESSES, types, Set.of())));
+            var dot = GemmF16.KERNELS.pipeline(output() == Precision.FP32 ? "attn_bwd_dot" : "attn_bwd_dot_h",
+                    List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ), types, Set.of());
+            return PipelineSet.compileVariants(device, List.of(KernelVariants.single(dot),
+                    portableStaging("attn_bwd_kv_" + d, BWD_KV_ACCESSES), portableStaging("attn_bwd_q_" + d, BWD_Q_ACCESSES)));
         });
     }
 
@@ -655,23 +695,15 @@ public final class AttentionF16 implements AutoCloseable {
 
     GpuComputePipeline matrixBackwardKV(int d) {
         return matrixBackwardKV.computeIfAbsent(d, x -> {
-            var acc = BWD_KV_ACCESSES;
-            var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
-            for (int i = 0; i < acc.size(); i++) b.add(new BindingLayout.BufferBinding(i, acc.get(i), 4));
-            return device.pipeline(new PipelineDescriptor(metalBundle("attn_bwd_simdgroup"), "attn_bwd_kv_" + d + "_simdgroup",
-                    new BindingLayout(b, GemmF16.KERNELS.parameterBytes("attn_bwd_kv_" + d)), new Dimensions(128, 1, 1), Map.of(),
-                    Set.of(GpuCapabilities.FP32), Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16)));
+            String abi = "attn_bwd_kv_" + d;
+            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_KV_ACCESSES).compile(device);
         });
     }
 
     GpuComputePipeline matrixBackwardQ(int d) {
         return matrixBackwardQ.computeIfAbsent(d, x -> {
-            var acc = BWD_Q_ACCESSES;
-            var b = new java.util.ArrayList<BindingLayout.BufferBinding>();
-            for (int i = 0; i < acc.size(); i++) b.add(new BindingLayout.BufferBinding(i, acc.get(i), 4));
-            return device.pipeline(new PipelineDescriptor(metalBundle("attn_bwd_simdgroup"), "attn_bwd_q_" + d + "_simdgroup",
-                    new BindingLayout(b, GemmF16.KERNELS.parameterBytes("attn_bwd_q_" + d)), new Dimensions(128, 1, 1), Map.of(),
-                    Set.of(GpuCapabilities.FP32), Set.of(GpuCapabilities.SUBGROUP_MATRIX_F16)));
+            String abi = "attn_bwd_q_" + d;
+            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_Q_ACCESSES).compile(device);
         });
     }
 

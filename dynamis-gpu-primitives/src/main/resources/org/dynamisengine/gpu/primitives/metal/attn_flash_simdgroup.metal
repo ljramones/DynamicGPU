@@ -47,7 +47,7 @@ static void flash(device const half *q, device const half *k, device const half 
                   device float *partials, device const uint *table, device float *lse,
                   device const uint *lens, constant AttnParams &p, uint3 group,
                   uint tid, uint sg, uint lane, threadgroup float *sS, threadgroup half *sP, threadgroup float *sDiag,
-                  threadgroup float *sM, threadgroup float *sL, threadgroup half *sK) {
+                  threadgroup float *sM, threadgroup float *sL, threadgroup half *sK, threadgroup half *sV) {
     const uint kvHead = group.y, split = group.z;
     const uint hpk = p.heads / p.kvHeads, rowsKv = hpk * p.queries;
     const uint r0 = group.x * BR;
@@ -95,12 +95,27 @@ static void flash(device const half *q, device const half *k, device const half 
 
     for (uint b = kStart; b < kEnd; b += BC) {
         threadgroup_barrier(mem_flags::mem_threadgroup);   // the previous block's copies (or Q's) are no longer read
+#if DG_FAST_STAGING
+        {
+            threadgroup uint4 *dk = (threadgroup uint4 *) sK, *dv = (threadgroup uint4 *) sV;
+            // the block's keys are consecutive: contiguous, or within one page
+            ulong at = p.pageSize == 0 ? ulong(b) * D
+                     : ((ulong(table[b / p.pageSize]) * p.kvHeads + kvHead) * p.pageSize + b % p.pageSize) * D;
+            device const uint4 *ks = (device const uint4 *) (kHead + at), *vs = (device const uint4 *) (vHead + at);
+            for (uint e = tid; e < BC * D / 8; e += THREADS) {
+                bool ok = b + e / (D / 8) < kEnd;
+                dk[e] = ok ? ks[e] : uint4(0);
+                dv[e] = ok ? vs[e] : uint4(0);
+            }
+        }
+#else
         ulong at = p.pageSize == 0 ? ulong(b) * D
                  : ((ulong(table[b / p.pageSize]) * p.kvHeads + kvHead) * p.pageSize + b % p.pageSize) * D;
         threadgroup uint4 *staged = (threadgroup uint4 *) sK;
         device const uint4 *ks = (device const uint4 *) (kHead + at);
         for (uint e = tid; e < BC * D / 8; e += THREADS)
             staged[e] = b + e / (D / 8) < kEnd ? ks[e] : uint4(0);
+#endif
         threadgroup_barrier(mem_flags::mem_threadgroup);
         // S for the SIMD-group's rows: each K^T matrix serves both row tiles
         for (uint kb = 0; kb < BC / 8; kb++) {
@@ -155,17 +170,19 @@ static void flash(device const half *q, device const half *k, device const half 
             simdgroup_load(dg[t], sDiag + (sg * RT + t) * 64, 8);
             for (uint kb = 0; kb < BC / 8; kb++) simdgroup_load(pm[t][kb], sP + (sg * RT + t) * 8 * BC + kb * 8, BC);
         }
+#if !DG_FAST_STAGING
         // All SIMD-groups have consumed K. V occupies the same aligned tile for the product.
         threadgroup_barrier(mem_flags::mem_threadgroup);
         device const uint4 *vs = (device const uint4 *) (vHead + at);
         for (uint e = tid; e < BC * D / 8; e += THREADS)
             staged[e] = b + e / (D / 8) < kEnd ? vs[e] : uint4(0);
         threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
         for (uint d = 0; d < D / 8; d++) {
             for (uint t = 0; t < RT; t++) simdgroup_multiply(acc[t][d], dg[t], acc[t][d]);
             for (uint kb = 0; kb < BC / 8; kb++) {
                 simdgroup_half8x8 vm;
-                simdgroup_load(vm, sK + kb * 8 * D + d * 8, D);
+                simdgroup_load(vm, sV + kb * 8 * D + d * 8, D);
                 for (uint t = 0; t < RT; t++) simdgroup_multiply_accumulate(acc[t][d], pm[t][kb], vm, acc[t][d]);
             }
         }
@@ -200,6 +217,12 @@ static void flash(device const half *q, device const half *k, device const half 
     }
 }
 
+#if DG_FAST_STAGING
+#define DG_FLASH_STORAGE(D) threadgroup uint4 sKV[2 * BC * D / 8]; threadgroup half *sK = (threadgroup half *)sKV, *sV = sK + BC * D;
+#else
+#define DG_FLASH_STORAGE(D) threadgroup uint4 sKV[(BR > BC ? BR : BC) * D / 8]; threadgroup half *sK = (threadgroup half *)sKV, *sV = sK;
+#endif
+
 #define FLASH_ENTRY(NAME, D, OutT)                                                                                \
 kernel void NAME(device const half *q [[buffer(0)]], device const half *k [[buffer(1)]],                             \
                  device const half *v [[buffer(2)]], device OutT *o [[buffer(3)]],                                   \
@@ -214,9 +237,8 @@ kernel void NAME(device const half *q [[buffer(0)]], device const half *k [[buff
     threadgroup float sDiag[4 * RT * 64];                                                                        \
     threadgroup float sM[BR];                                                                                    \
     threadgroup float sL[BR];                                                                                    \
-    threadgroup uint4 sKV[(BR > BC ? BR : BC) * D / 8];   /* Q, K and V occupy successive phases */               \
-    threadgroup half *sK = (threadgroup half *) sKV;                                          \
-    flash<D, OutT>(q, k, v, o, partials, table, lse, lens, p, group, tid, sg, lane, sS, sP, sDiag, sM, sL, sK); \
+    DG_FLASH_STORAGE(D) \
+    flash<D, OutT>(q, k, v, o, partials, table, lse, lens, p, group, tid, sg, lane, sS, sP, sDiag, sM, sL, sK, sV); \
 }
 
 FLASH_ENTRY(attn_flash_64_simdgroup, 64, half)

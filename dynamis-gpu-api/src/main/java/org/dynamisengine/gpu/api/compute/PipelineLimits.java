@@ -10,10 +10,19 @@ package org.dynamisengine.gpu.api.compute;
  * @param groupSharedBytes the group-shared memory the kernel declares, -1 where unknown. Metal reports
  *        {@code staticThreadgroupMemoryLength}; on Vulkan it is the sum of the SPIR-V module's Workgroup variables,
  *        at the default size of any specialization-constant-sized array.
+ * @param sharedMemorySource how the backend obtained the shared memory requirement
  * @since 1.7.0
  */
-public record PipelineLimits(int maxThreads, int executionWidth, long groupSharedBytes) {
+public record PipelineLimits(int maxThreads, int executionWidth, long groupSharedBytes, SharedMemorySource sharedMemorySource) {
+    public enum SharedMemorySource { COMPILED_PIPELINE, SHADER_REFLECTION, UNKNOWN }
+
+    /** Limits supplied by a provider that does not identify how it obtained the memory figure. */
+    public PipelineLimits(int maxThreads, int executionWidth, long groupSharedBytes) {
+        this(maxThreads, executionWidth, groupSharedBytes, SharedMemorySource.UNKNOWN);
+    }
+
     public PipelineLimits {
+        java.util.Objects.requireNonNull(sharedMemorySource);
         if (maxThreads <= 0 || executionWidth <= 0 || groupSharedBytes < -1) {
             throw new IllegalArgumentException("pipeline limits " + maxThreads + ", " + executionWidth + ", " + groupSharedBytes);
         }

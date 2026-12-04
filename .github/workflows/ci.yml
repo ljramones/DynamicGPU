@@ -213,6 +213,16 @@ jobs:
           python3 scripts/check-graphics-shaders.py "$sources" --metal
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test
+      - name: Compact Metal staging correctness
+        run: >
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
+          -Dtest=MetalAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
+      - name: Metal 2048-token backward attention timing
+        if: matrix.mode == 'fidelity'
+        run: >
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
+          -Dtest=MetalAttentionTest#benchmark -Dsurefire.failIfNoSpecifiedTests=false -Dgemm.benchmark=true
+          -Ddynamisgpu.attention.fidelityGate=true test
       - name: MoltenVK hardware suite
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"

@@ -21,7 +21,7 @@ class MetalAttentionTest extends AttentionConformance {
         org.junit.jupiter.api.Assumptions.assumeTrue(device.capabilities().shaderFeatures()
                 .contains(GpuCapabilities.SUBGROUP_MATRIX_F16));
         for (var precision : Precision.values()) {
-            try (var attention = AttentionF16.create(device, precision)) {
+            try (var attention = attention(precision)) {
                 for (int dim : new int[] {64, 128}) {
                     assertAll(
                             () -> assertFits(attention.fusedPipelines(dim).get(2)),
@@ -34,7 +34,7 @@ class MetalAttentionTest extends AttentionConformance {
 
     @Test void portableAttentionPipelinesFitTheDeviceBeforeDispatch() {
         for (var precision : Precision.values()) {
-            try (var attention = AttentionF16.create(device, precision)) {
+            try (var attention = attention(precision)) {
                 for (int dim : new int[] {64, 128, 256}) {
                     assertAll(
                             () -> assertFits(attention.fusedPipelines(dim).get(0)),

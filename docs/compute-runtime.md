@@ -211,6 +211,12 @@ Metal additionally checks each pipeline's maximum threads. Vulkan verifies the S
 - **`KernelLibrary.groupSharedBytes(kernel)`** gives the same figure without a device, so tile choices can be
   checked in portable tests.
 
+Declare staging alternatives in preference order with `KernelVariants.staging(fast, compact)`. They share a
+binding layout and local size. On native Metal the selector compiles the preferred implementation, queries
+`staticThreadgroupMemoryLength` on that pipeline, and tries the next implementation if the first exceeds the
+device limit. `PipelineLimits.sharedMemorySource()` identifies the source of a requirement. Vulkan SPIR-V
+reflection and the native Metal pipeline query are reported separately.
+
 Floating point follows IEEE 754 by default, so a kernel computes what its source says: no reassociation, NaN and
 infinities preserved, and a product rounded before it is added unless the source asks for a fused multiply-add. On
 Metal and MoltenVK that holds for all arithmetic. On other Vulkan drivers it holds for operations the SPIR-V marks

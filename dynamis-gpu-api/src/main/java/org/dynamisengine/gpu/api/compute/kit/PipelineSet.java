@@ -31,10 +31,15 @@ public final class PipelineSet implements AutoCloseable {
 
     /** Compiles {@code descriptors} in order on {@code device}. */
     public static PipelineSet compile(GpuDevice device, List<PipelineDescriptor> descriptors) {
+        return compileVariants(device, descriptors.stream().map(KernelVariants::single).toList());
+    }
+
+    /** Select each kernel independently, in descriptor order. */
+    public static PipelineSet compileVariants(GpuDevice device, List<KernelVariants> kernels) {
         Checks.notNull(device, "device");
         List<GpuComputePipeline> made = new ArrayList<>();
         try {
-            for (PipelineDescriptor d : descriptors) made.add(device.pipeline(d));
+            for (KernelVariants kernel : kernels) made.add(kernel.compile(device));
         } catch (RuntimeException e) {
             try {
                 closeAll(made.toArray(new AutoCloseable[0]));
