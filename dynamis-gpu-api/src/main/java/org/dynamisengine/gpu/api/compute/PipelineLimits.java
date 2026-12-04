@@ -8,8 +8,8 @@ package org.dynamisengine.gpu.api.compute;
  * @param executionWidth the threads that execute together: Metal {@code threadExecutionWidth}, the Vulkan subgroup
  *        size; 1 where unknown
  * @param groupSharedBytes the group-shared memory the kernel declares, -1 where unknown. Metal reports
- *        {@code staticThreadgroupMemoryLength}; on Vulkan it is the sum of the SPIR-V module's Workgroup variables,
- *        at the default size of any specialization-constant-sized array.
+ *        {@code staticThreadgroupMemoryLength}; on Vulkan it is the executable's workgroup-memory statistic when reported,
+ *        otherwise the specialized SPIR-V declaration.
  * @param sharedMemorySource how the backend obtained the shared memory requirement
  * @since 1.7.0
  */

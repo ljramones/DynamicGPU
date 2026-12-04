@@ -266,7 +266,7 @@ public final class AttentionF16 implements AutoCloseable {
     private KernelVariants portableStaging(String name, List<Access> accesses) {
         var types = Set.of(GpuCapabilities.FP32);
         var compact = GemmF16.KERNELS.pipeline(name, accesses, types, Set.of());
-        if (device.adapter().backend() != Backend.METAL) return KernelVariants.single(compact);
+        if (device.adapter().backend() == Backend.MOCK) return KernelVariants.single(compact);
         if (compactStaging) return KernelVariants.staging(compact);
         var fast = GemmF16.KERNELS.pipeline(name + "_fast", accesses, types, Set.of());
         return KernelVariants.staging(fast, compact);

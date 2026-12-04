@@ -200,8 +200,9 @@ Metal additionally checks each pipeline's maximum threads. Vulkan verifies the S
 - **`GpuComputePipeline.limits()`** (`PipelineLimits`): what the compiled pipeline allows.
   - **Metal:** `maxTotalThreadsPerThreadgroup` (it reflects register pressure), `threadExecutionWidth` and
     `staticThreadgroupMemoryLength`.
-  - **Vulkan:** the device's thread limit and subgroup size, and the group-shared bytes of the SPIR-V module's
-    Workgroup variables (`SpirvModule.workgroupBytes`).
+  - **Vulkan:** the device thread limit and subgroup size. For workgroup memory the runtime queries
+    `VK_KHR_pipeline_executable_properties` when the device enables the feature and reports a memory statistic
+    with known units. Otherwise it reports the specialized SPIR-V declaration.
   - **Measured:** a kernel with 64 floats of staging reports 256 bytes on all three backends. Its execution width is
     32 on Apple GPUs and 4 on lavapipe.
 - **Instrumented pipelines:** validation can increase the reported allocation. On the M4 Max, Metal
@@ -214,8 +215,13 @@ Metal additionally checks each pipeline's maximum threads. Vulkan verifies the S
 Declare staging alternatives in preference order with `KernelVariants.staging(fast, compact)`. They share a
 binding layout and local size. On native Metal the selector compiles the preferred implementation, queries
 `staticThreadgroupMemoryLength` on that pipeline, and tries the next implementation if the first exceeds the
-device limit. `PipelineLimits.sharedMemorySource()` identifies the source of a requirement. Vulkan SPIR-V
-reflection and the native Metal pipeline query are reported separately.
+device limit. Vulkan first checks the specialized SPIR-V Workgroup variables against
+`maxComputeSharedMemorySize`. It skips a candidate whose declared size exceeds that limit, before pipeline creation.
+A driver-reported workgroup allocation takes precedence after compilation. If the preferred pipeline fails to
+compile, the kit tries the next fitting implementation and records one warning and one
+`KernelVariants.creationFallbacks(device)` event for the failed pipeline identity. A one-candidate staging list
+forces an implementation with the same bounds checks. `PipelineLimits.sharedMemorySource()` distinguishes
+compiled and reflected values.
 
 Floating point follows IEEE 754 by default, so a kernel computes what its source says: no reassociation, NaN and
 infinities preserved, and a product rounded before it is added unless the source asks for a fused multiply-add. On

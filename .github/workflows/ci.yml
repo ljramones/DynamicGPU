@@ -111,6 +111,11 @@ jobs:
         run: vulkaninfo --summary | grep -E 'deviceName|apiVersion|driverName'
       - name: Run the Vulkan hardware profile
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
+      - name: Compact Vulkan staging correctness
+        run: >
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware
+          -Ddynamisgpu.vk.loader="$VK_LOADER" -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false
+          -Ddynamisgpu.test.attention.compact=true test
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -220,15 +225,29 @@ jobs:
       - name: Metal 2048-token backward attention timing
         if: matrix.mode == 'fidelity'
         run: >
-          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
+          python3 scripts/with-benchmark-lock.py -- python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
           -Dtest=MetalAttentionTest#benchmark -Dsurefire.failIfNoSpecifiedTests=false -Dgemm.benchmark=true
           -Ddynamisgpu.attention.fidelityGate=true test
       - name: MoltenVK hardware suite
+        env:
+          # MoltenVK uses Vulkan synchronization validation. Native Metal runs with its own layers above.
+          MTL_DEBUG_LAYER: "0"
+          MTL_SHADER_VALIDATION: "0"
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
           export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" \
+            -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
+      - name: MoltenVK 2048-token forward attention timing
+        if: matrix.mode == 'fidelity'
+        run: |
+          SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
+          export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
+          python3 scripts/with-benchmark-lock.py -- python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware \
+            -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" -Dtest=VulkanAttentionTest#benchmark \
+            -Dsurefire.failIfNoSpecifiedTests=false -Dgemm.benchmark=true -Ddynamisgpu.attention.fidelityGate=true test
       - name: MoltenVK with a dedicated transfer family (MVK_CONFIG_SPECIALIZED_QUEUE_FAMILIES)
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"

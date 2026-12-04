@@ -47,6 +47,7 @@ final class VulkanComputeDriver implements ComputeDriver {
     private final boolean debugLabels;
     /** Whether VK_EXT_memory_budget is enabled (budget and usage per heap). */
     private final boolean memoryBudget;
+    private final boolean executableStatistics;
     /** Every pooled range starts at a multiple of this: at least 256 and the device's buffer offset alignments. */
     private final long alignment;
     /** Valid bits of the compute queue's timestamps (0: none) and nanoseconds per tick. */
@@ -60,6 +61,7 @@ final class VulkanComputeDriver implements ComputeDriver {
         queue = rendererQueue; device = queue.getDevice(); physical = device.getPhysicalDevice(); instance = physical.getInstance();
         computeFamily = family; features = baseline; transferFamily = -1; transferOnly = false;
         transfer = null; transferPool = 0;
+        executableStatistics = false; // The renderer owns the enabled feature chain.
         memoryBudget = false; debugLabels = false; pipelineCacheFile = null; pipelineCache = VK_NULL_HANDLE;
         try (var stack = MemoryStack.stackPush()) {
             var properties = VkPhysicalDeviceProperties.calloc(stack);
@@ -115,6 +117,13 @@ final class VulkanComputeDriver implements ComputeDriver {
             timestampBits = timestampPeriod > 0 ? VulkanProvider.timestampBits(physical, family) : 0;
             var info = VkDeviceCreateInfo.calloc(stack).sType$Default().pQueueCreateInfos(qi).pNext(features.enableChain(stack));
             List<String> extensions = new ArrayList<>(features.extensions());
+            executableStatistics = VulkanExecutableMemory.supported(physical, stack);
+            if (executableStatistics) {
+                var stats = VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR.calloc(stack).sType$Default()
+                        .pipelineExecutableInfo(true).pNext(info.pNext());
+                info.pNext(stats.address());
+                extensions.add(KHRPipelineExecutableProperties.VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
+            }
             memoryBudget = VulkanProvider.extension(physical, "VK_EXT_memory_budget");
             debugLabels = instance.getCapabilities().VK_EXT_debug_utils;
             if (memoryBudget) extensions.add("VK_EXT_memory_budget");
@@ -310,6 +319,7 @@ final class VulkanComputeDriver implements ComputeDriver {
                 stage.pSpecializationInfo(VkSpecializationInfo.calloc(stack).pMapEntries(entries).pData(data));
             }
             var info = VkComputePipelineCreateInfo.calloc(1, stack); info.get(0).sType$Default().stage(stage).layout(layout);
+            if (executableStatistics) info.get(0).flags(KHRPipelineExecutableProperties.VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR);
             check(vkCreateComputePipelines(device, pipelineCache, info, null, out), "create compute pipeline"); pipeline = out.get(0);
             return new Pipeline(pipeline, layout, setLayout);
         } catch (RuntimeException | Error ex) {
@@ -318,6 +328,15 @@ final class VulkanComputeDriver implements ComputeDriver {
             if (setLayout != 0) vkDestroyDescriptorSetLayout(device, setLayout, null); throw ex;
         } finally { if (shader != 0) vkDestroyShaderModule(device, shader, null); }
     }
+    @Override public PipelineLimits pipelineLimits(Object object, PipelineDescriptor descriptor, GpuCapabilities caps) {
+        if (executableStatistics) {
+            long bytes = VulkanExecutableMemory.bytes(device, ((Pipeline) object).pipeline());
+            if (bytes >= 0) return new PipelineLimits(caps.maxGroupThreads(), Math.max(1, caps.maxSubgroupSize()), bytes,
+                    PipelineLimits.SharedMemorySource.COMPILED_PIPELINE);
+        }
+        return ComputeDriver.super.pipelineLimits(object, descriptor, caps);
+    }
+
     @Override public void releasePipeline(Object object) {
         var p = (Pipeline) object; vkDestroyPipeline(device, p.pipeline(), null); vkDestroyPipelineLayout(device, p.layout(), null); vkDestroyDescriptorSetLayout(device, p.setLayout(), null);
     }

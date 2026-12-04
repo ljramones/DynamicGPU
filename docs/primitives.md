@@ -1000,11 +1000,24 @@ AdamW and SGD (momentum, Nesterov, weight decay) over FP32 parameters.
   - **What is left:** each matrix kernel still takes 3 to 4 times the forward pass's time, for 1.5 to 2 times its
     matrix work. The elementwise passes go through threadgroup memory.
 
-Native Metal attention has two staging implementations for forward and backward. Each kernel uses the preferred
-implementation when its compiled threadgroup allocation fits, including under shader validation. The compact
-implementation reuses staging memory. Both run against the attention correctness suite in fidelity and validation CI.
-The fidelity timing gate measures the 2,048-token backward pass on the Apple runner. Its 39.8 ms limit includes
-the spread between two pre-G1 measurements of 37.88 ms and 38.81 ms.
+### Attention fidelity baselines
+
+Native Metal and Vulkan select fast or compact staging per kernel. Native Metal queries the compiled pipeline.
+Vulkan checks specialized SPIR-V before creation and uses the executable statistic when the driver exposes it.
+The correctness suite runs preferred and compact staging in both validation and fidelity CI.
+
+Apple M4 Max GPU times, 32 query heads, head dimension 128, causal, validation off. The 2,048-token fidelity
+gates are 39.8 ms for Metal backward and 9.6 ms for MoltenVK fused forward.
+
+| Tokens | Restored Metal fused forward | Restored Metal backward |
+|---:|---:|---:|
+| 512 | 0.42 ms | 2.85 ms |
+| 1,024 | 1.38 ms | 9.93 ms |
+| 2,048 | 5.08 ms | 38.57 ms |
+
+Pre-G1 at 2,048 tokens, Metal backward measured 37.88 and 38.81 ms and MoltenVK fused forward measured
+9.50 and 9.53 ms. The restored Vulkan selector measured 9.36 ms on MoltenVK. Metal grouped-query decode
+with 32 query heads and eight KV heads measured 9.9, 46.2 and 331.4 µs at 512, 4,096 and 32,768 cached keys.
 
 ## Tensor programs (1.14.0)
 
