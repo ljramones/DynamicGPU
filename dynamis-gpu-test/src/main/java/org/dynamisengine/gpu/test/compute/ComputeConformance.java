@@ -394,7 +394,9 @@ public abstract class ComputeConformance {
             assertEquals(4, times.size());
             long sum = 0;
             for (var t : times) { assertTrue(t.toNanos() > 0, "dispatch time " + t); sum += t.toNanos(); }
-            assertTrue(sum <= s.gpuTime().orElseThrow().toNanos() + 100_000, "dispatches " + sum + " ns within the submission " + s.gpuTime().orElseThrow());
+            if (!driverValidationEnabled()) {
+                assertTrue(sum <= s.gpuTime().orElseThrow().toNanos() + 100_000, "dispatches " + sum + " ns within the submission " + s.gpuTime().orElseThrow());
+            }
             try (var e = device.encoder()) {
                 e.dispatch(p, Map.of(0, a, 1, b, 2, c), scalar(small), new Dimensions(1, 1, 1));
                 var plain = device.queue().submit(e); await(plain);
@@ -755,10 +757,30 @@ public abstract class ComputeConformance {
             var limits = special.limits();
             assertTrue(limits.maxThreads() >= 64 && limits.maxThreads() <= device.capabilities().maxGroupThreads(), limits.toString());
             assertTrue(limits.executionWidth() >= 1, limits.toString());
-            assertEquals(256, limits.groupSharedBytes(), "64 floats of group-shared staging: " + limits);
-            assertEquals(256, lib.groupSharedBytes("specialize"));
+            long declared = lib.groupSharedBytes("specialize");
+            assertEquals(256, declared, "64 floats of group-shared staging");
+            assertPipelineAllocation(declared, limits);
             System.out.println("pipeline limits on " + device.adapter().name() + ": " + limits + ", device group-shared " + device.capabilities().maxGroupSharedBytes());
-            try (var p = pipeline(n)) { assertEquals(0, p.limits().groupSharedBytes(), "vector_add declares none"); }
+            try (var p = pipeline(n)) { assertPipelineAllocation(0, p.limits()); }
+        }
+    }
+
+    private boolean driverValidationEnabled() {
+        return switch (device.adapter().backend()) {
+            case METAL -> "1".equals(System.getenv("MTL_SHADER_VALIDATION"))
+                    || "1".equals(System.getenv("MTL_DEBUG_LAYER"));
+            case VULKAN -> "VK_LAYER_KHRONOS_validation".equals(System.getenv("VK_INSTANCE_LAYERS"));
+            default -> false;
+        };
+    }
+
+    private void assertPipelineAllocation(long declared, PipelineLimits limits) {
+        long reported = limits.groupSharedBytes();
+        if (driverValidationEnabled()) {
+            assertTrue(reported >= declared && reported <= device.capabilities().maxGroupSharedBytes(),
+                    () -> "Instrumented allocation for " + declared + " declared bytes: " + limits);
+        } else {
+            assertEquals(declared, reported, limits.toString());
         }
     }
 

@@ -78,11 +78,15 @@ jobs:
     # The compute conformance suite on a real Vulkan driver: Mesa's lavapipe (llvmpipe), a CPU implementation of
     # Vulkan, so no GPU is needed. It exercises device creation, pipelines, bindings, barriers, submission and the
     # IEEE floating-point checks on a non-Apple driver.
-    name: Vulkan conformance (lavapipe)
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fidelity, validation]
+    name: Vulkan conformance (lavapipe) — ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      VK_INSTANCE_LAYERS: VK_LAYER_KHRONOS_validation
+      VK_INSTANCE_LAYERS: ${{ matrix.mode == 'validation' && 'VK_LAYER_KHRONOS_validation' || '' }}
       VK_LAYER_SETTINGS_PATH: ${{ github.workspace }}/scripts/validation
     steps:
       - uses: actions/checkout@v4
@@ -145,7 +149,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-vulkan
+          name: surefire-vulkan-${{ matrix.mode }}
           path: "*/target/surefire-reports"
 
   apple-gpu:
@@ -153,15 +157,20 @@ jobs:
     # (labels metal, moltenvk; macOS arm64 with the Vulkan SDK in ~/VulkanSDK). It runs on pushes only: a pull
     # request from a fork carries its own workflow and must never reach a self-hosted machine. Tests only, never
     # install, so the runner's local Maven repository keeps the released artifacts.
-    name: Apple GPU (Metal, MoltenVK)
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fidelity, validation]
+    name: Apple GPU (Metal, MoltenVK) — ${{ matrix.mode }}
     if: github.event_name == 'push'
     runs-on: [self-hosted, macOS, ARM64, metal]
     timeout-minutes: 30
     env:
       VULKAN_SDK_VERSION: "1.4.341.0"
-      VK_INSTANCE_LAYERS: VK_LAYER_KHRONOS_validation
+      VK_INSTANCE_LAYERS: ${{ matrix.mode == 'validation' && 'VK_LAYER_KHRONOS_validation' || '' }}
       VK_LAYER_SETTINGS_PATH: ${{ github.workspace }}/scripts/validation
-      MTL_SHADER_VALIDATION: "1"
+      MTL_SHADER_VALIDATION: ${{ matrix.mode == 'validation' && '1' || '0' }}
+      MTL_DEBUG_LAYER: ${{ matrix.mode == 'validation' && '1' || '0' }}
       MTL_SHADER_VALIDATION_REPORT_TO_STDERR: "1"
     steps:
       - uses: actions/checkout@v4
@@ -279,5 +288,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-apple-gpu
+          name: surefire-apple-gpu-${{ matrix.mode }}
           path: "*/target/surefire-reports"

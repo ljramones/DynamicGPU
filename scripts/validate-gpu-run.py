@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 # LWJGL and Metal diagnostics can bypass Java stdout. Surefire captures those in .dumpstream.
-error = re.compile(r"Validation Error:|\\bVUID-[\\w-]+|SYNC-HAZARD-|Shader Validation Error|"
+error = re.compile(r"Validation Error:|\bVUID-[\w-]+|SYNC-HAZARD-|Shader Validation Error|"
                    r"Invalid device (?:load|store)|MTLCommandBufferErrorDomain", re.IGNORECASE)
 
 def reports():

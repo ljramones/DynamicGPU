@@ -204,6 +204,10 @@ Metal additionally checks each pipeline's maximum threads. Vulkan verifies the S
     Workgroup variables (`SpirvModule.workgroupBytes`).
   - **Measured:** a kernel with 64 floats of staging reports 256 bytes on all three backends. Its execution width is
     32 on Apple GPUs and 4 on lavapipe.
+- **Instrumented pipelines:** validation can increase the reported allocation. On the M4 Max, Metal
+  shader validation raised the same kernel's reported allocation from 256 to 512 bytes. Fidelity CI
+  checks the uninstrumented value exactly. Validation CI checks the reflected declaration and requires
+  the compiled allocation to lie between that declaration and the device limit.
 - **`KernelLibrary.groupSharedBytes(kernel)`** gives the same figure without a device, so tile choices can be
   checked in portable tests.
 
