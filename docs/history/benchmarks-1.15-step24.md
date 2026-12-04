@@ -73,7 +73,7 @@ Each checkpoint ran on the same tokenized cases. Three metrics capture different
 
 ## Java reference adapter
 
-The standalone adapter now lives in NNJava. [Research source and build instructions](https://github.com/ljramones/NNJava/tree/main/tools/research/loom)
+The archived adapter is identical to `tools/research/loom` on NNJava’s `research/loom-step24` branch (Git tree `b3ba30e2cca26c9b688ace80b8595e7f1c63159a`). [Source and build instructions in the archive](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step24/loomport/source)
 
 The standalone JDK 25 adapter loads the released 2.8B BF16 checkpoint through NNJava’s existing safetensors reader. Java owns the model graph, layer matrix state, strict-causal attention schedule and session forks. CPU and Apple MPS tensor operations run through ATen using a JNI binding. The regular Maven runtime retains its own inference implementation. The comparisons below use full 50,304-element vocabulary vectors and the same 2,048 token IDs.
 
