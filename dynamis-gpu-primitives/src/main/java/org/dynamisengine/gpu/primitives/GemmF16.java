@@ -525,7 +525,7 @@ public final class GemmF16 implements AutoCloseable {
     /** A, B, C, then the epilogue's bias, gate and residual. */
     private static final List<Access> ACCESSES = List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ, Access.READ, Access.READ);
 
-    private static PipelineDescriptor descriptor(GpuDevice device, Algorithm algorithm, Input input, Precision output) {
+    static PipelineDescriptor descriptor(GpuDevice device, Algorithm algorithm, Input input, Precision output) {
         var types = types(input, output);
         var accesses = ACCESSES;
         PipelineDescriptor descriptor = switch (algorithm) {
@@ -651,7 +651,7 @@ public final class GemmF16 implements AutoCloseable {
         try (var in = GemmF16.class.getResourceAsStream("metal/gemm_f16_simdgroup.metal")) {
             if (in == null) throw new IllegalStateException("missing metal/gemm_f16_simdgroup.metal");
             byte[] source = in.readAllBytes();
-            return new KernelBundle("dynamisgpu.primitives.gemm_f16_simdgroup", "4",
+            return new KernelBundle("dynamisgpu.primitives.gemm_f16_simdgroup", "5",
                     Map.of(Backend.METAL, new KernelBundle.Executable(KernelBundle.Format.MSL_SOURCE, source)));
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);

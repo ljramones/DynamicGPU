@@ -41,8 +41,14 @@ static float epilogue(float r, uint i, uint j, uint idx, constant GemmParams &p,
 
 constant constexpr uint BM = 64, BN = 64, THREADS = 128;
 
+// One 16 KiB allocation serves the input stage and the result stage, which never overlap.
+template <typename T, uint BK> union TileStorage {
+    struct { T a[BM * BK]; T b[BK * BN]; } input;
+    float output[BM * BN];
+};
+
 // InT: half (FP16 inputs, edge tiles k in steps of BK = 32) or float (FP32 inputs, 1.8.0; BK = 16 so the staging
-// tiles and C fit in 32 KiB of threadgroup memory)
+// tiles fit in the shared workspace)
 // EDGE: compile the row-edge path (1.15.0). Only the last row of tiles takes that copy. The path inside the same
 // function made every tile 1.19-1.29 times slower, interior ones included (an A/B of the two kernels in the same
 // rounds, PerfProbeConformance -Dperf.only=kernelab); as its own copy the interior runs at 0.99-1.00 of before.
@@ -148,33 +154,19 @@ static void gemm(device const InT *a, device const InT *b, device OutT *c, devic
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
 
-    if (rowEdge) {
-        // a block whose rows came from m - 8 goes through this SIMD-group's share of tileA (free here) to its place
-        threadgroup float *shifted = (threadgroup float *) tileA + sg * 256;
-        const uint lane = tid & 31u;
-        for (uint i = 0; i < 4; i++) {
-            uint rb = row0 + sr + 8 * i;
-            if (rb + 8 <= p.m) {
-                for (uint j = 0; j < 4; j++) simdgroup_store(acc[i][j], tileC + (sr + 8 * i) * BN + sc + 8 * j, BN);
-            } else if (rb < p.m) {
-                uint valid = p.m - rb;   // its last `valid` rows are rows rb .. m - 1
-                for (uint j = 0; j < 4; j++) simdgroup_store(acc[i][j], shifted + 8 * j, 32);
-                simdgroup_barrier(mem_flags::mem_threadgroup);
-                for (uint e = lane; e < valid * 32; e += 32)
-                    tileC[(sr + 8 * i + e / 32) * BN + sc + e % 32] = shifted[(8 - valid + e / 32) * 32 + e % 32];
-            }
-        }
-    } else {
-        for (uint i = 0; i < 4; i++)
-            for (uint j = 0; j < 4; j++)
-                simdgroup_store(acc[i][j], tileC + (sr + 8 * i) * BN + sc + 8 * j, BN);
-    }
+    // Input staging is no longer live. Its final load is followed by the group barrier above.
+    for (uint i = 0; i < 4; i++)
+        for (uint j = 0; j < 4; j++)
+            simdgroup_store(acc[i][j], tileC + (sr + 8 * i) * BN + sc + 8 * j, BN);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     for (uint q = 0; q < BM * BN / THREADS; q++) {
         uint e = tid + q * THREADS, r = e / BN, cc = e % BN, gr = row0 + r, gc = col0 + cc;
         if (gr < p.m && gc < p.n) {
             uint idx = gr * p.ldc + gc;
-            float v = p.beta == 0.0f ? p.alpha * tileC[e] : p.alpha * tileC[e] + p.beta * float(c[idx]);
+            // The last partial 8-row block loaded the last eight valid rows of A.
+            uint rowBlock = gr & ~7u;
+            uint source = rowEdge && p.m - rowBlock < 8 ? e + (8 - (p.m - rowBlock)) * BN : e;
+            float v = p.beta == 0.0f ? p.alpha * tileC[source] : p.alpha * tileC[source] + p.beta * float(c[idx]);
             c[idx] = OutT(epilogue<OutT>(v, gr, gc, idx, p, bias, gate, residual));
         }
     }
@@ -186,12 +178,10 @@ kernel void NAME(device const InT *a [[buffer(0)]], device const InT *b [[buffer
                  device const OutT *residual [[buffer(5)]], constant GemmParams &p [[buffer(6)]],                     \
                  uint3 group [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],                \
                  uint sg [[simdgroup_index_in_threadgroup]]) {                                                          \
-    threadgroup InT tileA[BM * BK];                                                                                     \
-    threadgroup InT tileB[BK * BN];                                                                                     \
-    threadgroup float tileC[BM * BN];                                                                                   \
+    threadgroup TileStorage<InT, BK> tiles;                                                                             \
     /* full-height tiles run the interior code as it was before 1.15.0; the row-edge path is in its own copy */      \
-    if (group.y * BM + BM <= p.m) gemm<InT, OutT, BK, false>(a, b, c, bias, gate, residual, p, group, tid, sg, tileA, tileB, tileC); \
-    else gemm<InT, OutT, BK, true>(a, b, c, bias, gate, residual, p, group, tid, sg, tileA, tileB, tileC);             \
+    if (group.y * BM + BM <= p.m) gemm<InT, OutT, BK, false>(a, b, c, bias, gate, residual, p, group, tid, sg, tiles.input.a, tiles.input.b, tiles.output); \
+    else gemm<InT, OutT, BK, true>(a, b, c, bias, gate, residual, p, group, tid, sg, tiles.input.a, tiles.input.b, tiles.output);             \
 }
 
 GEMM_ENTRY(gemm_f16_simdgroup, half, float, 32)
