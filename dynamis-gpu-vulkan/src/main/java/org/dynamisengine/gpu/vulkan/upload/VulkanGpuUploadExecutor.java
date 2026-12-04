@@ -181,22 +181,11 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
         preparedPlans.add(preparePlanForBatch(stack, sizing));
       }
       validator.validateCopyOps(preparedPlans, submissionId);
-      SubmissionHandles handles = submitCopies(stack, preparedPlans);
-      uploadArena.markSubmissionInFlight(submissionId);
-      PendingSubmission pending =
-          new PendingSubmission(
-              submissionId,
-              handles.commandBufferHandle(),
-              handles.fenceHandle(),
-              preparedPlans,
-              totalBytes);
-      pendingSubmissions.add(pending);
-      return new DeferredUploadBatch(pending.submissionId, pending.planCount(), pending.totalBytes);
+      DeferredUploadBatch result = new DeferredUploadBatch(submissionId, preparedPlans.size(), totalBytes);
+      submitCopies(stack, preparedPlans, submissionId, totalBytes);
+      return result;
     } catch (Throwable t) {
-      for (VulkanUploadValidator.PreparedPlan prepared : preparedPlans) {
-        closeQuietly(prepared.indexBuffer());
-        closeQuietly(prepared.vertexBuffer());
-      }
+      if (pendingSubmissions.peek() == null) preparedPlans.forEach(VulkanUploadValidator.PreparedPlan::discard);
       if (t instanceof GpuException gpuException) {
         throw gpuException;
       }
@@ -267,10 +256,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
       throw new IllegalStateException("Upload is still pending", e);
     }
     if (pending != null) {
-      for (var prepared : pending.preparedPlans()) {
-        closeQuietly(prepared.indexBuffer());
-        closeQuietly(prepared.vertexBuffer());
-      }
+      pending.preparedPlans().forEach(VulkanUploadValidator.PreparedPlan::discard);
     }
     if (deviceBufferPool != null) deviceBufferPool.close();
     if (uploadArena != null) uploadArena.close();
@@ -283,10 +269,12 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
     uploadArena.retireSubmission(pending.submissionId());
   }
 
-  private static List<GpuMeshResource> resources(PendingSubmission pending) {
+  private List<GpuMeshResource> resources(PendingSubmission pending) {
     var resources = new ArrayList<GpuMeshResource>(pending.planCount());
     for (var prepared : pending.preparedPlans()) {
-      resources.add(new GpuMeshResource(prepared.vertexBuffer(), prepared.indexBuffer(),
+      var vertex = consumerBuffer(prepared.vertexBuffer(), GpuBufferUsage.VERTEX);
+      var index = prepared.indexBuffer() == null ? null : consumerBuffer(prepared.indexBuffer(), GpuBufferUsage.INDEX);
+      resources.add(new GpuMeshResource(vertex, index,
           prepared.plan().vertexLayout(), prepared.plan().indexType(), prepared.plan().submeshes()));
     }
     return List.copyOf(resources);
@@ -359,7 +347,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
     var vertexSlice = uploadArena.stage(stack, plan.vertexData(), 16);
     var indexSlice = sizing.hasIndexData ? uploadArena.stage(stack, plan.indexData(), 16) : null;
     var vertex = acquireUploadBuffer(stack, sizing.vertexBytes, GpuBufferUsage.VERTEX);
-    VulkanGpuBuffer index = null;
+    VulkanDeviceLocalBufferPool.Lease index = null;
     try {
       VulkanUploadValidator.CopyOp indexCopy = null;
       if (indexSlice != null) {
@@ -368,24 +356,27 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
       }
       return new VulkanUploadValidator.PreparedPlan(plan, vertex, index, stagedCopy(vertexSlice, vertex), indexCopy);
     } catch (GpuException | RuntimeException failure) {
-      closeQuietly(index);
-      closeQuietly(vertex);
+      if (index != null) index.releaseUndelivered();
+      vertex.releaseUndelivered();
       throw failure;
     }
   }
 
-  private VulkanGpuBuffer acquireUploadBuffer(MemoryStack stack, int bytes, GpuBufferUsage usage) throws GpuException {
-    var lease = deviceBufferPool.acquire(stack, bytes, toVkBufferUsage(usage) | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-    return new VulkanGpuBuffer(device, lease.bufferHandle(), lease.memoryHandle(), bytes,
+  private VulkanDeviceLocalBufferPool.Lease acquireUploadBuffer(MemoryStack stack, int bytes, GpuBufferUsage usage) throws GpuException {
+    return deviceBufferPool.acquire(stack, bytes, toVkBufferUsage(usage) | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+  }
+
+  private VulkanGpuBuffer consumerBuffer(VulkanDeviceLocalBufferPool.Lease lease, GpuBufferUsage usage) {
+    return new VulkanGpuBuffer(device, lease.bufferHandle(), lease.memoryHandle(), lease.requestedSizeBytes(),
         usage, GpuMemoryLocation.DEVICE_LOCAL, lease.releaseAction());
   }
 
-  private static VulkanUploadValidator.CopyOp stagedCopy(VulkanUploadArena.Slice slice, VulkanGpuBuffer dest) {
-    return new VulkanUploadValidator.CopyOp(slice.stagingBuffer(), slice.offsetBytes(), dest.handle().value(), 0, slice.sizeBytes());
+  private static VulkanUploadValidator.CopyOp stagedCopy(VulkanUploadArena.Slice slice, VulkanDeviceLocalBufferPool.Lease dest) {
+    return new VulkanUploadValidator.CopyOp(slice.stagingBuffer(), slice.offsetBytes(), dest.bufferHandle(), 0, slice.sizeBytes());
   }
 
-  private SubmissionHandles submitCopies(
-      MemoryStack stack, List<VulkanUploadValidator.PreparedPlan> preparedPlans) throws GpuException {
+  private void submitCopies(
+      MemoryStack stack, List<VulkanUploadValidator.PreparedPlan> preparedPlans, long submissionId, long totalBytes) throws GpuException {
     VkCommandBufferAllocateInfo allocInfo =
         VkCommandBufferAllocateInfo.calloc(stack)
             .sType(VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
@@ -437,14 +428,17 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
         VkSubmitInfo.calloc(stack)
             .sType(VK_STRUCTURE_TYPE_SUBMIT_INFO)
             .pCommandBuffers(stack.pointers(commandBuffer.address()));
+    var pending = new PendingSubmission(submissionId, commandBufferHandle, fenceHandle, preparedPlans, totalBytes);
+    uploadArena.markSubmissionInFlight(submissionId);
     int submitResult = vkQueueSubmit(graphicsQueue, submitInfo, fenceHandle);
     if (submitResult != VK_SUCCESS) {
+      uploadArena.retireSubmission(submissionId);
       syncOps.destroyFenceQuietly(fenceHandle);
       syncOps.freeCommandBufferQuietly(commandBufferHandle);
       throw vkFailure.apply("vkQueueSubmit(upload-batch)", submitResult);
     }
 
-    return new SubmissionHandles(commandBufferHandle, fenceHandle);
+    pendingSubmissions.add(pending);
   }
 
   private long createFence(MemoryStack stack, boolean signaled) throws GpuException {
@@ -542,8 +536,6 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
       return preparedPlans.size();
     }
   }
-
-  private record SubmissionHandles(long commandBufferHandle, long fenceHandle) {}
 
   private record PlanSizing(
       GpuGeometryUploadPlan plan,

@@ -104,12 +104,15 @@ final class VulkanDeviceLocalBufferPool implements AutoCloseable {
     long bufferHandle() { return allocation.buffer(); }
     long memoryHandle() { return allocation.memory(); }
     int requestedSizeBytes() { return requestedSizeBytes; }
-    Runnable releaseAction() { return this::release; }
+    Runnable releaseAction() { return () -> release(true); }
 
-    private void release() {
+    /** Before submission or after the upload fence, a private lease has no further GPU users. */
+    void releaseUndelivered() { release(false); }
+
+    private void release(boolean waitForConsumer) {
       synchronized (lock) {
         if (released) return;
-        backend.awaitLastUse();
+        if (waitForConsumer) backend.awaitLastUse();
         if (closed) backend.destroy(allocation);
         else freeByKey.computeIfAbsent(key, unused -> new ArrayDeque<>()).addFirst(allocation);
         released = true;

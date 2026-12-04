@@ -46,6 +46,25 @@ class VulkanGpuUploadExecutorTest {
   }
 
   @Test
+  void discardingAnUndeliveredLeaseNeedsOnlyTheCompletedUploadFence() throws Exception {
+    var destroyed = new ArrayList<Long>();
+    try (var pool = new VulkanDeviceLocalBufferPool(new VulkanDeviceLocalBufferPool.Backend() {
+      public VulkanBufferAlloc allocate(MemoryStack stack, int size, int usage) {
+        return new VulkanBufferAlloc(1, 2);
+      }
+      public void awaitLastUse() { fail("An undelivered buffer has no renderer work to wait for"); }
+      public void destroy(VulkanBufferAlloc allocation) { destroyed.add(allocation.buffer()); }
+    }); var stack = MemoryStack.stackPush()) {
+      var lease = pool.acquire(stack, 16, 1);
+      lease.releaseUndelivered();
+      var reused = pool.acquire(stack, 16, 1);
+      assertEquals(lease.bufferHandle(), reused.bufferHandle());
+      reused.releaseUndelivered();
+    }
+    assertEquals(List.of(1L), destroyed);
+  }
+
+  @Test
   void poolClosesIdleBuffersAndRetiresEachLiveLeaseAfterItsLastGpuUse() throws Exception {
     var waiting = new CountDownLatch(1);
     var gpuFinished = new CountDownLatch(1);

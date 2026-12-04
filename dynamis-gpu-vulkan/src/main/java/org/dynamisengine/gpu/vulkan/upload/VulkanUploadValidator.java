@@ -96,10 +96,15 @@ final class VulkanUploadValidator {
   // Package-private records shared with VulkanGpuUploadExecutor.
   record PreparedPlan(
       org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan plan,
-      org.dynamisengine.gpu.vulkan.buffer.VulkanGpuBuffer vertexBuffer,
-      org.dynamisengine.gpu.vulkan.buffer.VulkanGpuBuffer indexBuffer,
+      VulkanDeviceLocalBufferPool.Lease vertexBuffer,
+      VulkanDeviceLocalBufferPool.Lease indexBuffer,
       CopyOp vertexCopy,
-      CopyOp indexCopy) {}
+      CopyOp indexCopy) {
+    void discard() {
+      if (indexBuffer != null) indexBuffer.releaseUndelivered();
+      vertexBuffer.releaseUndelivered();
+    }
+  }
 
   record CopyOp(
       long srcBuffer, long srcOffsetBytes, long dstBuffer, long dstOffsetBytes, long sizeBytes) {}
