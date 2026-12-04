@@ -146,6 +146,10 @@ class DecodePipelineFallbackTest {
             }
             return new Object();
         }
+        @Override public PipelineLimits pipelineLimits(Object pipeline, PipelineDescriptor descriptor, GpuCapabilities caps) {
+            // This recording-only test driver uses no threadgroup memory. Model its pipeline as such.
+            return new PipelineLimits(caps.maxGroupThreads(), 32, 0, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE);
+        }
         public Object allocate(BufferDescriptor d) { return new Object(); }
         public void releaseBuffer(Object b) {}
         public void releasePipeline(Object p) { if (p == exactPipeline) releasedExact++; }
