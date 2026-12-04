@@ -42,9 +42,11 @@ public final class MeshForgeRuntimePlanAdapter {
     }
     IndexType indexType = payload.indexType() == null ? null : mapIndexType(payload.indexType());
     ByteBuffer indices = payload.indexBytes();
+    long indexBytes = indexType == null ? 0 : (long) payload.indexCount() * indexType.byteSize();
+    long alignedBytes = (indexBytes + 3L) & ~3L;
     if ((indexType == null) != (indices == null)
         || (indexType == null && payload.indexCount() != 0)
-        || (indexType != null && (long) payload.indexCount() * indexType.byteSize() != indices.remaining())) {
+        || (indices != null && indices.remaining() != indexBytes && indices.remaining() != alignedBytes)) {
       throw new IllegalArgumentException("index type, count and packed bytes must agree");
     }
 
@@ -86,6 +88,7 @@ public final class MeshForgeRuntimePlanAdapter {
       case I32x2 -> VertexFormat.INT32X2;
       case I32x3 -> VertexFormat.INT32X3;
       case I32x4 -> VertexFormat.INT32X4;
+      case UNORM16x2 -> VertexFormat.UNORM16X2;
       case F16x2 -> VertexFormat.FLOAT16X2;
       case I16x2 -> VertexFormat.INT16X2;
       case I16x4 -> VertexFormat.INT16X4;

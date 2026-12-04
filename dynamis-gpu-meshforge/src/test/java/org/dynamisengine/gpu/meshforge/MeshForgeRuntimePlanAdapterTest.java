@@ -9,7 +9,10 @@ import org.dynamisengine.gpu.api.layout.VertexAttribute;
 import org.dynamisengine.gpu.api.layout.VertexFormat;
 import org.dynamisengine.meshforge.api.Meshes;
 import org.dynamisengine.meshforge.api.Packers;
+import org.dynamisengine.meshforge.core.attr.AttributeKey;
+import org.dynamisengine.meshforge.core.attr.AttributeSemantic;
 import org.dynamisengine.meshforge.core.mesh.MeshData;
+import org.dynamisengine.meshforge.core.topology.Topology;
 import org.dynamisengine.meshforge.runtime.MeshForgeGpuBridge;
 import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
@@ -41,6 +44,37 @@ class MeshForgeRuntimePlanAdapterTest {
       assertNotNull(plan.indexData());
       assertEquals(payload.indexBytes().remaining(), plan.indexData().remaining());
       assertNotNull(plan.indexType());
+    }
+  }
+
+  @Test
+  void mapsInRangeRealtimeUvsToNormalizedUnsignedShorts() {
+    var mesh = Meshes.cube(1);
+    var uv = mesh.addAttribute(AttributeSemantic.UV, 0, org.dynamisengine.meshforge.core.attr.VertexFormat.F32x2);
+    for (int v = 0; v < mesh.vertexCount(); v++) uv.set2f(v, 0.25f, 0.75f);
+    var payload = MeshForgeGpuBridge.payloadFromPackedMesh(MeshPacker.pack(mesh, Packers.realtime()));
+    var packedUv = payload.layout().entry(new AttributeKey(AttributeSemantic.UV, 0));
+    assertEquals(org.dynamisengine.meshforge.core.attr.VertexFormat.UNORM16x2, packedUv.format());
+    for (var plan : List.of(MeshForgeRuntimePlanAdapter.toApiPlan(payload), MeshForgeRuntimePlanAdapter.borrowPlan(payload))) {
+      var attr = plan.vertexLayout().attributes().stream().filter(a -> a.offsetBytes() == packedUv.offsetBytes())
+          .findFirst().orElseThrow();
+      assertEquals(VertexFormat.UNORM16X2, attr.format());
+      assertEquals(16384, Short.toUnsignedInt(plan.vertexData().getShort(attr.offsetBytes())));
+      assertEquals(49151, Short.toUnsignedInt(plan.vertexData().getShort(attr.offsetBytes() + 2)));
+    }
+  }
+
+  @Test
+  void uploadsPaddedUint16TriangleAndDrawsThreeIndices() {
+    var mesh = Meshes.builder(Topology.TRIANGLES)
+        .vertex(0, 0, 0).vertex(1, 0, 0).vertex(0, 1, 0).triangle(0, 1, 2).build();
+    var payload = MeshForgeGpuBridge.payloadFromPackedMesh(MeshPacker.pack(mesh, Packers.realtime()));
+    assertEquals(PackedMesh.IndexType.UINT16, payload.indexType());
+    assertEquals(3, payload.indexCount());
+    assertEquals(8, payload.indexBytes().remaining());
+    for (var plan : List.of(MeshForgeRuntimePlanAdapter.toApiPlan(payload), MeshForgeRuntimePlanAdapter.borrowPlan(payload))) {
+      assertEquals(8, plan.indexData().remaining());
+      assertEquals(List.of(new SubmeshRange(0, 3, 0)), plan.submeshes());
     }
   }
 
@@ -102,6 +136,10 @@ class MeshForgeRuntimePlanAdapterTest {
         new RuntimeGeometryPayload(layout, count + 1, vertices, null, 0, null, List.of()),
         new RuntimeGeometryPayload(layout, count, vertices, null, 3, null, List.of()),
         new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT16, 3, null, List.of()),
+        new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT16, 3, ByteBuffer.allocate(7), List.of()),
+        new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT16, 3, ByteBuffer.allocate(10), List.of()),
+        new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT16, 3, ByteBuffer.allocate(8),
+            List.of(new PackedMesh.SubmeshRange(0, 4, null))),
         new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT16, 0, ByteBuffer.allocate(0), List.of()),
         new RuntimeGeometryPayload(layout, count, vertices, PackedMesh.IndexType.UINT32, 3, ByteBuffer.allocate(8), List.of()),
         new RuntimeGeometryPayload(layout, count, vertices, null, 0, null,

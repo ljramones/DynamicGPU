@@ -14,7 +14,7 @@
 
   <groupId>org.dynamisengine</groupId>
   <artifactId>dynamisgpu-parent</artifactId>
-  <version>1.16.0</version>
+  <version>1.16.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>DynamisGPU Parent</name>
   <description>Headless Metal and Vulkan compute and GPU resource services for Dynamis Engine.</description>
@@ -51,7 +51,7 @@
     <compute.vulkan.required>false</compute.vulkan.required>
     <!-- Vectrix (GitHub releases, not Maven Central): dynamis-gpu-vectrix uses vectrix-core and -render, and
          dynamis-gpu-primitives' block quantization is vectrix-ml's BlockQuant (1.13.0). -->
-    <vectrix.version>4.0.0</vectrix.version>
+    <vectrix.version>4.1.0</vectrix.version>
     <!-- FastNoiseLite Nouveau (GitHub, not Maven Central): dynamis-gpu-noise runs its Slang port on the GPU -->
     <fastnoiselitenouveau.version>1.3.0</fastnoiselitenouveau.version>
   </properties>

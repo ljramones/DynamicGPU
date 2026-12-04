@@ -22,39 +22,55 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-      - name: Install Vectrix (dynamis-gpu-vectrix and -primitives need it; released on GitHub, not Maven Central)
-        # Vectrix 4 is several jars with a parent POM, released as a Maven repository ZIP with an install script
+      - name: Use a fresh Maven repository for release bundles
         shell: bash
         run: |
-          VECTRIX=$(mvn -B -q help:evaluate -N -Dexpression=vectrix.version -DforceStdout)
-          curl -fsSL -o "$RUNNER_TEMP/vectrix.zip" \
-            "https://github.com/ljramones/vectrix/releases/download/v$VECTRIX/vectrix-$VECTRIX-maven.zip"
-          rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
-          unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
-          sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
-      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+          build_dir=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          repo="$build_dir/repository"
+          # This Maven version supports an allow-all rule with group exclusions.
+          archive=apache-maven-3.10.2-bin.tar.gz
+          if ! curl -fsSL --retry 2 -o "$build_dir/$archive" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"; then
+            curl -fsSL --retry 3 -o "$build_dir/$archive" "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/$archive"
+          fi
+          (cd "$build_dir" && echo "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119  $archive" | shasum -a 512 -c -)
+          tar -xzf "$build_dir/$archive" -C "$build_dir"
+          echo "$build_dir/apache-maven-3.10.2/bin" >> "$GITHUB_PATH"
+          filters="$repo/.remoteRepositoryFilters"
+          mkdir -p "$filters"
+          printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
+          echo '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > "$repo/ci-settings.xml"
+          echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
+          echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
+          echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
+      - name: Install dynamis-parent 1.0.1
         shell: bash
         run: |
-          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
-          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
-          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
-          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
-      - name: Resolve the coordinated MeshForge runtime dependency
+          cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
+          archive=dynamis-parent-1.0.1-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/dynamis-parent/releases/download/v1.0.1/$archive"
+          echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
+          unzip -q "$archive"
+          sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
+      - name: Install Vectrix 4.1.0
         shell: bash
         run: |
-          artifact=https://repo.maven.apache.org/maven2/org/dynamisengine/meshforge-runtime/1.2.0/meshforge-runtime-1.2.0.pom
-          status=$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' "$artifact")
-          case "$status" in
-            200) exit 0 ;;
-            404) ;;
-            *) echo "Maven Central returned $status for $artifact" >&2; exit 1 ;;
-          esac
-          # Until 1.2.0 is published, verify against the exact producer commit in its review PR.
-          mkdir "$RUNNER_TEMP/meshforge-runtime"
-          curl -fsSL --retry 3 https://codeload.github.com/ljramones/MeshForge/tar.gz/4ffb01aa7ec2daaa8f14a668913c70428c62b710 |
-            tar -xz --strip-components=1 -C "$RUNNER_TEMP/meshforge-runtime"
-          mvn -B -ntp -f "$RUNNER_TEMP/meshforge-runtime/pom.xml" -pl meshforge-runtime -am -DskipTests install
+          cd "$RUNNER_TEMP"
+          archive=vectrix-4.1.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
+          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          unzip -qo "$archive"
+          sh vectrix-4.1.0/install.sh
+      - name: Install FastNoiseLite Nouveau 1.3.0
+        run: scripts/ci-fastnoise.sh
+      - name: Install MeshForge 1.3.0
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=meshforge-1.3.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/MeshForge/releases/download/v1.3.0/$archive"
+          echo "74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06  $archive" | shasum -a 256 -c -
+          unzip -qo "$archive"
+          sh meshforge-1.3.0/install.sh
       - name: Verify
         run: mvn -B verify
 
@@ -71,24 +87,46 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
-      - name: Install Vectrix (dynamis-gpu-vectrix and -primitives need it; released on GitHub, not Maven Central)
-        # Vectrix 4 is several jars with a parent POM, released as a Maven repository ZIP with an install script
+      - name: Use a fresh Maven repository for release bundles
         shell: bash
         run: |
-          VECTRIX=$(mvn -B -q help:evaluate -N -Dexpression=vectrix.version -DforceStdout)
-          curl -fsSL -o "$RUNNER_TEMP/vectrix.zip" \
-            "https://github.com/ljramones/vectrix/releases/download/v$VECTRIX/vectrix-$VECTRIX-maven.zip"
-          rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
-          unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
-          sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
-      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+          build_dir=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          repo="$build_dir/repository"
+          # This Maven version supports an allow-all rule with group exclusions.
+          archive=apache-maven-3.10.2-bin.tar.gz
+          if ! curl -fsSL --retry 2 -o "$build_dir/$archive" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"; then
+            curl -fsSL --retry 3 -o "$build_dir/$archive" "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/$archive"
+          fi
+          (cd "$build_dir" && echo "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119  $archive" | shasum -a 512 -c -)
+          tar -xzf "$build_dir/$archive" -C "$build_dir"
+          echo "$build_dir/apache-maven-3.10.2/bin" >> "$GITHUB_PATH"
+          filters="$repo/.remoteRepositoryFilters"
+          mkdir -p "$filters"
+          printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
+          echo '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > "$repo/ci-settings.xml"
+          echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
+          echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
+          echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
+      - name: Install dynamis-parent 1.0.1
         shell: bash
         run: |
-          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
-          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
-          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
-          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
+          cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
+          archive=dynamis-parent-1.0.1-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/dynamis-parent/releases/download/v1.0.1/$archive"
+          echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
+          unzip -q "$archive"
+          sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
+      - name: Install Vectrix 4.1.0
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=vectrix-4.1.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
+          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          unzip -qo "$archive"
+          sh vectrix-4.1.0/install.sh
+      - name: Install FastNoiseLite Nouveau 1.3.0
+        run: scripts/ci-fastnoise.sh
       - name: Install lavapipe and the Vulkan loader
         run: |
           sudo apt-get update -qq
@@ -124,23 +162,46 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - name: Install Vectrix (dynamis-gpu-vectrix and -primitives need it; released on GitHub, not Maven Central)
-        # Vectrix 4 is several jars with a parent POM, released as a Maven repository ZIP with an install script
+      - name: Use a fresh Maven repository for release bundles
         shell: bash
         run: |
-          VECTRIX=$(mvn -B -q help:evaluate -N -Dexpression=vectrix.version -DforceStdout)
-          curl -fsSL -o "$RUNNER_TEMP/vectrix.zip" \
-            "https://github.com/ljramones/vectrix/releases/download/v$VECTRIX/vectrix-$VECTRIX-maven.zip"
-          rm -rf "$RUNNER_TEMP/vectrix-$VECTRIX"
-          unzip -q "$RUNNER_TEMP/vectrix.zip" -d "$RUNNER_TEMP"
-          sh "$RUNNER_TEMP/vectrix-$VECTRIX/install.sh"
-      - name: Install FastNoiseLite Nouveau (dynamis-gpu-noise needs it; tagged on GitHub, not on Maven Central)
+          build_dir=$(mktemp -d "$RUNNER_TEMP/maven.XXXXXXXX")
+          repo="$build_dir/repository"
+          # This Maven version supports an allow-all rule with group exclusions.
+          archive=apache-maven-3.10.2-bin.tar.gz
+          if ! curl -fsSL --retry 2 -o "$build_dir/$archive" "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/$archive"; then
+            curl -fsSL --retry 3 -o "$build_dir/$archive" "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/$archive"
+          fi
+          (cd "$build_dir" && echo "57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119  $archive" | shasum -a 512 -c -)
+          tar -xzf "$build_dir/$archive" -C "$build_dir"
+          echo "$build_dir/apache-maven-3.10.2/bin" >> "$GITHUB_PATH"
+          filters="$repo/.remoteRepositoryFilters"
+          mkdir -p "$filters"
+          printf '%s\n' '*' '!org.dynamisengine' '!org.animis' '!com.cognitivedynamics' > "$filters/groupId-third-party.txt"
+          echo '<settings><mirrors><mirror><id>third-party</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>' > "$repo/ci-settings.xml"
+          echo "MAVEN_REPOSITORY=$repo" >> "$GITHUB_ENV"
+          echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$repo -Daether.remoteRepositoryFilter.groupId=true" >> "$GITHUB_ENV"
+          echo "MAVEN_ARGS=--settings $repo/ci-settings.xml" >> "$GITHUB_ENV"
+      - name: Install dynamis-parent 1.0.1
         shell: bash
         run: |
-          NOISE=$(mvn -B -q help:evaluate -N -Dexpression=fastnoiselitenouveau.version -DforceStdout)
-          rm -rf "$RUNNER_TEMP/fastnoiselitenouveau"
-          git clone -q --depth 1 --branch "v$NOISE" https://github.com/ljramones/fastnoiselitenouveau.git "$RUNNER_TEMP/fastnoiselitenouveau"
-          mvn -B -q -f "$RUNNER_TEMP/fastnoiselitenouveau/pom.xml" -pl noisegen-lib -am -DskipTests install
+          cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
+          archive=dynamis-parent-1.0.1-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/dynamis-parent/releases/download/v1.0.1/$archive"
+          echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
+          unzip -q "$archive"
+          sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
+      - name: Install Vectrix 4.1.0
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=vectrix-4.1.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
+          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          unzip -qo "$archive"
+          sh vectrix-4.1.0/install.sh
+      - name: Install FastNoiseLite Nouveau 1.3.0
+        run: scripts/ci-fastnoise.sh
       - name: Show the GPU and toolchain
         run: |
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
