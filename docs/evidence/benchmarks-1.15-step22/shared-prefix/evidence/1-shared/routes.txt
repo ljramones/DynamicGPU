@@ -1,3 +1,0 @@
-stock [attention.decode.batch=attn_decode_wave_128@Dimensions[x=4, y=8, z=8], attention.combine=attn_combine@Dimensions[x=128, y=1, z=1]]
-selected [shared.transpose=transpose_queries@Dimensions[x=128, y=1, z=1], attention.flash.simdgroup=attn_flash_128_f32_simdgroup@Dimensions[x=1, y=8, z=32], attention.combine=attn_combine_f32@Dimensions[x=128, y=1, z=1], shared.merge=merge_private@Dimensions[x=128, y=1, z=1]]
-Stats[pages=517, free=0, pinned=517, evictable=0, shared=512, sequences=5]

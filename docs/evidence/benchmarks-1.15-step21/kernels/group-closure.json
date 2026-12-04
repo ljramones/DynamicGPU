@@ -1,7 +1,0 @@
-{
-  "status": "skipped-primary-and-confirmation-passed",
-  "selection_sha256": "35441968a31d4ac4f8d4f24be8ca9c80eed6201ed1547631c45555e46a5a2b99",
-  "mixed_sha256": "03e0775ba15787168104787089b50c34a3774dfa98611b9c73caac515f6efdf8",
-  "gpu_build": false,
-  "gpu_timings": false
-}

@@ -1,2 +1,0 @@
-ABI OK buffers=[q, k, v, o, partials, table, lens] params=60 constants={1=0, 0=4} shared=6244 metal=MSL_SOURCE:b92e91d9afde469a02267b2cfcddf314ea8e2e202c299517c381279715a30c7c vulkan=SPIRV:419cddf05441f9bab83326228c86872f3dd109a6e5aea5177bc1350903197d3a
-origin=file:/private/tmp/step21-kernels/packages/only32/dynamis-gpu-primitives-step21-only32.jar hash=2dfa1d5de19ee98d71f0b9540ee57d753b63ad96693f833b3bbc68b634b5f362

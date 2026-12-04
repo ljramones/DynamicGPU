@@ -1,9 +1,0 @@
-{
-  "command": [
-    "sh",
-    "scripts/build-slang-kernels.sh"
-  ],
-  "start": "2026-11-29T23:40:27.097381+00:00",
-  "finished": "2026-11-29T23:42:00.841822+00:00",
-  "exit": 0
-}

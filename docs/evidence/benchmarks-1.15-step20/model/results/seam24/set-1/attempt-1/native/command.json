@@ -1,9 +1,0 @@
-[
-  "/private/tmp/step20-model/build/native",
-  "context",
-  "/Users/larrymitchell/.ollama/models/blobs/sha256-667b0c1932bc6ffc593ed1d03f895bf2dc8dc6df21db3042284a6f4416b06a29",
-  "/private/tmp/step20-model/fixtures/seam24.csv",
-  "/private/tmp/step20-model/results/seam24/set-1/attempt-1/native",
-  "24574",
-  "128"
-]

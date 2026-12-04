@@ -1,13 +1,0 @@
-<unknown>:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/d532a44762ecb1fa/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
-<unknown>:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-/private/tmp/step23-arch/hf-cache/modules/transformers_modules/loom/0541fff4667f3c88/configuration_loompythia.py:10: SyntaxWarning: "\c" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\c"? A raw string is also an option.
-  - `head_dim` ($d = 80$): per-head content / matrix-memory slot width ($D = n \cdot d = 2560$).
-Loading weights:   0%|          | 0/1950 [00:00<?, ?it/s]Loading weights:  51%|█████     | 994/1950 [00:00<00:00, 9849.09it/s]Loading weights: 100%|██████████| 1950/1950 [00:00<00:00, 10197.62it/s]
-loom 16 / 96
-loom 32 / 96
-loom 48 / 96
-loom 64 / 96
-loom 80 / 96
-loom 96 / 96

@@ -1,7 +1,0 @@
-model,task,items_correct,items,pairs_passed,pairs,pairs_under_all_tie_orders,pairs_possible_with_ties,direction_correct,zero,median_signed_contrast
-loop2,direct,12,32,2,16,2,2,6,0,-0.21875
-loop2,two_hop,8,32,0,16,0,0,8,0,0.0859375
-loop4,direct,30,32,15,16,15,15,15,0,1.234375
-loop4,two_hop,21,32,7,16,7,7,15,0,0.390625
-loop8,direct,31,32,15,16,14,15,15,0,0.96875
-loop8,two_hop,18,32,6,16,6,6,9,0,0.4453125

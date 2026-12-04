@@ -1,2 +1,0 @@
-total_ready_ns,gguf_open_validate_ns,repack_ns,upload_wait_ns,range_check_ns,first_token_ns,direct_weights
-13632725500,33417708,12383489462,835152370,93151867,90115209,224

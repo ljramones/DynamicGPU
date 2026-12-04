@@ -1,7 +1,0 @@
-first,second,task,pairs_corrected,pairs_spoiled,items_corrected,items_spoiled
-loop2,loop4,direct,13,0,18,0
-loop2,loop4,two_hop,7,0,13,0
-loop2,loop8,direct,13,0,19,0
-loop2,loop8,two_hop,6,0,12,2
-loop4,loop8,direct,0,0,1,0
-loop4,loop8,two_hop,1,2,2,5

@@ -1,6 +1,0 @@
-metal_function,dispatches_per_token,weighted_ms,sampled_strata,total_strata
-kernel_bin_fuse_f32_f32_f32_4,64.0,0.2465,1,1
-kernel_get_rows_f32,2.0,0.0086565,1,1
-kernel_rms_norm_mul_f32_4,65.0,0.4265325,65,65
-kernel_rope_norm_f32,64.0,0.30383099999999996,2,2
-kernel_set_rows_f32_i64_f16,64.0,0.31751225,1,1

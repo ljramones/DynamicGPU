@@ -1,1 +1,0 @@
-Before any serving hardware was run, extended all timed trajectories to the original 24 Step 23 positions. This preserves a like-for-like whole response and longer streaming latency distribution. The initial six-position protocol, compile manifest and trigger freeze remain archived. No results informed this change.

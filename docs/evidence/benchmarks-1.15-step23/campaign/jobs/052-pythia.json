@@ -1,8 +1,0 @@
-{
-  "kind": "architecture",
-  "args": [
-    "pythia"
-  ],
-  "sha256": "9336ded003b24b8e8c174286b673391003ad9f19a56c0b0e6f611da206c597aa",
-  "submitted": "2026-11-30T16:51:18.353049+00:00"
-}

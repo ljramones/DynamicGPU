@@ -1,8 +1,0 @@
-START ['/private/tmp/step23-arch/env5/bin/python', '-B', '/private/tmp/step24-loomport/source/tools/research/loom/verify/benchmark_loom.py', 'timing', '/private/tmp/step24-loomport/results/timing/attempt-1']
-Measured pythia 0
-Measured loom 1
-Measured java 2
-Measured java 3
-Measured loom 4
-Measured pythia 5
-

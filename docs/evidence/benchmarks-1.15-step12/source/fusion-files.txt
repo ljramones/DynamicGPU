@@ -1,9 +1,0 @@
-docs/primitives.md
-dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/QuantizedGemm.java
-dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q4k_fused_up_gate.metal
-dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/gemm_q4k_fused_up_gate.spv
-dynamis-gpu-primitives/src/main/resources/org/dynamisengine/gpu/primitives/kernels/kernels.properties
-dynamis-gpu-primitives/src/main/slang/gemm_q4k_fused_up_gate.slang
-dynamis-gpu-primitives/src/main/slang/kernels.list
-dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/QuantizedConformance.java
-dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/QuantizedMatrixTest.java

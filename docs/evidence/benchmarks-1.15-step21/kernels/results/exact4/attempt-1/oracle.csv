@@ -1,5 +1,0 @@
-seed,layout,keys,values,max_abs_cpu_error
-1,linear,130,532480,6.091945509e-05
-1,fragmented,130,532480,6.091945509e-05
-2,fragmented,130,532480,1.525457268e-05
-2,linear,130,532480,1.525457268e-05

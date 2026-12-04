@@ -1,3 +1,0 @@
-stock [attention.decode.batch=attn_decode_wave_128@Dimensions[x=4, y=8, z=8], attention.combine=attn_combine@Dimensions[x=128, y=1, z=1]]
-selected [attention.decode.batch=attn_decode_wave_128@Dimensions[x=4, y=8, z=8], attention.combine=attn_combine@Dimensions[x=128, y=1, z=1]]
-Stats[pages=2053, free=0, pinned=2053, evictable=0, shared=0, sequences=5]
