@@ -40,6 +40,12 @@ public final class MockComputeProvider implements GpuProvider {
         private static ByteBuffer region(Region r) { return ((ByteBuffer) r.allocation()).slice(Math.toIntExact(r.offset()), Math.toIntExact(r.bytes())).order(ByteOrder.nativeOrder()); }
         @Override public ByteBuffer map(Object b, long offset, long bytes, Access a) { return region(new Region(b, offset, bytes)); }
         @Override public void unmap(Object b, Access a) { }
+        public final Map<String, PipelineLimits> compiledLimits = new HashMap<>();
+        @Override public PipelineLimits pipelineLimits(Object pipeline, PipelineDescriptor descriptor, GpuCapabilities caps) {
+            PipelineLimits limits = compiledLimits.get(descriptor.kernel().name());
+            return limits != null ? limits : ComputeDriver.super.pipelineLimits(pipeline, descriptor, caps);
+        }
+
         @Override public Object pipeline(PipelineDescriptor d) {
             if (d.kernel().executable(Backend.MOCK).format() != KernelBundle.Format.MOCK || !d.entryPoint().equals("vector_add"))
                 throw new ComputeException(ComputeException.Code.NATIVE_ERROR, "Mock supports vector_add only");

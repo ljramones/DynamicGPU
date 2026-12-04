@@ -50,6 +50,20 @@ public final class ParameterLayout {
     /** Whether the block has field {@code name}. */
     public boolean has(String name) { return fields.containsKey(name); }
 
+    /** Declares shape fields by their reflected names. A null validator makes those fields immutable on replay. */
+    public ReplayBounds replayBounds(java.util.Set<String> shapeFields, ReplayBounds.Validator validator) {
+        var offsets = new java.util.HashSet<Integer>();
+        for (String name : shapeFields) offsets.add(offset(name));
+        return ReplayBounds.of(offsets, validator);
+    }
+
+    /** The byte offset of a reflected scalar. */
+    public int offset(String name) {
+        Field field = fields.get(name);
+        if (field == null) throw new IllegalArgumentException(kernel + " has no parameter " + name);
+        return field.offset();
+    }
+
     /** A new block to fill. */
     public Block block() { return new Block(); }
 

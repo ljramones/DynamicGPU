@@ -14,6 +14,7 @@ struct KvWriteParams
     uint headStride;    // halves between KV heads of the sources
     uint tokenStride;   // halves between tokens of the sources
     uint gridX;
+    uint reservedTokens; // logical sequence extent, excluding padding in the page table
 };
 
 [[vk::binding(0, 0)]] RWStructuredBuffer<uint> kSrc;
@@ -27,6 +28,7 @@ struct KvWriteParams
 [numthreads(256, 1, 1)]
 void kv_write(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
+    if (p.position > p.reservedTokens || p.tokens > p.reservedTokens - p.position) return;
     uint d2 = p.headDim / 2;
     uint id = dg_linear_group(group, p.gridX) * 256 + local.x;
     if (id >= p.tokens * p.kvHeads * d2) return;

@@ -66,9 +66,9 @@ abstract class InferenceConformance {
                     float[] x = values(rows * n, r, 2, in), res = values(rows * n, r, 1, in), w = values(n, r, 1.5, Precision.FP32),
                             b = kind == Norms.Kind.LAYER ? values(n, r, 0.5, Precision.FP32) : null;
                     byte[][] got = new byte[2][];
-                    try (var gx = buffer(encode(x, in).length); var gr = buffer(encode(res, in).length); var gh = buffer(encode(x, in).length);
+                    try (var gx = buffer(encode(x, in).length); var gr = buffer(encode(res, in).length); var gh = device.allocate(gx.descriptor());
                          var gw = buffer(4L * n); var gb = buffer(4L * n); var gy = buffer(encode(x, out).length); var e = device.encoder()) {
-                        e.upload(gx, encode(x, in)).upload(gr, encode(res, in)).upload(gw, encode(w, Precision.FP32)).upload(gy, encode(new float[rows * n], out));
+                        e.fill(gh, 0).upload(gx, encode(x, in)).upload(gr, encode(res, in)).upload(gw, encode(w, Precision.FP32)).upload(gy, encode(new float[rows * n], out));
                         if (b != null) e.upload(gb, encode(b, Precision.FP32));
                         var h = mode == 0 ? null : mode == 1 ? gh : gx;
                         norms.encode(e, kind, gx, mode == 0 ? null : gr, h, gw, b == null ? null : gb, gy, s);
@@ -99,6 +99,22 @@ abstract class InferenceConformance {
     }
 
     // --- RoPE ------------------------------------------------------------------------------------------------------
+
+    @Test void ropeUsesTheInputWhenTwoAllocationsShareADescriptor() {
+        var shape = Rope.Shape.of(1, 1, 2, Rope.Layout.INTERLEAVED);
+        var table = Rope.Table.of(1, 2, new float[] {0f, 1f});
+        try (var rope = Rope.create(device, Precision.FP32, Precision.FP32);
+             var input = buffer(8); var output = device.allocate(input.descriptor());
+             var trig = buffer(8); var positions = buffer(4)) {
+            byte[] result = run(e -> {
+                e.upload(input, encode(new float[] {2f, 3f}, Precision.FP32)).fill(output, 0)
+                        .upload(trig, table.bytes()).fill(positions, 0);
+                rope.encode(e, input, positions, table, trig, output, shape);
+                return e.download(output);
+            });
+            assertArrayEquals(new float[] {-3f, 2f}, decode(result, Precision.FP32, 2));
+        }
+    }
 
     @Test void ropeIsBitForBit() {
         var r = new SplittableRandom(2);
@@ -490,8 +506,8 @@ abstract class InferenceConformance {
                 var s = new CrossEntropy.Shape(rows, vocab, ld, ld);
                 byte[][] got = new byte[2][];
                 try (var gl = buffer(4L * logits.length); var gt = buffer(4L * rows); var gloss = buffer(4L * rows);
-                     var gd = buffer(4L * logits.length); var e = device.encoder()) {
-                    e.upload(gl, encode(logits, Precision.FP32)).upload(gt, ints(targets));
+                     var gd = device.allocate(gl.descriptor()); var e = device.encoder()) {
+                    e.fill(gd, 0).upload(gl, encode(logits, Precision.FP32)).upload(gt, ints(targets));
                     ce.encode(e, gl, gt, gloss, mode == 0 ? gd : mode == 1 ? gl : null, scale, s);
                     var a = e.download(gloss); var b = e.download(mode == 1 ? gl : gd);
                     try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }

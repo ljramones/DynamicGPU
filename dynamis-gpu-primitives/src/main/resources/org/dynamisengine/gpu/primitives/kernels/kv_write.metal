@@ -19,6 +19,7 @@ struct KvWriteParams_0
     uint headStride_0;
     uint tokenStride_0;
     uint gridX_1;
+    uint reservedTokens_0;
 };
 
 struct KernelContext_0
@@ -40,22 +41,35 @@ struct KernelContext_0
     (&kernelContext_0)->kSrc_0 = kSrc_1;
     (&kernelContext_0)->vPool_0 = vPool_1;
     (&kernelContext_0)->vSrc_0 = vSrc_1;
-    uint d2_0 = p_1->headDim_0 / 2U;
-    uint id_0 = dg_linear_group_0(group_1, p_1->gridX_1) * 256U + local_0.x;
-    if(id_0 >= (p_1->tokens_0 * p_1->kvHeads_0 * d2_0))
+    bool _S1;
+    if((p_1->position_0) > (p_1->reservedTokens_0))
+    {
+        _S1 = true;
+    }
+    else
+    {
+        _S1 = ((&kernelContext_0)->p_0->tokens_0) > (p_1->reservedTokens_0 - p_1->position_0);
+    }
+    if(_S1)
+    {
+        return;
+    }
+    uint d2_0 = (&kernelContext_0)->p_0->headDim_0 / 2U;
+    uint id_0 = dg_linear_group_0(group_1, (&kernelContext_0)->p_0->gridX_1) * 256U + local_0.x;
+    if(id_0 >= ((&kernelContext_0)->p_0->tokens_0 * (&kernelContext_0)->p_0->kvHeads_0 * d2_0))
     {
         return;
     }
     uint pr_0 = id_0 % d2_0;
-    uint _S1 = id_0 / d2_0;
-    uint h_0 = _S1 % p_1->kvHeads_0;
-    uint t_0 = id_0 / (d2_0 * p_1->kvHeads_0);
+    uint _S2 = id_0 / d2_0;
+    uint h_0 = _S2 % (&kernelContext_0)->p_0->kvHeads_0;
+    uint t_0 = id_0 / (d2_0 * (&kernelContext_0)->p_0->kvHeads_0);
     uint src_0 = (h_0 * (&kernelContext_0)->p_0->headStride_0 + t_0 * (&kernelContext_0)->p_0->tokenStride_0) / 2U + pr_0;
-    uint pos_0 = (&kernelContext_0)->p_0->position_0 + t_0;
-    uint _S2 = pos_0 / (&kernelContext_0)->p_0->pageSize_0;
-    uint _S3 = (*((&kernelContext_0)->table_0+_S2) * p_1->kvHeads_0 + h_0) * (&kernelContext_0)->p_0->pageSize_0;
-    uint _S4 = pos_0 % (&kernelContext_0)->p_0->pageSize_0;
-    uint dst_0 = (_S3 + _S4) * d2_0 + pr_0;
+    uint pos_0 = p_1->position_0 + t_0;
+    uint _S3 = pos_0 / (&kernelContext_0)->p_0->pageSize_0;
+    uint _S4 = (*((&kernelContext_0)->table_0+_S3) * (&kernelContext_0)->p_0->kvHeads_0 + h_0) * (&kernelContext_0)->p_0->pageSize_0;
+    uint _S5 = pos_0 % (&kernelContext_0)->p_0->pageSize_0;
+    uint dst_0 = (_S4 + _S5) * d2_0 + pr_0;
     *((&kernelContext_0)->kPool_0+dst_0) = *((&kernelContext_0)->kSrc_0+src_0);
     *((&kernelContext_0)->vPool_0+dst_0) = *((&kernelContext_0)->vSrc_0+src_0);
     return;

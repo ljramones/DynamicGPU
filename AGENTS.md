@@ -89,13 +89,20 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 
 ### CI (`.github/workflows/ci.yml`)
 
-There are three jobs, all on every push:
+The portable build and both hardware matrices run on every push:
 - **Build:** the portable build. It installs Vectrix from its GitHub release first.
 - **Vulkan conformance:** lavapipe on Ubuntu.
 - **Apple GPU:** native Metal and MoltenVK, on the self-hosted runner `MacBook-Pro-2-metal`.
   - **Labels:** `metal` and `moltenvk`.
   - **Where it runs:** a launchd service in `~/actions-runner/dynamisgpu` on the development machine.
   - **Pushes only:** it never runs for pull requests, so code from forks can't reach the machine.
+
+The Apple GPU and lavapipe matrices each run fidelity and validation jobs. Run every correctness test
+in both. Fidelity uses the uninstrumented driver for exact reported allocations, timings and occupancy.
+Metal validation enables both shader and API validation. Vulkan validation enables the Khronos layer
+and synchronization validation. In validation jobs, assert the reflected kernel declaration exactly and
+check the compiled allocation against that declaration and the device limit. Treat a driver validation
+error as a build failure.
 
 A new hardware test module must be added to the `-pl` lists of the hardware jobs.
 

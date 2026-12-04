@@ -32,9 +32,17 @@ static inline uint maxValidKeys(constant AttnBwdParams &p, device const uint *le
     return end;
 }
 
+#if DG_FAST_STAGING
 // ---- dQ: a group of 4 SIMD-groups takes 32 rows of a KV head (8 each) and walks its keys in blocks of 32 ----
+#else
+// ---- dQ: a group of 4 SIMD-groups takes 32 rows of a KV head (8 each) and walks its keys in blocks of 16 ----
+#endif
 
+#if DG_FAST_STAGING
 constant constexpr uint QR = 32, QK = 32, THREADS = 128;
+#else
+constant constexpr uint QR = 32, QK = 16, THREADS = 128;
+#endif
 
 template <uint D>
 static void bwdQ(device const half *q, device const half *k, device const half *v, device const float *dO,
@@ -47,6 +55,7 @@ static void bwdQ(device const half *q, device const half *k, device const half *
     device const half *kHead = k + ulong(kvHead) * p.cacheKeys * D, *vHead = v + ulong(kvHead) * p.cacheKeys * D;
 
     // the SIMD-group's Q and dO (to FP16) as matrices, through zero-filled copies in the K and V blocks' memory
+#if DG_FAST_STAGING
     for (uint e = tid; e < QR * D; e += THREADS) {
         uint rr = r0 + e / D, c = e % D;
         bool ok = rr < rowsKv && validKeys(p, lens, kvHead * hpk + rr / p.queries) != 0;
@@ -54,15 +63,39 @@ static void bwdQ(device const half *q, device const half *k, device const half *
         sV[e] = ok ? half(dO[ulong(base + rr) * D + c]) : half(0.0h);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
     simdgroup_half8x8 qm[D / 8], om[D / 8];
+#if DG_FAST_STAGING
     for (uint d = 0; d < D / 8; d++) {
         simdgroup_load(qm[d], sK + sg * 8 * D + d * 8, D);
         simdgroup_load(om[d], sV + sg * 8 * D + d * 8, D);
+#else
+    for (uint first = 0; first < QR; first += QK) {
+        for (uint e = tid; e < QK * D; e += THREADS) {
+            uint rr = r0 + first + e / D, c = e % D;
+            bool ok = rr < rowsKv && validKeys(p, lens, kvHead * hpk + rr / p.queries) != 0;
+            sK[e] = ok ? q[ulong(base + rr) * D + c] : half(0.0h);
+            sV[e] = ok ? half(dO[ulong(base + rr) * D + c]) : half(0.0h);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (sg * 8 >= first && sg * 8 < first + QK) {
+            uint row = sg * 8 - first;
+            for (uint d = 0; d < D / 8; d++) {
+                simdgroup_load(qm[d], sK + row * D + d * 8, D);
+                simdgroup_load(om[d], sV + row * D + d * 8, D);
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
     }
     simdgroup_float8x8 acc[D / 8];
     for (uint d = 0; d < D / 8; d++) acc[d] = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
 
+#if DG_FAST_STAGING
     // the elementwise lanes: row lr of the SIMD-group's 8, columns c4 * 8 .. + 7 of a block
+#else
+    // the elementwise lanes: row lr of the SIMD-group's eight rows, with a quarter of the key columns per lane
+#endif
     const uint lr = lane / 4, c4 = lane % 4, rr = r0 + sg * 8 + lr;
     const bool live = rr < rowsKv;
     const uint qi = live ? rr % p.queries : 0;
@@ -104,8 +137,13 @@ static void bwdQ(device const half *q, device const half *k, device const half *
             simdgroup_store(dp, tP + kb * 8, QK);
         }
         simdgroup_barrier(mem_flags::mem_threadgroup);
+#if DG_FAST_STAGING
         for (uint c = 0; c < 8; c++) {
             uint col = c4 * 8 + c, key = b + col;
+#else
+        for (uint c = 0; c < QK / 4; c++) {
+            uint col = c4 * (QK / 4) + c, key = b + col;
+#endif
             float pv = key < limit ? exp(tS[lr * QK + col] * p.scale - L) : 0.0f;
             tDs[lr * QK + col] = key < limit ? half(pv * (tP[lr * QK + col] - Dr)) : half(0.0h);
         }
@@ -163,8 +201,12 @@ constant constexpr uint KK = 32, KR = 16;
 template <uint D>
 static void bwdKV(device const half *q, device const half *k, device const half *v, device const float *dO,
                   device const float *lse, device const uint *dD, device float *dK, device float *dV,
+#if DG_FAST_STAGING
                   constant AttnBwdParams &p, uint3 group, uint tid, uint sg, uint lane, threadgroup half *sK,
                   threadgroup half *sV, threadgroup half *sQ, threadgroup half *sO, threadgroup float *sL,
+#else
+                  constant AttnBwdParams &p, uint3 group, uint tid, uint sg, uint lane, threadgroup half *sQ, threadgroup half *sO, threadgroup float *sL,
+#endif
                   threadgroup float *sD, threadgroup float *sS, threadgroup float *sP, threadgroup half *sPh,
                   threadgroup half *sDs) {
     const uint kvHead = group.y, hpk = p.heads / p.kvHeads, rowsKv = hpk * p.queries, k0 = group.x * KK;
@@ -172,14 +214,37 @@ static void bwdKV(device const half *q, device const half *k, device const half 
     device const uint *lens = dD + ulong(p.heads) * p.queries;
     const uint end = maxValidKeys(p, lens, kvHead * hpk, (kvHead + 1) * hpk - 1);
     device const half *kHead = k + ulong(kvHead) * p.cacheKeys * D, *vHead = v + ulong(kvHead) * p.cacheKeys * D;
+#if DG_FAST_STAGING
     {
         threadgroup uint4 *dk = (threadgroup uint4 *) sK, *dv = (threadgroup uint4 *) sV;
         device const uint4 *ks = (device const uint4 *) (kHead + ulong(k0) * D), *vs = (device const uint4 *) (vHead + ulong(k0) * D);
         for (uint e = tid; e < KK * D / 8; e += THREADS) {
             bool ok = k0 + e / (D / 8) < end;
+#else
+    // K and V are constant across the row loop. Stage KR keys at a time, then keep each
+    // SIMD-group's eight keys in matrix registers so Q and dO can reuse the two tiles.
+    simdgroup_half8x8 km[D / 8], vm[D / 8];
+    for (uint first = 0; first < KK; first += KR) {
+        threadgroup uint4 *dk = (threadgroup uint4 *) sQ, *dv = (threadgroup uint4 *) sO;
+        ulong at = ulong(k0 + first) * D;
+        device const uint4 *ks = (device const uint4 *) (kHead + at), *vs = (device const uint4 *) (vHead + at);
+        for (uint e = tid; e < KR * D / 8; e += THREADS) {
+            bool ok = k0 + first + e / (D / 8) < end;
+#endif
             dk[e] = ok ? ks[e] : uint4(0);
             dv[e] = ok ? vs[e] : uint4(0);
         }
+#if !DG_FAST_STAGING
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (sg * 8 >= first && sg * 8 < first + KR) {
+            uint row = sg * 8 - first;
+            for (uint d = 0; d < D / 8; d++) {
+                simdgroup_load(km[d], sQ + row * D + d * 8, D);
+                simdgroup_load(vm[d], sO + row * D + d * 8, D);
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
     }
     simdgroup_float8x8 accK[D / 8], accV[D / 8];
     for (uint d = 0; d < D / 8; d++) {
@@ -190,7 +255,9 @@ static void bwdKV(device const half *q, device const half *k, device const half 
     const uint lk = lane / 4, c4 = lane % 4, key = k0 + sg * 8 + lk;
     threadgroup float *tS = sS + sg * 8 * KR, *tP = sP + sg * 8 * KR;
     threadgroup half *tPh = sPh + sg * 8 * KR, *tDs = sDs + sg * 8 * KR;
+#if DG_FAST_STAGING
     threadgroup const half *kSg = sK + sg * 8 * D, *vSg = sV + sg * 8 * D;
+#endif
 
     for (uint r0 = 0; r0 < rowsKv && k0 < end; r0 += KR) {
         if (p.causal != 0) {
@@ -211,13 +278,22 @@ static void bwdKV(device const half *q, device const half *k, device const half 
         for (uint rb = 0; rb < KR / 8; rb++) {
             simdgroup_float8x8 s = make_filled_simdgroup_matrix<float, 8, 8>(0.0f), dp = s;
             for (uint d = 0; d < D / 8; d++) {
+#if DG_FAST_STAGING
                 simdgroup_half8x8 km, vm, qt, ot;
                 simdgroup_load(km, kSg + d * 8, D);
                 simdgroup_load(vm, vSg + d * 8, D);
+#else
+                simdgroup_half8x8 qt, ot;
+#endif
                 simdgroup_load(qt, sQ + rb * 8 * D + d * 8, D, ulong2(0, 0), true);
                 simdgroup_load(ot, sO + rb * 8 * D + d * 8, D, ulong2(0, 0), true);
+#if DG_FAST_STAGING
                 simdgroup_multiply_accumulate(s, km, qt, s);
                 simdgroup_multiply_accumulate(dp, vm, ot, dp);
+#else
+                simdgroup_multiply_accumulate(s, km[d], qt, s);
+                simdgroup_multiply_accumulate(dp, vm[d], ot, dp);
+#endif
             }
             simdgroup_store(s, tS + rb * 8, KR);
             simdgroup_store(dp, tP + rb * 8, KR);
@@ -264,6 +340,14 @@ static void bwdKV(device const half *q, device const half *k, device const half 
     }
 }
 
+#if DG_FAST_STAGING
+#define DG_BWD_KV_STORAGE(D) threadgroup half sK[KK * D]; threadgroup half sV[KK * D];
+#define DG_BWD_KV_ARGS sK, sV,
+#else
+#define DG_BWD_KV_STORAGE(D)
+#define DG_BWD_KV_ARGS
+#endif
+
 #define BWD_KV_ENTRY(NAME, D)                                                                                      \
 kernel void NAME(device const half *q [[buffer(0)]], device const half *k [[buffer(1)]],                             \
                  device const half *v [[buffer(2)]], device const float *dO [[buffer(3)]],                           \
@@ -271,8 +355,7 @@ kernel void NAME(device const half *q [[buffer(0)]], device const half *k [[buff
                  device float *dK [[buffer(6)]], device float *dV [[buffer(7)]], constant AttnBwdParams &p [[buffer(8)]], \
                  uint3 group [[threadgroup_position_in_grid]], uint tid [[thread_index_in_threadgroup]],            \
                  uint sg [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]]) {             \
-    threadgroup half sK[KK * D];                                                                                  \
-    threadgroup half sV[KK * D];                                                                                  \
+    DG_BWD_KV_STORAGE(D) \
     threadgroup half sQ[KR * D];                                                                                  \
     threadgroup half sO[KR * D];                                                                                  \
     threadgroup float sL[KR];                                                                                     \
@@ -281,7 +364,7 @@ kernel void NAME(device const half *q [[buffer(0)]], device const half *k [[buff
     threadgroup float sP[4 * 8 * KR];                                                                             \
     threadgroup half sPh[4 * 8 * KR];                                                                             \
     threadgroup half sDs[4 * 8 * KR];                                                                             \
-    bwdKV<D>(q, k, v, dO, lse, dD, dK, dV, p, group, tid, sg, lane, sK, sV, sQ, sO, sL, sD, sS, sP, sPh, sDs);   \
+    bwdKV<D>(q, k, v, dO, lse, dD, dK, dV, p, group, tid, sg, lane, DG_BWD_KV_ARGS sQ, sO, sL, sD, sS, sP, sPh, sDs);   \
 }
 
 BWD_KV_ENTRY(attn_bwd_kv_64_simdgroup, 64)

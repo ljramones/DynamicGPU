@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.test.compute;
 
 import org.dynamisengine.gpu.api.compute.*;
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
 import org.junit.jupiter.api.*;
 import java.nio.*;
 import java.time.Duration;
@@ -25,10 +26,34 @@ public abstract class ComputeConformance {
     protected GpuComputePipeline pipeline(int n) {
         var layout = new BindingLayout(List.of(new BindingLayout.BufferBinding(0, Access.READ, n * 4L),
                 new BindingLayout.BufferBinding(1, Access.READ, n * 4L), new BindingLayout.BufferBinding(2, Access.WRITE, n * 4L)), 4);
-        return device.pipeline(new PipelineDescriptor(kernel(), "vector_add", layout, new Dimensions(64, 1, 1), Map.of(), Set.of("FP32"), Set.of()));
+        var bounds = ReplayBounds.of(Set.of(0), (recorded, edited) -> {
+            long required = edited.u32(0) * Float.BYTES;
+            for (int slot = 0; slot < 3; slot++) {
+                ReplayBounds.require(required <= edited.binding(slot).bytes(),
+                        "vector_add count exceeds binding " + slot);
+            }
+            ReplayBounds.require(edited.groups().y() == 1 && edited.groups().z() == 1,
+                    "vector_add needs a one-dimensional grid");
+        });
+        return device.pipeline(new PipelineDescriptor(kernel(), "vector_add", layout, new Dimensions(64, 1, 1), Map.of(), Set.of("FP32"), Set.of(), bounds));
     }
     protected static byte[] scalar(int n) { return ByteBuffer.allocate(4).order(ByteOrder.nativeOrder()).putInt(n).array(); }
     protected void await(GpuSubmission s) { assertTrue(s.await(WAIT), "GPU completion timeout"); }
+    @Test void distinctAllocationsAndSlicesReportTheirStorageAndByteOverlap() {
+        try (var root = buffer(64, Placement.PRIVATE); var independent = device.allocate(root.descriptor());
+             var first = root.slice(8, 16); var nested = first.slice(4, 8);
+             var equalRange = root.slice(12, 8); var adjacent = root.slice(20, 8)) {
+            assertFalse(root.sharesStorageWith(independent));
+            assertFalse(root.overlaps(independent));
+            assertTrue(first.sharesStorageWith(adjacent));
+            assertTrue(nested.overlaps(first));
+            assertTrue(first.overlaps(nested));
+            assertTrue(equalRange.overlaps(nested));
+            assertFalse(nested.overlaps(adjacent));
+            assertTrue(first.overlaps(adjacent));
+        }
+    }
+
     @Test void transfersDistinctDepthSlicesAndRetainsClosedHandles() {
         var descriptor = new ImageDescriptor(ImageDescriptor.Shape.D3, 3, 2, 32, ImageDescriptor.Format.RGBA16_FLOAT,
                 EnumSet.allOf(ImageDescriptor.Usage.class));
@@ -379,7 +404,9 @@ public abstract class ComputeConformance {
             assertEquals(4, times.size());
             long sum = 0;
             for (var t : times) { assertTrue(t.toNanos() > 0, "dispatch time " + t); sum += t.toNanos(); }
-            assertTrue(sum <= s.gpuTime().orElseThrow().toNanos() + 100_000, "dispatches " + sum + " ns within the submission " + s.gpuTime().orElseThrow());
+            if (!driverValidationEnabled()) {
+                assertTrue(sum <= s.gpuTime().orElseThrow().toNanos() + 100_000, "dispatches " + sum + " ns within the submission " + s.gpuTime().orElseThrow());
+            }
             try (var e = device.encoder()) {
                 e.dispatch(p, Map.of(0, a, 1, b, 2, c), scalar(small), new Dimensions(1, 1, 1));
                 var plain = device.queue().submit(e); await(plain);
@@ -740,10 +767,30 @@ public abstract class ComputeConformance {
             var limits = special.limits();
             assertTrue(limits.maxThreads() >= 64 && limits.maxThreads() <= device.capabilities().maxGroupThreads(), limits.toString());
             assertTrue(limits.executionWidth() >= 1, limits.toString());
-            assertEquals(256, limits.groupSharedBytes(), "64 floats of group-shared staging: " + limits);
-            assertEquals(256, lib.groupSharedBytes("specialize"));
+            long declared = lib.groupSharedBytes("specialize");
+            assertEquals(256, declared, "64 floats of group-shared staging");
+            assertPipelineAllocation(declared, limits);
             System.out.println("pipeline limits on " + device.adapter().name() + ": " + limits + ", device group-shared " + device.capabilities().maxGroupSharedBytes());
-            try (var p = pipeline(n)) { assertEquals(0, p.limits().groupSharedBytes(), "vector_add declares none"); }
+            try (var p = pipeline(n)) { assertPipelineAllocation(0, p.limits()); }
+        }
+    }
+
+    private boolean driverValidationEnabled() {
+        return switch (device.adapter().backend()) {
+            case METAL -> "1".equals(System.getenv("MTL_SHADER_VALIDATION"))
+                    || "1".equals(System.getenv("MTL_DEBUG_LAYER"));
+            case VULKAN -> "VK_LAYER_KHRONOS_validation".equals(System.getenv("VK_INSTANCE_LAYERS"));
+            default -> false;
+        };
+    }
+
+    private void assertPipelineAllocation(long declared, PipelineLimits limits) {
+        long reported = limits.groupSharedBytes();
+        if (driverValidationEnabled()) {
+            assertTrue(reported >= declared && reported <= device.capabilities().maxGroupSharedBytes(),
+                    () -> "Instrumented allocation for " + declared + " declared bytes: " + limits);
+        } else {
+            assertEquals(declared, reported, limits.toString());
         }
     }
 

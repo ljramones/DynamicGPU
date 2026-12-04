@@ -200,12 +200,28 @@ Metal additionally checks each pipeline's maximum threads. Vulkan verifies the S
 - **`GpuComputePipeline.limits()`** (`PipelineLimits`): what the compiled pipeline allows.
   - **Metal:** `maxTotalThreadsPerThreadgroup` (it reflects register pressure), `threadExecutionWidth` and
     `staticThreadgroupMemoryLength`.
-  - **Vulkan:** the device's thread limit and subgroup size, and the group-shared bytes of the SPIR-V module's
-    Workgroup variables (`SpirvModule.workgroupBytes`).
+  - **Vulkan:** the device thread limit and subgroup size. For workgroup memory the runtime queries
+    `VK_KHR_pipeline_executable_properties` when the device enables the feature and reports a memory statistic
+    with known units. Otherwise it reports the specialized SPIR-V declaration.
   - **Measured:** a kernel with 64 floats of staging reports 256 bytes on all three backends. Its execution width is
     32 on Apple GPUs and 4 on lavapipe.
+- **Instrumented pipelines:** validation can increase the reported allocation. On the M4 Max, Metal
+  shader validation raised the same kernel's reported allocation from 256 to 512 bytes. Fidelity CI
+  checks the uninstrumented value exactly. Validation CI checks the reflected declaration and requires
+  the compiled allocation to lie between that declaration and the device limit.
 - **`KernelLibrary.groupSharedBytes(kernel)`** gives the same figure without a device, so tile choices can be
   checked in portable tests.
+
+Declare staging alternatives in preference order with `KernelVariants.staging(fast, compact)`. They share a
+binding layout and local size. On native Metal the selector compiles the preferred implementation, queries
+`staticThreadgroupMemoryLength` on that pipeline, and tries the next implementation if the first exceeds the
+device limit. Vulkan first checks the specialized SPIR-V Workgroup variables against
+`maxComputeSharedMemorySize`. It skips a candidate whose declared size exceeds that limit, before pipeline creation.
+A driver-reported workgroup allocation takes precedence after compilation. If the preferred pipeline fails to
+compile, the kit tries the next fitting implementation and records one warning and one
+`KernelVariants.creationFallbacks(device)` event for the failed pipeline identity. A one-candidate staging list
+forces an implementation with the same bounds checks. `PipelineLimits.sharedMemorySource()` distinguishes
+compiled and reflected values.
 
 Floating point follows IEEE 754 by default, so a kernel computes what its source says: no reassociation, NaN and
 infinities preserved, and a product rounded before it is added unless the source asks for a fused multiply-add. On
@@ -420,7 +436,15 @@ state:
 
 **Recordings (1.5.0).** `encoder.record()` ends an encoder as a `GpuRecording`, and `queue.submit(recording)` runs
 it as often as needed. Between runs, `parameters(i, bytes)`, `bind(i, slot, buffer)` and `groups(i, dims)` change
-dispatch `i`, each validated like the original dispatch.
+dispatch `i`. The queue checks the combined edits before submission. An unchanged replay skips that check.
+
+Kernel authors register a contract with `KernelLibrary.load(..., contracts)` or `PipelineDescriptor.withReplayBounds`.
+Use `ParameterLayout.replayBounds(shapeFields, validator)` to name the fields that change addressing or the
+permitted grid. The validator receives the recorded and edited parameters, group counts and bound byte ranges.
+A kernel without a declaration treats every field as shape-changing. A change to shape, binding or grid requires
+a validator and an invalid edit raises `ComputeException(INVALID_ARGUMENT)` before the driver receives work.
+An indirect dispatch keeps its captured shape and bindings because the CPU cannot inspect its final grid.
+For a paged KV write, the final position plus the token count must fit the captured sequence reservation.
 
 ```java
 GpuRecording step;

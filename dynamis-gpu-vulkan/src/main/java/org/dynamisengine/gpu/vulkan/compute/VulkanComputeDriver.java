@@ -37,7 +37,6 @@ final class VulkanComputeDriver implements ComputeDriver {
     private final int computeFamily, transferFamily;
     /** Whether the transfer family runs transfers only (no compute stage in its barriers). */
     private final boolean transferOnly;
-    private final int transferTimestampBits;
     private final VulkanFeatures features;
     /** The device's VkPipelineCache, and the file it is loaded from and saved to (null: in memory only). */
     private final long pipelineCache;
@@ -48,6 +47,7 @@ final class VulkanComputeDriver implements ComputeDriver {
     private final boolean debugLabels;
     /** Whether VK_EXT_memory_budget is enabled (budget and usage per heap). */
     private final boolean memoryBudget;
+    private final boolean executableStatistics;
     /** Every pooled range starts at a multiple of this: at least 256 and the device's buffer offset alignments. */
     private final long alignment;
     /** Valid bits of the compute queue's timestamps (0: none) and nanoseconds per tick. */
@@ -60,7 +60,8 @@ final class VulkanComputeDriver implements ComputeDriver {
         ownsDevice = false;
         queue = rendererQueue; device = queue.getDevice(); physical = device.getPhysicalDevice(); instance = physical.getInstance();
         computeFamily = family; features = baseline; transferFamily = -1; transferOnly = false;
-        transfer = null; transferPool = 0; transferTimestampBits = 0;
+        transfer = null; transferPool = 0;
+        executableStatistics = false; // The renderer owns the enabled feature chain.
         memoryBudget = false; debugLabels = false; pipelineCacheFile = null; pipelineCache = VK_NULL_HANDLE;
         try (var stack = MemoryStack.stackPush()) {
             var properties = VkPhysicalDeviceProperties.calloc(stack);
@@ -114,9 +115,15 @@ final class VulkanComputeDriver implements ComputeDriver {
             timestampPeriod = limits.limits().timestampPeriod();
             alignment = poolAlignment(limits.limits());
             timestampBits = timestampPeriod > 0 ? VulkanProvider.timestampBits(physical, family) : 0;
-            transferTimestampBits = timestampPeriod > 0 && tf >= 0 ? VulkanProvider.timestampBits(physical, tf) : 0;
             var info = VkDeviceCreateInfo.calloc(stack).sType$Default().pQueueCreateInfos(qi).pNext(features.enableChain(stack));
             List<String> extensions = new ArrayList<>(features.extensions());
+            executableStatistics = VulkanExecutableMemory.supported(physical, stack);
+            if (executableStatistics) {
+                var stats = VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR.calloc(stack).sType$Default()
+                        .pipelineExecutableInfo(true).pNext(info.pNext());
+                info.pNext(stats.address());
+                extensions.add(KHRPipelineExecutableProperties.VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
+            }
             memoryBudget = VulkanProvider.extension(physical, "VK_EXT_memory_budget");
             debugLabels = instance.getCapabilities().VK_EXT_debug_utils;
             if (memoryBudget) extensions.add("VK_EXT_memory_budget");
@@ -312,6 +319,7 @@ final class VulkanComputeDriver implements ComputeDriver {
                 stage.pSpecializationInfo(VkSpecializationInfo.calloc(stack).pMapEntries(entries).pData(data));
             }
             var info = VkComputePipelineCreateInfo.calloc(1, stack); info.get(0).sType$Default().stage(stage).layout(layout);
+            if (executableStatistics) info.get(0).flags(KHRPipelineExecutableProperties.VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR);
             check(vkCreateComputePipelines(device, pipelineCache, info, null, out), "create compute pipeline"); pipeline = out.get(0);
             return new Pipeline(pipeline, layout, setLayout);
         } catch (RuntimeException | Error ex) {
@@ -320,6 +328,15 @@ final class VulkanComputeDriver implements ComputeDriver {
             if (setLayout != 0) vkDestroyDescriptorSetLayout(device, setLayout, null); throw ex;
         } finally { if (shader != 0) vkDestroyShaderModule(device, shader, null); }
     }
+    @Override public PipelineLimits pipelineLimits(Object object, PipelineDescriptor descriptor, GpuCapabilities caps) {
+        if (executableStatistics) {
+            long bytes = VulkanExecutableMemory.bytes(device, ((Pipeline) object).pipeline());
+            if (bytes >= 0) return new PipelineLimits(caps.maxGroupThreads(), Math.max(1, caps.maxSubgroupSize()), bytes,
+                    PipelineLimits.SharedMemorySource.COMPILED_PIPELINE);
+        }
+        return ComputeDriver.super.pipelineLimits(object, descriptor, caps);
+    }
+
     @Override public void releasePipeline(Object object) {
         var p = (Pipeline) object; vkDestroyPipeline(device, p.pipeline(), null); vkDestroyPipelineLayout(device, p.layout(), null); vkDestroyDescriptorSetLayout(device, p.setLayout(), null);
     }
@@ -337,10 +354,14 @@ final class VulkanComputeDriver implements ComputeDriver {
         int stages = transferOnly ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
         // on a compute queue, later indirect dispatches read their group counts at the draw-indirect stage
         int dstStages = transferOnly ? stages : stages | VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
-        int dstAccess = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT
-                | (transferOnly ? 0 : VK_ACCESS_INDIRECT_COMMAND_READ_BIT);
+        int srcAccess = VK_ACCESS_TRANSFER_WRITE_BIT;
+        int dstAccess = VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+        if (!transferOnly) {
+            srcAccess |= VK_ACCESS_SHADER_WRITE_BIT;
+            dstAccess |= VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
+        }
         var memory = VkMemoryBarrier.calloc(1, stack); memory.get(0).sType$Default()
-                .srcAccessMask(VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT)
+                .srcAccessMask(srcAccess)
                 .dstAccessMask(host ? VK_ACCESS_HOST_READ_BIT : dstAccess);
         vkCmdPipelineBarrier(cmd, stages, host ? VK_PIPELINE_STAGE_HOST_BIT : dstStages, 0, memory, null, null);
     }
@@ -375,7 +396,9 @@ final class VulkanComputeDriver implements ComputeDriver {
             this.profile = profile; this.external = externalCommands != null;
             boolean onTransfer = q == 1 && transfer != null;
             target = onTransfer ? transfer : queue; commandPool = onTransfer ? transferPool : pool;
-            transferStages = onTransfer && transferOnly; bits = external ? 0 : onTransfer ? transferTimestampBits : timestampBits;
+            transferStages = onTransfer && transferOnly;
+            // Resetting a query pool requires compute or graphics capability, even on DMA families with timestamps.
+            bits = external || transferStages ? 0 : timestampBits;
             try (var stack = MemoryStack.stackPush()) {
                 int n = commands.size(), dispatches = 0, descriptors = 0;
                 sets = new long[n]; stages = new Allocation[n];

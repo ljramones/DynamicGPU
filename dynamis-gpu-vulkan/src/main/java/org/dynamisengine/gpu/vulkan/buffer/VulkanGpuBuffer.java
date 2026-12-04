@@ -1,7 +1,6 @@
 package org.dynamisengine.gpu.vulkan.buffer;
 
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.dynamisengine.gpu.api.buffer.GpuBuffer;
 import org.dynamisengine.gpu.api.buffer.GpuBufferHandle;
 import org.dynamisengine.gpu.api.buffer.GpuBufferUsage;
@@ -23,7 +22,7 @@ public final class VulkanGpuBuffer implements GpuBuffer {
   private final GpuBufferUsage usage;
   private final GpuMemoryLocation memoryLocation;
   private final Runnable closeAction;
-  private final AtomicBoolean closed = new AtomicBoolean(false);
+  private boolean closed;
 
   public VulkanGpuBuffer(
       VkDevice device,
@@ -82,15 +81,14 @@ public final class VulkanGpuBuffer implements GpuBuffer {
   }
 
   @Override
-  public void close() {
-    if (!closed.compareAndSet(false, true)) {
-      return;
-    }
+  public synchronized void close() {
+    if (closed) return;
     closeAction.run();
+    closed = true;
   }
 
-  public boolean isClosed() {
-    return closed.get();
+  public synchronized boolean isClosed() {
+    return closed;
   }
 
   private void destroyDedicatedAllocation() {

@@ -40,6 +40,8 @@ import static org.lwjgl.vulkan.VK10.vkQueueWaitIdle;
 import static org.lwjgl.vulkan.VK12.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
 import static org.lwjgl.vulkan.VK12.VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.ValueLayout;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
@@ -66,12 +68,10 @@ import org.lwjgl.vulkan.VkAccelerationStructureBuildRangeInfoKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureBuildSizesInfoKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureCreateInfoKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureGeometryKHR;
-import org.lwjgl.vulkan.VkAccelerationStructureGeometryTrianglesDataKHR;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo;
 import org.lwjgl.vulkan.VkCommandBufferBeginInfo;
 import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkDeviceOrHostAddressConstKHR;
 import org.lwjgl.vulkan.VkDeviceOrHostAddressKHR;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkQueue;
@@ -160,10 +160,10 @@ public final class VulkanRayTracingBlasCapability implements RayTracingBlasCapab
       GpuRayTracingBlasPayload payload =
           GpuRayTracingBlasPayload.forGeometryResource(buildInput.payload().geometryResource());
 
-      try (MemoryStack stack = MemoryStack.stackPush()) {
-        ParsedBuildRanges parsed = parseBuildRanges(buildInput.payload().geometryResource().payload(), buildInput.indexType(), stack);
+      try (var arena = Arena.ofConfined(); MemoryStack stack = MemoryStack.stackPush()) {
+        ParsedBuildRanges parsed = prepareBuildRanges(buildInput, arena);
         VkAccelerationStructureBuildGeometryInfoKHR buildInfo =
-            createBuildInfo(buildInput, parsed.geometryBuffer(), parsed.regionCount(), stack);
+            createBuildInfo(parsed.geometryBuffer(), stack);
 
         VkAccelerationStructureBuildSizesInfoKHR sizeInfo =
             VkAccelerationStructureBuildSizesInfoKHR.calloc(stack)
@@ -298,71 +298,8 @@ public final class VulkanRayTracingBlasCapability implements RayTracingBlasCapab
       }
     }
 
-    private ParsedBuildRanges parseBuildRanges(
-        GpuRayTracingGeometryPayload payload, IndexType indexType, MemoryStack stack) {
-      ByteBuffer regions = payload.regionsBytes().order(ByteOrder.LITTLE_ENDIAN);
-      int regionCount = payload.regionCount();
-      int offsetInts = payload.regionsOffsetInts();
-      int strideInts = payload.regionsStrideInts();
-
-      VkAccelerationStructureBuildRangeInfoKHR.Buffer rangeBuffer =
-          VkAccelerationStructureBuildRangeInfoKHR.calloc(regionCount, stack);
-      IntBuffer maxPrimitiveCounts = stack.mallocInt(regionCount);
-      VkAccelerationStructureGeometryKHR.Buffer geometryBuffer =
-          VkAccelerationStructureGeometryKHR.calloc(regionCount, stack);
-
-      for (int i = 0; i < regionCount; i++) {
-        int baseInt = offsetInts + (i * strideInts);
-        int baseByte = baseInt * Integer.BYTES;
-        int firstIndex = regions.getInt(baseByte + Integer.BYTES);
-        int indexCount = regions.getInt(baseByte + (2 * Integer.BYTES));
-        if ((indexCount % 3) != 0) {
-          throw new IllegalArgumentException("indexCount must be triangle-aligned (multiple of 3): region=" + i);
-        }
-        int primitiveCount = indexCount / 3;
-        maxPrimitiveCounts.put(i, primitiveCount);
-        rangeBuffer.get(i)
-            .primitiveCount(primitiveCount)
-            .primitiveOffset(firstIndex * indexType.byteSize())
-            .firstVertex(0)
-            .transformOffset(0);
-      }
-      maxPrimitiveCounts.flip();
-      return new ParsedBuildRanges(regionCount, geometryBuffer, rangeBuffer, maxPrimitiveCounts);
-    }
-
     private VkAccelerationStructureBuildGeometryInfoKHR createBuildInfo(
-        GpuRayTracingBuildInputResource buildInput,
-        VkAccelerationStructureGeometryKHR.Buffer geometryBuffer,
-        int geometryCount,
-        MemoryStack stack) {
-      for (int i = 0; i < geometryCount; i++) {
-        VkAccelerationStructureGeometryTrianglesDataKHR triangles =
-            VkAccelerationStructureGeometryTrianglesDataKHR.calloc(stack)
-                .sType(org.lwjgl.vulkan.KHRAccelerationStructure.VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR)
-                .vertexFormat(VK_FORMAT_R32G32B32_SFLOAT)
-                .vertexStride(buildInput.vertexStrideBytes())
-                .maxVertex(buildInput.maxVertexIndex())
-                .indexType(buildInput.indexType() == IndexType.UINT16 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32)
-                .vertexData(
-                    VkDeviceOrHostAddressConstKHR.calloc(stack)
-                        .deviceAddress(
-                            buildInput.vertexBufferDeviceAddress()
-                                + buildInput.vertexDataOffsetBytes()))
-                .indexData(
-                    VkDeviceOrHostAddressConstKHR.calloc(stack)
-                        .deviceAddress(
-                            buildInput.indexBufferDeviceAddress()
-                                + buildInput.indexDataOffsetBytes()));
-
-        geometryBuffer
-            .get(i)
-            .sType(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR)
-            .geometryType(VK_GEOMETRY_TYPE_TRIANGLES_KHR)
-            .flags(VK_GEOMETRY_OPAQUE_BIT_KHR);
-        geometryBuffer.get(i).geometry().triangles(triangles);
-      }
-
+        VkAccelerationStructureGeometryKHR.Buffer geometryBuffer, MemoryStack stack) {
       return VkAccelerationStructureBuildGeometryInfoKHR.calloc(stack)
           .sType(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR)
           .type(VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR)
@@ -370,7 +307,7 @@ public final class VulkanRayTracingBlasCapability implements RayTracingBlasCapab
           .mode(VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR)
           .srcAccelerationStructure(VK_NULL_HANDLE)
           .dstAccelerationStructure(VK_NULL_HANDLE)
-          .geometryCount(geometryCount)
+          .geometryCount(geometryBuffer.remaining())
           .pGeometries(geometryBuffer);
     }
 
@@ -457,8 +394,44 @@ public final class VulkanRayTracingBlasCapability implements RayTracingBlasCapab
     }
   }
 
-  private record ParsedBuildRanges(
-      int regionCount,
+  static ParsedBuildRanges prepareBuildRanges(GpuRayTracingBuildInputResource input, Arena arena) {
+    GpuRayTracingGeometryPayload payload = input.payload().geometryResource().payload();
+    ByteBuffer regions = payload.regionsBytes().order(ByteOrder.LITTLE_ENDIAN);
+    int count = payload.regionCount();
+    var geometries = VkAccelerationStructureGeometryKHR.create(
+        arena.allocate((long) count * VkAccelerationStructureGeometryKHR.SIZEOF,
+            VkAccelerationStructureGeometryKHR.ALIGNOF).address(), count);
+    var ranges = VkAccelerationStructureBuildRangeInfoKHR.create(
+        arena.allocate((long) count * VkAccelerationStructureBuildRangeInfoKHR.SIZEOF,
+            VkAccelerationStructureBuildRangeInfoKHR.ALIGNOF).address(), count);
+    var maxCounts = arena.allocate(ValueLayout.JAVA_INT, count).asByteBuffer()
+        .order(ByteOrder.nativeOrder()).asIntBuffer();
+    IndexType indexType = input.indexType();
+    for (int i = 0; i < count; i++) {
+      int offset = (payload.regionsOffsetInts() + i * payload.regionsStrideInts()) * Integer.BYTES;
+      int firstIndex = regions.getInt(offset + Integer.BYTES);
+      int indexCount = regions.getInt(offset + 2 * Integer.BYTES);
+      if (indexCount % 3 != 0) {
+        throw new IllegalArgumentException("indexCount must be triangle-aligned (multiple of 3): region=" + i);
+      }
+      int triangles = indexCount / 3;
+      maxCounts.put(i, triangles);
+      ranges.get(i).primitiveCount(triangles).primitiveOffset(firstIndex * indexType.byteSize());
+      var geometry = geometries.get(i)
+          .sType(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR)
+          .geometryType(VK_GEOMETRY_TYPE_TRIANGLES_KHR).flags(VK_GEOMETRY_OPAQUE_BIT_KHR);
+      var data = geometry.geometry().triangles()
+          .sType(org.lwjgl.vulkan.KHRAccelerationStructure.VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR)
+          .vertexFormat(VK_FORMAT_R32G32B32_SFLOAT).vertexStride(input.vertexStrideBytes())
+          .maxVertex(input.maxVertexIndex())
+          .indexType(indexType == IndexType.UINT16 ? VK_INDEX_TYPE_UINT16 : VK_INDEX_TYPE_UINT32);
+      data.vertexData().deviceAddress(input.vertexBufferDeviceAddress() + input.vertexDataOffsetBytes());
+      data.indexData().deviceAddress(input.indexBufferDeviceAddress() + input.indexDataOffsetBytes());
+    }
+    return new ParsedBuildRanges(geometries, ranges, maxCounts);
+  }
+
+  record ParsedBuildRanges(
       VkAccelerationStructureGeometryKHR.Buffer geometryBuffer,
       VkAccelerationStructureBuildRangeInfoKHR.Buffer rangeBuffer,
       IntBuffer maxPrimitiveCounts) {}

@@ -107,6 +107,10 @@ public final class VulkanProvider implements GpuProvider {
         try (var stack = MemoryStack.stackPush()) {
             var app = VkApplicationInfo.calloc(stack).sType$Default().pApplicationName(stack.UTF8("DynamisGPU headless compute")).apiVersion(instanceApiVersion());
             var info = VkInstanceCreateInfo.calloc(stack).sType$Default().pApplicationInfo(app);
+            if ("VK_LAYER_KHRONOS_validation".equals(System.getenv("VK_INSTANCE_LAYERS"))) {
+                // Make a missing validation layer fail instance creation in the conformance jobs.
+                info.ppEnabledLayerNames(stack.pointers(stack.UTF8("VK_LAYER_KHRONOS_validation")));
+            }
             List<String> extensions = new ArrayList<>();
             if (extension(null, "VK_KHR_portability_enumeration")) {
                 info.flags(1); extensions.add("VK_KHR_portability_enumeration");

@@ -87,7 +87,8 @@ final class MetalDriver implements ComputeDriver {
     @Override public PipelineLimits pipelineLimits(Object p, PipelineDescriptor d, GpuCapabilities caps) {
         try (var arena = Arena.ofConfined()) {
             var out = arena.allocate(JAVA_LONG, 3); n.check("dg_pipeline_limits", ((MetalPipeline) p).handle(), out);
-            return new PipelineLimits((int) out.getAtIndex(JAVA_LONG, 0), (int) out.getAtIndex(JAVA_LONG, 1), out.getAtIndex(JAVA_LONG, 2));
+            return new PipelineLimits((int) out.getAtIndex(JAVA_LONG, 0), (int) out.getAtIndex(JAVA_LONG, 1), out.getAtIndex(JAVA_LONG, 2),
+                    PipelineLimits.SharedMemorySource.COMPILED_PIPELINE);
         }
     }
     private MemorySegment buffer(Region r) { return ((MetalBuffer) r.allocation()).handle(); }

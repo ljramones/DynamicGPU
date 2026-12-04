@@ -47,9 +47,13 @@ static const uint STRIDE = D2 + 1;        // padded rows: no bank conflicts betw
 static const uint PPT = D2 / TPR;         // pairs per thread
 static const uint KPT = BC / TPR;         // keys per thread
 
+#if DG_FAST_STAGING
 groupshared uint qs[BR * STRIDE];
 groupshared uint ks[BC * STRIDE];
 groupshared uint vs[BC * STRIDE];
+#else
+groupshared uint kvTile[BC * STRIDE];
+#endif
 groupshared float ss[BR * BC];
 groupshared float ps[BR * BC];
 
@@ -66,6 +70,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     uint d2 = p.headDim / 2;
     uint offset = p.keys - p.queries;   // causal: query i sees keys <= i + offset
 
+#if DG_FAST_STAGING
     // Q of the group's rows, zero beyond headDim
     for (uint e = t; e < BR * D2; e += THREADS)
     {
@@ -78,6 +83,12 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         }
         qs[(e / D2) * STRIDE + pr] = w;
     }
+#else
+    // Each lane reuses its row of Q across key blocks. The shared tile holds K, then V.
+    uint query[D2];
+    for (uint pr = 0; pr < D2; pr++)
+        query[pr] = live && pr < d2 ? q[(head * p.queries + qi) * d2 + pr] : 0u;
+#endif
 
     // the keys this group covers: its range, and with the causal mask no further than its last row sees
     uint kStart = split * p.splitKeys, kEnd = min(p.keys, kStart + p.splitKeys);
@@ -103,8 +114,12 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             uint j = e / D2, pr = e % D2, key = b + j;
             bool ok = key < kEnd && pr < d2;
             uint at = ok ? ATTN_KV_WORD(p, table, 0u, kvHead, key, pr, d2) : 0u;
+#if DG_FAST_STAGING
             ks[j * STRIDE + pr] = ok ? k[at] : 0u;
             vs[j * STRIDE + pr] = ok ? v[at] : 0u;
+#else
+            kvTile[j * STRIDE + pr] = ok ? k[at] : 0u;
+#endif
         }
         GroupMemoryBarrierWithGroupSync();
         // the scores of keys kk, kk + TPR, ..
@@ -116,11 +131,19 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             [ForceUnroll] for (uint pi = 0; pi < 8; pi++)
             {
                 uint pr = p0 + pi;
+#if DG_FAST_STAGING
                 uint qw = qs[lr * STRIDE + pr];
+#else
+                uint qw = query[pr];
+#endif
                 float qlo = attnLo(qw), qhi = attnHi(qw);
                 [ForceUnroll] for (uint u = 0; u < KPT; u++)
                 {
+#if DG_FAST_STAGING
                     uint kw = ks[(kk + u * TPR) * STRIDE + pr];
+#else
+                    uint kw = kvTile[(kk + u * TPR) * STRIDE + pr];
+#endif
                     scores[u] = fma(qlo, attnLo(kw), scores[u]);
                     scores[u] = fma(qhi, attnHi(kw), scores[u]);
                 }
@@ -145,7 +168,11 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
                 for (uint pi = 0; pi < 8; pi++)
                 {
                     uint pr = p0 + pi;
+#if DG_FAST_STAGING
                     uint qw = qs[lr * STRIDE + pr], kw = ks[j * STRIDE + pr];
+#else
+                    uint qw = query[pr], kw = kvTile[j * STRIDE + pr];
+#endif
                     s = fma(attnLo(qw), attnLo(kw), s);   // FP16 products are exact: fused or not, the same
                     s = fma(attnHi(qw), attnHi(kw), s);
                 }
@@ -155,6 +182,15 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         }
 #endif
         GroupMemoryBarrierWithGroupSync();
+#if !DG_FAST_STAGING
+        for (uint e = t; e < BC * D2; e += THREADS)
+        {
+            uint j = e / D2, pr = e % D2, key = b + j;
+            bool ok = key < kEnd && pr < d2;
+            uint at = ok ? ATTN_KV_WORD(p, table, 0u, kvHead, key, pr, d2) : 0u;
+            kvTile[j * STRIDE + pr] = ok ? v[at] : 0u;
+        }
+#endif
         // the row's new max, the rescale, and P of this thread's keys
         float mb = dg_negative_infinity();
         [ForceUnroll] for (uint j = 0; j < BC; j++) mb = max(mb, ss[lr * BC + j]);
@@ -180,7 +216,11 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             [ForceUnroll]
             for (uint u = 0; u < PPT; u++)
             {
+#if DG_FAST_STAGING
                 uint vw = vs[j * STRIDE + kk + u * TPR];
+#else
+                uint vw = kvTile[j * STRIDE + kk + u * TPR];
+#endif
                 accLo[u] = fma(pj, attnLo(vw), accLo[u]);
                 accHi[u] = fma(pj, attnHi(vw), accHi[u]);
             }

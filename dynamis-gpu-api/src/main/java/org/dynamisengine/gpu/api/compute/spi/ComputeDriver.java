@@ -74,8 +74,9 @@ public interface ComputeDriver extends AutoCloseable {
     default PipelineLimits pipelineLimits(Object pipeline, PipelineDescriptor descriptor, GpuCapabilities caps) {
         long shared = -1;
         var spirv = descriptor.kernel().executables().get(Backend.VULKAN);
-        if (spirv != null && spirv.format() == KernelBundle.Format.SPIRV) shared = SpirvModule.workgroupBytes(spirv.bytes());
-        return new PipelineLimits(caps.maxGroupThreads(), Math.max(1, caps.maxSubgroupSize()), shared);
+        if (spirv != null && spirv.format() == KernelBundle.Format.SPIRV) shared = SpirvModule.workgroupBytes(spirv.bytes(), descriptor.specialization());
+        return new PipelineLimits(caps.maxGroupThreads(), Math.max(1, caps.maxSubgroupSize()), shared,
+                shared < 0 ? PipelineLimits.SharedMemorySource.UNKNOWN : PipelineLimits.SharedMemorySource.SHADER_REFLECTION);
     }
     Job submit(List<Command> commands);
     /** Buffer-only drivers keep their original SPI and receive only its five command types. */

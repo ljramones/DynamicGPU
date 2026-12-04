@@ -2,7 +2,6 @@ package org.dynamisengine.gpu.api.resource;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.dynamisengine.gpu.api.buffer.GpuBuffer;
 import org.dynamisengine.gpu.api.layout.IndexType;
 import org.dynamisengine.gpu.api.layout.SubmeshRange;
@@ -17,7 +16,8 @@ public final class GpuMeshResource implements AutoCloseable {
   private final VertexLayout vertexLayout;
   private final IndexType indexType;
   private final List<SubmeshRange> submeshes;
-  private final AtomicBoolean closed = new AtomicBoolean(false);
+  private boolean vertexClosed;
+  private boolean indexClosed;
 
   public GpuMeshResource(
       GpuBuffer vertexBuffer,
@@ -63,34 +63,30 @@ public final class GpuMeshResource implements AutoCloseable {
     return indexBuffer != null;
   }
 
-  public boolean isClosed() {
-    return closed.get();
+  public synchronized boolean isClosed() {
+    return vertexClosed && (indexBuffer == null || indexClosed);
   }
 
   @Override
-  public void close() {
-    if (!closed.compareAndSet(false, true)) {
-      return;
-    }
-    RuntimeException firstFailure = null;
-    try {
-      vertexBuffer.close();
-    } catch (RuntimeException e) {
-      firstFailure = e;
-    }
-    if (indexBuffer != null) {
+  public synchronized void close() {
+    RuntimeException failure = null;
+    if (!vertexClosed) {
       try {
-        indexBuffer.close();
+        vertexBuffer.close();
+        vertexClosed = true;
       } catch (RuntimeException e) {
-        if (firstFailure == null) {
-          firstFailure = e;
-        } else {
-          firstFailure.addSuppressed(e);
-        }
+        failure = e;
       }
     }
-    if (firstFailure != null) {
-      throw firstFailure;
+    if (indexBuffer != null && !indexClosed) {
+      try {
+        indexBuffer.close();
+        indexClosed = true;
+      } catch (RuntimeException e) {
+        if (failure == null) failure = e;
+        else failure.addSuppressed(e);
+      }
     }
+    if (failure != null) throw failure;
   }
 }

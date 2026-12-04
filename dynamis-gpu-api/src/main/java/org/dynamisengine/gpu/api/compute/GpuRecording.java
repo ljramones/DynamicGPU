@@ -18,6 +18,12 @@ package org.dynamisengine.gpu.api.compute;
  * as in use, blocking host mapping, only while a run is in flight. Between runs the host may map an input buffer,
  * write it, and submit again.</li>
  * </ul>
+ * The queue validates the final parameter block, buffer regions and group counts together before submitting an
+ * edited recording. Kernels declare shape fields and their validator with
+ * {@link org.dynamisengine.gpu.api.compute.kit.ParameterLayout#replayBounds}. A shape, binding or grid edit
+ * requires a validator. Unchanged replays skip validation. Indirect dispatches keep their captured shape and
+ * bindings because their actual group counts live in GPU memory.
+ * <p>
  * Backends can keep their native state across runs: Vulkan keeps the command buffer, descriptor sets and staging,
  * and re-records only after a change.
  *

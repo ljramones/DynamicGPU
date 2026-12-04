@@ -37,12 +37,14 @@ import static org.lwjgl.vulkan.VK10.vkQueueWaitIdle;
 import static org.lwjgl.vulkan.VK12.VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
 import static org.lwjgl.vulkan.VK12.VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
 
+import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.LongUnaryOperator;
 import org.dynamisengine.gpu.api.buffer.GpuBuffer;
 import org.dynamisengine.gpu.api.buffer.GpuBufferUsage;
 import org.dynamisengine.gpu.api.buffer.GpuMemoryLocation;
@@ -58,7 +60,6 @@ import org.dynamisengine.gpu.vulkan.memory.VulkanBufferAlloc;
 import org.dynamisengine.gpu.vulkan.memory.VulkanBufferOps;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.VkAccelerationStructureBuildGeometryInfoKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureBuildRangeInfoKHR;
 import org.lwjgl.vulkan.VkAccelerationStructureBuildSizesInfoKHR;
@@ -76,7 +77,6 @@ import org.lwjgl.vulkan.VkDeviceOrHostAddressKHR;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkQueue;
 import org.lwjgl.vulkan.VkSubmitInfo;
-import org.lwjgl.vulkan.VkTransformMatrixKHR;
 
 /**
  * Vulkan-side TLAS capability with real acceleration-structure build execution when supported.
@@ -122,6 +122,52 @@ public final class VulkanRayTracingTlasCapability implements RayTracingTlasCapab
     }
   }
 
+  static ByteBuffer packInstances(
+      List<GpuRayTracingTlasInstanceMetadata> instances, Arena arena, LongUnaryOperator deviceAddress)
+      throws GpuException {
+    int size = Math.multiplyExact(instances.size(), VkAccelerationStructureInstanceKHR.SIZEOF);
+    var data = arena.allocate(size, VkAccelerationStructureInstanceKHR.ALIGNOF);
+    var vkInstances = VkAccelerationStructureInstanceKHR.create(data.address(), instances.size());
+    for (int i = 0; i < instances.size(); i++) {
+      GpuRayTracingTlasInstanceMetadata instance = instances.get(i);
+      long blasHandle = instance.blasResource().accelerationStructureHandle();
+      if (blasHandle == VK_NULL_HANDLE) {
+        throw new GpuException(
+            GpuErrorCode.INVALID_ARGUMENT,
+            "instance BLAS handle is missing: index=" + i,
+            false);
+      }
+      if (instance.blasResource().isClosed()) {
+        throw new GpuException(
+            GpuErrorCode.INVALID_ARGUMENT,
+            "instance BLAS resource is closed: index=" + i,
+            false);
+      }
+      long blasDeviceAddress = deviceAddress.applyAsLong(blasHandle);
+      if (blasDeviceAddress == 0L) {
+        throw new GpuException(
+            GpuErrorCode.BACKEND_INIT_FAILED,
+            "BLAS device address resolution failed: index=" + i,
+            false);
+      }
+
+      var packed = vkInstances.get(i);
+      var transform = packed.transform();
+      float[] matrix = instance.transform3x4RowMajor();
+      for (int m = 0; m < matrix.length; m++) {
+        transform.matrix(m, matrix[m]);
+      }
+
+      packed
+          .instanceCustomIndex(instance.instanceCustomIndex())
+          .mask(instance.mask())
+          .instanceShaderBindingTableRecordOffset(instance.shaderBindingTableRecordOffset())
+          .flags(instance.flags())
+          .accelerationStructureReference(blasDeviceAddress);
+    }
+    return data.asByteBuffer();
+  }
+
   private static final class VulkanTlasExecutor implements TlasExecutor {
     private final VkDevice device;
     private final VkPhysicalDevice physicalDevice;
@@ -154,8 +200,11 @@ public final class VulkanRayTracingTlasCapability implements RayTracingTlasCapab
     public GpuRayTracingTlasResource execute(RayTracingTlasWork work) throws GpuException {
       ensureBackendSupport();
       List<GpuRayTracingTlasInstanceMetadata> instances = work.instances();
-      try (MemoryStack stack = MemoryStack.stackPush()) {
-        ByteBuffer instanceBytes = buildInstanceByteBuffer(instances, stack);
+      try (var arena = Arena.ofConfined(); MemoryStack stack = MemoryStack.stackPush()) {
+        var addressInfo = VkAccelerationStructureDeviceAddressInfoKHR.calloc(stack)
+            .sType(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR);
+        ByteBuffer instanceBytes = packInstances(instances, arena, handle ->
+            vkGetAccelerationStructureDeviceAddressKHR(device, addressInfo.accelerationStructure(handle)));
         VulkanBufferAlloc instanceAlloc =
             VulkanBufferOps.createDeviceAddressBufferWithStaging(
                 device,
@@ -336,55 +385,6 @@ public final class VulkanRayTracingTlasCapability implements RayTracingTlasCapab
           }
         }
       }
-    }
-
-    private ByteBuffer buildInstanceByteBuffer(List<GpuRayTracingTlasInstanceMetadata> instances, MemoryStack stack)
-        throws GpuException {
-      VkAccelerationStructureInstanceKHR.Buffer vkInstances =
-          VkAccelerationStructureInstanceKHR.calloc(instances.size(), stack);
-      for (int i = 0; i < instances.size(); i++) {
-        GpuRayTracingTlasInstanceMetadata instance = instances.get(i);
-        long blasHandle = instance.blasResource().accelerationStructureHandle();
-        if (blasHandle == VK_NULL_HANDLE) {
-          throw new GpuException(
-              GpuErrorCode.INVALID_ARGUMENT,
-              "instance BLAS handle is missing: index=" + i,
-              false);
-        }
-        if (instance.blasResource().isClosed()) {
-          throw new GpuException(
-              GpuErrorCode.INVALID_ARGUMENT,
-              "instance BLAS resource is closed: index=" + i,
-              false);
-        }
-        VkAccelerationStructureDeviceAddressInfoKHR addressInfo =
-            VkAccelerationStructureDeviceAddressInfoKHR.calloc(stack)
-                .sType(VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR)
-                .accelerationStructure(blasHandle);
-        long blasDeviceAddress = vkGetAccelerationStructureDeviceAddressKHR(device, addressInfo);
-        if (blasDeviceAddress == 0L) {
-          throw new GpuException(
-              GpuErrorCode.BACKEND_INIT_FAILED,
-              "BLAS device address resolution failed: index=" + i,
-              false);
-        }
-
-        VkTransformMatrixKHR transform = VkTransformMatrixKHR.calloc(stack);
-        float[] matrix = instance.transform3x4RowMajor();
-        for (int m = 0; m < matrix.length; m++) {
-          transform.matrix(m, matrix[m]);
-        }
-
-        vkInstances
-            .get(i)
-            .transform(transform)
-            .instanceCustomIndex(instance.instanceCustomIndex())
-            .mask(instance.mask())
-            .instanceShaderBindingTableRecordOffset(instance.shaderBindingTableRecordOffset())
-            .flags(instance.flags())
-            .accelerationStructureReference(blasDeviceAddress);
-      }
-      return MemoryUtil.memByteBuffer(vkInstances.address(), instances.size() * VkAccelerationStructureInstanceKHR.SIZEOF);
     }
 
     private void recordAndSubmitBuild(
