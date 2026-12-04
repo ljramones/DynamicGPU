@@ -2,14 +2,14 @@
 
 Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
-## Release 1.16.0
+## Release 1.17.0
 
-DynamisGPU 1.16.0 adds images, samplers and renderer-owned Vulkan queue integration to the shared resource API. The optional geometry connector consumes MeshForge 1.2.0 runtime payloads on Metal and Vulkan. [GitHub release](https://github.com/ljramones/DynamicGPU/releases/tag/v1.16.0) · [Release notes and Maven installation](docs/releases/1.16.0.md)
+DynamisGPU 1.17.0 ships the MeshForge 1.3.0 connector, uses Vectrix 4.1.0, and validates compute replay bounds before submission. Native Metal and Vulkan choose attention staging from each kernel's memory requirement. [Release bundle](https://github.com/ljramones/DynamicGPU/releases/tag/v1.17.0) · [Release notes and installation](docs/releases/1.17.0.md)
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 - **Portable build.**
-- **Vulkan on lavapipe:** the Vulkan compute conformance suite on Mesa's lavapipe.
-- **Apple GPU:** the native Metal and MoltenVK hardware suites, on a self-hosted macOS arm64 runner (labels `metal`,
+- **Vulkan on lavapipe (fidelity and validation):** the Vulkan compute conformance suite on Mesa's lavapipe.
+- **Apple GPU (fidelity and validation):** the native Metal and MoltenVK hardware suites, on a self-hosted macOS arm64 runner (labels `metal`,
   `moltenvk`). This job runs only on pushes, never for pull requests, so code from forks cannot reach that machine.
   It waits in the queue while the runner is offline.
 
@@ -89,8 +89,8 @@ for actual hardware results and remaining validation.
 ## Runtime Geometry Upload Path
 
 Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
-graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.2.0 supplies
-the packed bytes. The connector ships in 1.16.0.
+graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.3.0 supplies
+the packed bytes. The connector ships in the DynamisGPU bundle.
 
 ```java
 // executor is the renderer's GpuUploadExecutor. The renderer owns the returned GpuMeshResource.

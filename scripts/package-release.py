@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Package an already-staged file Maven repository for a GitHub release."""
+import datetime
 import hashlib
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -10,6 +12,9 @@ import xml.etree.ElementTree as ET
 version, repository_arg = sys.argv[1:]
 repository = Path(repository_arg).resolve()
 out = repository.parent
+project = ET.parse(Path(__file__).resolve().parents[1] / "pom.xml").getroot()
+release_time = datetime.datetime.fromisoformat(project.find("{*}properties/{*}project.build.outputTimestamp").text)
+entry_time = release_time.utctimetuple()[:6]
 artifacts = ["dynamisgpu-parent", "dynamis-gpu-api", "dynamis-gpu-test",
              "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-primitives", "dynamis-gpu-noise", "dynamis-gpu-meshforge"]
 for artifact in artifacts:
@@ -50,13 +55,13 @@ org.dynamisengine:dynamis-gpu-vulkan:{version}.
 The dynamis-gpu-test artifact contains optional mocks and conformance tests.
 The dynamis-gpu-shaders artifact is the build-time Slang shader tool (ShaderBuild).
 The dynamis-gpu-vectrix artifact writes GPU data from Vectrix types. It depends on
-org.dynamisengine:vectrix-core and vectrix-render 4.0.0, and dynamis-gpu-primitives on
-vectrix-ml 4.0.0 (its block quantization). Vectrix is distributed through its GitHub release
-(https://github.com/ljramones/vectrix/releases/tag/v4.0.0), not Maven Central: install its
-vectrix-4.0.0-maven.zip first.
+org.dynamisengine:vectrix-core and vectrix-render 4.1.0, and dynamis-gpu-primitives on
+vectrix-ml 4.1.0 (its block quantization). Vectrix is distributed through its GitHub release
+(https://github.com/ljramones/vectrix/releases/tag/v4.1.0), not Maven Central: install its
+vectrix-4.1.0-maven.zip first.
 The dynamis-gpu-primitives artifact holds throughput kernels (GemmF16).
-Install the MeshForge 1.2.0 bundle from https://github.com/ljramones/MeshForge/releases/tag/v1.2.0 when using the geometry connector.
-The optional dynamis-gpu-meshforge connector consumes org.dynamisengine:meshforge-runtime:1.2.0
+Install the MeshForge 1.3.0 bundle from https://github.com/ljramones/MeshForge/releases/tag/v1.3.0 when using the geometry connector.
+The optional dynamis-gpu-meshforge connector consumes org.dynamisengine:meshforge-runtime:1.3.0
 and prepares vertex and index data for the graphics upload executors in dynamis-gpu-metal and dynamis-gpu-vulkan.
 The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
 For this module install com.cognitivedynamics:fastnoiselitenouveau:1.3.0 from
@@ -80,7 +85,8 @@ MVK_CONFIG_FAST_MATH_ENABLED=0 is not required. Older macOS and offline metallib
 retain their documented numerical limits. See the versioned runtime guide.
 
 Sources, Javadocs, POMs and repository checksums are included. The parent dependency
-org.dynamisengine:dynamis-parent:1.0.1 remains unchanged and is on Maven Central.
+org.dynamisengine:dynamis-parent:1.0.1 is distributed in the GitHub bundle at
+https://github.com/ljramones/dynamis-parent/releases/tag/v1.0.1.
 """
 install = '''#!/bin/sh
 set -eu
@@ -102,11 +108,28 @@ done
 archive = out / f"dynamisgpu-{version}-maven.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
     prefix = f"dynamisgpu-{version}/"
-    bundle.writestr(prefix + "README.txt", readme)
-    bundle.writestr(prefix + "install.sh", install)
+    def entry(name, data, mode=0o644):
+        info = zipfile.ZipInfo(prefix + name, entry_time)
+        info.create_system = 3
+        info.external_attr = (0o100000 | mode) << 16
+        bundle.writestr(info, data, zipfile.ZIP_DEFLATED)
+
+    entry("README.txt", readme)
+    entry("install.sh", install, 0o755)
     for file in sorted(repository.rglob("*")):
-        if file.is_file():
-            bundle.write(file, prefix + "repository/" + file.relative_to(repository).as_posix())
+        if not file.is_file():
+            continue
+        name = "repository/" + file.relative_to(repository).as_posix()
+        if file.name == "maven-metadata.xml":
+            # Maven writes the local deployment time here, even for an immutable version.
+            data = re.sub(rb"<lastUpdated>\d+</lastUpdated>",
+                          release_time.strftime("<lastUpdated>%Y%m%d%H%M%S</lastUpdated>").encode(), file.read_bytes())
+            entry(name, data)
+            for digest in ("md5", "sha1", "sha256", "sha512"):
+                if file.with_suffix(".xml." + digest).exists():
+                    entry(name + "." + digest, hashlib.new(digest, data).hexdigest())
+        elif not file.name.startswith("maven-metadata.xml."):
+            entry(name, file.read_bytes())
 
 # Convenient individual runtime downloads; the ZIP contains their POMs and all attachments.
 assets = [archive]
