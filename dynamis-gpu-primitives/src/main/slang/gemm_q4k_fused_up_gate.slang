@@ -29,6 +29,8 @@ float2 subblockScale(uint4 p, uint subblock)
 [numthreads(256, 1, 1)]
 void gemm_q4k_fused_up_gate(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
+    // A fixed projection has one row of workgroups. Every lane takes this guard together.
+    if (group.y != 0 || group.z != 0 || group.x >= N / (THREADS / LANES)) return;
     uint lid = local.x, lane = lid % LANES;
     uint column = group.x * (THREADS / LANES) + lid / LANES;
     float2 acc = 0.0f;

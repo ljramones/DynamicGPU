@@ -315,10 +315,21 @@ public final class QuantizedGemm implements AutoCloseable {
         Checks.range(output, 0, up.rows(), this.output.bytes(), "output");
         if (input.offset() % 16 != 0 || upPacked.offset() % 16 != 0 || gatePacked.offset() % 16 != 0 || output.offset() % 2 != 0)
             throw new IllegalArgumentException("fused up/gate needs 16-byte-aligned inputs and FP16-aligned output");
-        var pipeline = pipelines.computeIfAbsent(FUSED_FFN_KERNEL, name -> device.pipeline(GemmF16.KERNELS.pipeline(name,
-                List.of(Access.READ, Access.READ, Access.READ, Access.WRITE), types(this.input, this.output), Set.of())));
+        var pipeline = pipelines.computeIfAbsent(FUSED_FFN_KERNEL, name -> device.pipeline(fusedUpGateDescriptor()));
         return encoder.dispatch(pipeline, Map.of(0, input, 1, upPacked, 2, gatePacked, 3, output),
                 NO_PARAMETERS, FUSED_FFN_GROUPS, "qgemm.skinny.q4k.fused-up-gate");
+    }
+
+    static PipelineDescriptor fusedUpGateDescriptor() {
+        var weights = FUSED_FFN_WEIGHTS;
+        var slots = List.of(new BindingLayout.BufferBinding(0, Access.READ, 2L * weights.cols()),
+                new BindingLayout.BufferBinding(1, Access.READ, weights.bytes()),
+                new BindingLayout.BufferBinding(2, Access.READ, weights.bytes()),
+                new BindingLayout.BufferBinding(3, Access.WRITE, 2L * weights.rows()));
+        var kernels = GemmF16.KERNELS;
+        return new PipelineDescriptor(kernels.bundle(FUSED_FFN_KERNEL), kernels.entryPoint(FUSED_FFN_KERNEL),
+                new BindingLayout(slots, 0), kernels.localSize(FUSED_FFN_KERNEL), Map.of(),
+                types(Input.FP16, Precision.FP16), Set.of());
     }
 
     private GpuBuffer operand(GpuBuffer buffer, boolean used, long elements, String name) {
