@@ -14,6 +14,34 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DecodePipelineFallbackTest {
+    @Test void logsTheFingerprintAndMatchOncePerOpenDevice() {
+        var logger = java.util.logging.Logger.getLogger("org.dynamisengine.gpu.api.compute.kit.DeviceProfiles");
+        var records = new ArrayList<String>();
+        var handler = new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord record) { records.add(record.getMessage()); }
+            @Override public void flush() {}
+            @Override public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            var adapter = new TestAdapter(new RecordingDriver(), Backend.METAL, "qualified", 40, true);
+            try (var first = adapter.open(); var second = adapter.open();
+                 var portable = new TestAdapter(new RecordingDriver()).open()) {
+                for (GpuDevice device : List.of(first, first, second, portable, portable)) {
+                    PrimitiveRoute.forDevice(device);
+                }
+                assertEquals(3, records.size());
+                for (int i = 0; i < records.size(); i++) {
+                    assertTrue(records.get(i).contains("matched=" + (i < 2)), records.get(i));
+                    assertTrue(records.get(i).contains("coreCount=" + (i < 2 ? 40 : 0)), records.get(i));
+                    assertTrue(records.get(i).contains("shaderFeatures="), records.get(i));
+                }
+            }
+        } finally {
+            logger.removeHandler(handler);
+        }
+    }
+
     @Test void cachesTheFixedTreeForOnlyTheUnsupportedTier() {
         var driver = new RecordingDriver();
         var tierFour = AttentionF16.Shape.of(4, 1, 32, 64).withKvHeads(1);

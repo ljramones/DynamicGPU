@@ -16,6 +16,7 @@ enum PrimitiveRoute {
     private static final DeviceFingerprint METAL = new DeviceFingerprint(Backend.METAL, 40, 32, 32, 1024, 32768,
             Set.of(ATOMIC_FLOAT32_ADD, FUSED_FMA, SUBGROUP_ARITHMETIC, SUBGROUP_BALLOT, SUBGROUP_BASIC,
                     SUBGROUP_MATRIX_F16, SUBGROUP_SHUFFLE, SUBGROUP_VOTE));
+    // MoltenVK reports zero cores. Other Apple GPUs with identical reported limits and features match too.
     private static final DeviceFingerprint MOLTENVK = new DeviceFingerprint(Backend.VULKAN, 0, 4, 32, 1024, 32768,
             Set.of(ATOMIC_FLOAT32_ADD, FUSED_FMA, SIGNED_ZERO_INF_NAN_PRESERVE_FP32, SUBGROUP_ARITHMETIC,
                     SUBGROUP_BALLOT, SUBGROUP_BASIC, SUBGROUP_SHUFFLE, SUBGROUP_VOTE));
@@ -24,6 +25,6 @@ enum PrimitiveRoute {
             MOLTENVK, Set.of(PAIRED_SKINNY, Q6K_ROWS)));
 
     static Set<PrimitiveRoute> forDevice(GpuDevice device) {
-        return PROFILES.lookup(DeviceFingerprint.of(device));
+        return PROFILES.forDevice(device);
     }
 }
