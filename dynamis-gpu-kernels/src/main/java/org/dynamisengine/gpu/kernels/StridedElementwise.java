@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.kernels;
 
-import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,8 +22,9 @@ import org.dynamisengine.gpu.api.compute.kit.StridedView;
 public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> implements AutoCloseable {
     private static final int THREADS = 256;
     private final GpuDevice device;
-    private final Map<U, PipelineSet> unary;
-    private final Map<B, PipelineSet> binary;
+    private record Variant(Enum<?> operation, int inPlace) {}
+    private final Map<Variant, PipelineSet> unary = new HashMap<>();
+    private final Map<Variant, PipelineSet> binary = new HashMap<>();
     private final ParameterLayout unaryLayout;
     private final ParameterLayout binaryLayout;
     private final DebugChecks debug;
@@ -45,24 +47,32 @@ public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> i
         this.kernels = kernels;
         this.unaryKernel = unaryKernel;
         this.binaryKernel = binaryKernel;
-        unary = new EnumMap<>(unaryType);
-        binary = new EnumMap<>(binaryType);
         unaryLayout = ParameterLayout.of(kernels, unaryKernel);
         binaryLayout = ParameterLayout.of(kernels, binaryKernel);
     }
 
-    private GpuComputePipeline unaryPipeline(U op) {
+    private PipelineSet unaryPipeline(U op, int inPlace) {
         if (closed) throw new IllegalStateException("closed");
-        return unary.computeIfAbsent(op, o -> PipelineSet.compile(device, List.of(kernels.pipeline(unaryKernel,
-                List.of(Access.READ, Access.WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), unaryFeatures,
-                debug.constants(Map.of("OP", o.ordinal())))))).get(0);
+        return unary.computeIfAbsent(new Variant(op, inPlace), key -> PipelineSet.compile(device, List.of(kernels.pipeline(unaryKernel,
+                List.of(Access.READ, inPlace == 0 ? Access.WRITE : Access.READ_WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), unaryFeatures,
+                debug.constants(Map.of("OP", op.ordinal(), "IN_PLACE", inPlace))))));
     }
 
-    private GpuComputePipeline binaryPipeline(B op) {
+    private PipelineSet binaryPipeline(B op, int inPlace) {
         if (closed) throw new IllegalStateException("closed");
-        return binary.computeIfAbsent(op, o -> PipelineSet.compile(device, List.of(kernels.pipeline(binaryKernel,
-                List.of(Access.READ, Access.READ, Access.WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), Set.of(),
-                debug.constants(Map.of("OP", o.ordinal())))))).get(0);
+        return binary.computeIfAbsent(new Variant(op, inPlace), key -> PipelineSet.compile(device, List.of(kernels.pipeline(binaryKernel,
+                List.of(Access.READ, Access.READ, inPlace == 0 ? Access.WRITE : Access.READ_WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), Set.of(),
+                debug.constants(Map.of("OP", op.ordinal(), "IN_PLACE", inPlace))))));
+    }
+
+    private static boolean aliasesOutput(GpuBuffer input, StridedView view, GpuBuffer output, StridedView target) {
+        if (!input.overlaps(output)) return false;
+        // Overlapping storage can be updated in place only if every lane reads the address it writes.
+        if (input.offset() + 4L * view.offset() != output.offset() + 4L * target.offset()
+                || !Arrays.equals(view.extents(), target.extents()) || !Arrays.equals(view.strides(), target.strides())) {
+            throw new IllegalArgumentException("overlapping elementwise views must address the same elements");
+        }
+        return true;
     }
 
     /** Records {@code y = op(x)}, x broadcasting to y's shape. */
@@ -77,9 +87,10 @@ public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> i
         var grid = Grid.forThreads(device.capabilities(), count, THREADS);
         byte[] params = unaryLayout.block().u32("count", count).u32("gridX", grid.gridX()).u32("xLength", DebugChecks.length(x))
                 .u32("yLength", DebugChecks.length(y)).view("x", x4).view("y", y4).bytes();
-        var pipeline = unaryPipeline(op);
+        boolean inPlace = aliasesOutput(x, x4, y, y4);
+        var pipeline = unaryPipeline(op, inPlace ? 1 : 0);
         debug.before(encoder);
-        encoder.dispatch(pipeline, Map.of(0, x, 1, y, 2, debug.buffer()), params, grid.groups(), "elementwise." + op.name().toLowerCase(java.util.Locale.ROOT));
+        encoder.dispatch(pipeline.get(0), Map.of(0, inPlace ? pipeline.placeholder() : x, 1, y, 2, debug.buffer()), params, grid.groups(), "elementwise." + op.name().toLowerCase(java.util.Locale.ROOT));
         debug.after(encoder);
         return encoder;
     }
@@ -100,9 +111,11 @@ public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> i
         byte[] params = binaryLayout.block().u32("count", count).u32("gridX", grid.gridX()).u32("aLength", DebugChecks.length(a))
                 .u32("bLength", DebugChecks.length(b)).u32("yLength", DebugChecks.length(y)).view("a", a4).view("b", b4)
                 .view("y", y4).bytes();
-        var pipeline = binaryPipeline(op);
+        boolean onA = aliasesOutput(a, a4, y, y4);
+        boolean onB = aliasesOutput(b, b4, y, y4);
+        var pipeline = binaryPipeline(op, (onA ? 1 : 0) | (onB ? 2 : 0));
         debug.before(encoder);
-        encoder.dispatch(pipeline, Map.of(0, a, 1, b, 2, y, 3, debug.buffer()), params, grid.groups(), "elementwise." + op.name().toLowerCase(java.util.Locale.ROOT));
+        encoder.dispatch(pipeline.get(0), Map.of(0, onA ? pipeline.placeholder() : a, 1, onB ? pipeline.placeholder() : b, 2, y, 3, debug.buffer()), params, grid.groups(), "elementwise." + op.name().toLowerCase(java.util.Locale.ROOT));
         debug.after(encoder);
         return encoder;
     }

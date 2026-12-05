@@ -9,10 +9,22 @@ class GeneralKernelsTest {
         var library = GeneralKernels.LIBRARY;
         var expected = Set.of("cast", "ew_unary", "ew_unary_exact", "reduce_lse_exact", "ew_binary", "gather", "logic_binary",
                 "logic_select", "logic_unary", "nan_check", "reduce_argmax", "reduce_lse",
-                "reduce_lse_combine", "reduce_rows", "scan_rows", "scatter_add", "scatter_count");
+                "reduce_lse_combine", "reduce_rows", "scan_rows", "scatter_add", "scatter_count", "blas_amax", "blas_axpy", "blas_axpy_inplace", "blas_combine",
+                "blas_partial", "blas_scal", "from_fp8", "philox", "to_fp8");
         assertEquals(expected, library.kernels());
         for (String name : expected) {
-            assertEquals(name, library.entryPoint(name));
+            String expectedEntry = switch (name) {
+                case "blas_amax" -> "blasAmax";
+                case "blas_axpy" -> "axpy";
+                case "blas_axpy_inplace" -> "axpyInPlace";
+                case "blas_combine" -> "blasCombine";
+                case "blas_partial" -> "blasPartial";
+                case "blas_scal" -> "scal";
+                case "from_fp8" -> "fromFp8";
+                case "to_fp8" -> "toFp8";
+                default -> name;
+            };
+            assertEquals(expectedEntry, library.entryPoint(name));
             assertNotNull(library.bundle(name));
         }
     }

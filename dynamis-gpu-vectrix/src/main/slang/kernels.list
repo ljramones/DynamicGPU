@@ -1,0 +1,11 @@
+# Geometry kernel sources and entry points.
+# Fixed-order kernels
+cull_aabb fixed_cull_aabb.slang cullAabb spirv,metal preserve-float32
+transform_compose fixed_transform_compose.slang compose spirv,metal preserve-float32
+skin_lbs fixed_skin_lbs.slang skinLbs spirv,metal preserve-float32
+skin_dq fixed_skin_dq.slang skinDualQuat spirv,metal preserve-float32
+skin_palette fixed_skin_palette.slang skinPalette spirv,metal preserve-float32
+palette_build fixed_palette_build.slang buildPalette spirv,metal preserve-float32
+affine_quat_translation fixed_affine_quat_translation.slang quatTranslationToAffine spirv,metal preserve-float32
+affine_aabb fixed_affine_aabb.slang transformAabb spirv,metal preserve-float32
+affine_upload fixed_affine_upload.slang uploadAffine spirv,metal preserve-float32

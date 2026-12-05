@@ -90,6 +90,8 @@ bool dg_in_range_0(uint device* errors_1, uint index_1, uint length_0, uint at_0
     return false;
 }
 
+constant uint fc_IN_PLACE_0 [[function_constant(1)]];
+constant uint IN_PLACE_0 = is_function_constant_defined(fc_IN_PLACE_0) ? fc_IN_PLACE_0 : 0U;
 constant uint fc_OP_0 [[function_constant(0)]];
 constant uint OP_0 = is_function_constant_defined(fc_OP_0) ? fc_OP_0 : 0U;
 float jmax_0(float a_0, float b_0)
@@ -385,7 +387,17 @@ struct KernelContext_0
     {
         return;
     }
-    *((&kernelContext_0)->y_0+_S27) = unary_0(*((&kernelContext_0)->x_6+_S25));
+    float device* _S31 = (&kernelContext_0)->y_0+_S27;
+    float _S32;
+    if(IN_PLACE_0 != 0U)
+    {
+        _S32 = *((&kernelContext_0)->y_0+_S27);
+    }
+    else
+    {
+        _S32 = *((&kernelContext_0)->x_6+_S25);
+    }
+    *_S31 = unary_0(_S32);
     return;
 }
 

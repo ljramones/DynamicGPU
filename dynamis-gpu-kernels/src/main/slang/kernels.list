@@ -16,3 +16,13 @@ scatter_count scatter_count.slang scatter_count
 scatter_add scatter_add.slang scatter_add
 ew_unary_exact ew_unary_exact.slang ew_unary_exact spirv,metal preserve-float32
 reduce_lse_exact reduce_lse_exact.slang reduce_lse_exact spirv,metal preserve-float32
+# Fixed-order kernels
+philox fixed_philox.slang philox spirv,metal preserve-float32
+blas_partial fixed_blas_partial.slang blasPartial spirv,metal preserve-float32
+blas_combine fixed_blas_combine.slang blasCombine spirv,metal preserve-float32
+blas_amax fixed_blas_amax.slang blasAmax spirv,metal preserve-float32
+blas_axpy fixed_blas_axpy.slang axpy spirv,metal preserve-float32
+blas_axpy_inplace fixed_blas_axpy_inplace.slang axpyInPlace spirv,metal preserve-float32
+blas_scal fixed_blas_scal.slang scal spirv,metal preserve-float32
+to_fp8 fixed_to_fp8.slang toFp8 spirv,metal preserve-float32
+from_fp8 fixed_from_fp8.slang fromFp8 spirv,metal preserve-float32

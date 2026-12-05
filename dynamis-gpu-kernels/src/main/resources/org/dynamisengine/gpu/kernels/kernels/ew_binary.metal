@@ -90,6 +90,8 @@ bool dg_in_range_0(uint device* errors_1, uint index_1, uint length_0, uint at_0
     return false;
 }
 
+constant uint fc_IN_PLACE_0 [[function_constant(1)]];
+constant uint IN_PLACE_0 = is_function_constant_defined(fc_IN_PLACE_0) ? fc_IN_PLACE_0 : 0U;
 constant uint fc_OP_0 [[function_constant(0)]];
 constant uint OP_0 = is_function_constant_defined(fc_OP_0) ? fc_OP_0 : 0U;
 bool dg_is_nan_0(float x_0)
@@ -299,7 +301,26 @@ struct KernelContext_0
     {
         return;
     }
-    *((&kernelContext_0)->y_0+_S29) = binary_0(*((&kernelContext_0)->a_3+_S25), *((&kernelContext_0)->b_3+_S27));
+    float device* _S34 = (&kernelContext_0)->y_0+_S29;
+    float _S35;
+    if((IN_PLACE_0 & 1U) != 0U)
+    {
+        _S35 = *((&kernelContext_0)->y_0+_S29);
+    }
+    else
+    {
+        _S35 = *((&kernelContext_0)->a_3+_S25);
+    }
+    float _S36;
+    if((IN_PLACE_0 & 2U) != 0U)
+    {
+        _S36 = *((&kernelContext_0)->y_0+_S29);
+    }
+    else
+    {
+        _S36 = *((&kernelContext_0)->b_3+_S27);
+    }
+    *_S34 = binary_0(_S35, _S36);
     return;
 }
 

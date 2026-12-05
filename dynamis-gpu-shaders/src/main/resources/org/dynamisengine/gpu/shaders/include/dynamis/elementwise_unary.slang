@@ -14,5 +14,5 @@ void DG_ELEMENTWISE_ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThread
     uint4 c = dg_coords(yv, i);
     uint xi = dg_at_broadcast(DG_VIEW4(p, x), c), yi = dg_at(yv, c);
     if (!dg_in_range(errors, xi, p.xLength, i) || !dg_in_range(errors, yi, p.yLength, i)) return;
-    y[yi] = unary(x[xi]);
+    y[yi] = unary(IN_PLACE != 0 ? y[yi] : x[xi]);
 }

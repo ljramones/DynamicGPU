@@ -28,6 +28,8 @@ class ShaderBuildTest {
             Path.of("../dynamis-gpu-test/src/main/resources/compute/tiers")),
         new Library(Path.of("../dynamis-gpu-kernels/src/main/slang"),
             Path.of("../dynamis-gpu-kernels/src/main/resources/org/dynamisengine/gpu/kernels/kernels")),
+        new Library(Path.of("../dynamis-gpu-vectrix/src/main/slang"),
+            Path.of("../dynamis-gpu-vectrix/src/main/resources/org/dynamisengine/gpu/vectrix/kernels")),
         new Library(Path.of("../dynamis-gpu-noise/src/main/slang"),
             Path.of("../dynamis-gpu-noise/src/main/resources/org/dynamisengine/gpu/noise/kernels")));
   }
