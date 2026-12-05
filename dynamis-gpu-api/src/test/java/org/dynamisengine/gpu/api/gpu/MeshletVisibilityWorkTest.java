@@ -15,6 +15,19 @@ import org.junit.jupiter.api.Test;
 
 class MeshletVisibilityWorkTest {
   @Test
+  void workKeepsItsPlaneSnapshotAcrossCameraEdits() {
+    float[] planes = new float[24];
+    planes[3] = 7f;
+    planes[23] = 19f;
+    var work = MeshletVisibilityWork.forAllMeshlets(createBoundsResource(1), MeshletVisibilityFrustum.of(planes));
+
+    planes[3] = -8f;
+    work.frustum().planes24()[23] = -9f;
+    assertEquals(7f, work.frustum().planes24()[3]);
+    assertEquals(19f, work.frustum().planes24()[23]);
+  }
+
+  @Test
   void forAllMeshletsUsesResourceCount() {
     GpuMeshletBoundsResource resource = createBoundsResource(2);
     MeshletVisibilityFrustum frustum = MeshletVisibilityFrustum.of(new float[24]);
