@@ -45,15 +45,8 @@ jobs:
           sh vectrix-4.1.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         run: scripts/ci-fastnoise.sh
-      - name: Install MeshForge 1.3.0
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          archive=meshforge-1.3.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/MeshForge/releases/download/v1.3.0/$archive"
-          echo "74b535df7f3503427d4c56349f0954869d05a3dafc634c706d812e9ab15d1f06  $archive" | shasum -a 256 -c -
-          unzip -qo "$archive"
-          sh meshforge-1.3.0/install.sh
+      - name: Install MeshForge packing preview
+        run: scripts/ci-meshforge.sh
       - name: Verify
         run: mvn -B verify
 
@@ -100,6 +93,8 @@ jobs:
           sh vectrix-4.1.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         run: scripts/ci-fastnoise.sh
+      - name: Install MeshForge packing preview
+        run: scripts/ci-meshforge.sh
       - name: Install lavapipe and the Vulkan loader
         run: |
           sudo apt-get update -qq
@@ -109,6 +104,8 @@ jobs:
           echo "VK_LOADER=$(ls /usr/lib/*-linux-gnu/libvulkan.so.1 | head -1)" >> "$GITHUB_ENV"
       - name: Show the Vulkan device
         run: vulkaninfo --summary | grep -E 'deviceName|apiVersion|driverName'
+      - name: Upload owned and borrowed packed meshes on lavapipe
+        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Run the Vulkan hardware profile
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Compact Vulkan staging correctness
@@ -172,6 +169,8 @@ jobs:
           sh vectrix-4.1.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         run: scripts/ci-fastnoise.sh
+      - name: Install MeshForge packing preview
+        run: scripts/ci-meshforge.sh
       - name: Show the GPU and toolchain
         run: |
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
@@ -241,6 +240,13 @@ jobs:
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" \
             -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
+      - name: Upload owned and borrowed packed meshes on Metal and MoltenVK
+        run: |
+          SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
+          export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
+          export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Pmetal-native -Dmeshforge.upload.backend=metal test
+          MTL_DEBUG_LAYER=0 MTL_SHADER_VALIDATION=0 python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
       - name: MoltenVK 2048-token attention fidelity
         if: matrix.mode == 'fidelity'
         run: |
