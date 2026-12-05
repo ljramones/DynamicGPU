@@ -23,8 +23,20 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
     private static final String SIZE_CONTROL = "VK_EXT_subgroup_size_control";
 
     /** Optional host-device features cannot be inferred from physical support. Use core operations only. */
-    static VulkanFeatures baseline() {
-        return new VulkanFeatures(false, false, false, false, false, false, false, false, false, 0, 1, 1, false, false, false, false, false, false);
+    static VulkanFeatures rendererBaseline(VkDevice device) {
+        // Float controls are properties, not optional feature bits. A borrowed Vulkan 1.1 device
+        // must have enabled the extension. LWJGL reports the logical device's enabled capabilities.
+        boolean floatControls = device.getCapabilities().Vulkan12 || device.getCapabilities().VK_KHR_shader_float_controls;
+        boolean preserve32 = false;
+        if (floatControls) {
+            try (var stack = MemoryStack.stackPush()) {
+                var controls = VkPhysicalDeviceFloatControlsProperties.calloc(stack).sType$Default();
+                var properties = VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(controls.address());
+                vkGetPhysicalDeviceProperties2(device.getPhysicalDevice(), properties);
+                preserve32 = controls.shaderSignedZeroInfNanPreserveFloat32();
+            }
+        }
+        return new VulkanFeatures(false, false, false, false, false, false, false, false, false, 0, 1, 1, false, false, false, false, preserve32, false);
     }
 
     /** The device's supported features, given the instance's API version. */
@@ -165,6 +177,10 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
 
     /** Rejects a module that declares a capability this device did not enable. */
     void checkModule(byte[] spirv, String entryPoint) {
+        if (!preserveFloat32) {
+            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Pipeline " + entryPoint
+                    + " requires shaderSignedZeroInfNanPreserveFloat32");
+        }
         var gated = gated(); List<Integer> missing = new ArrayList<>();
         for (int capability : declaredCapabilities(spirv)) if (Boolean.FALSE.equals(gated.get(capability))) missing.add(capability);
         var words = ByteBuffer.wrap(spirv).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();

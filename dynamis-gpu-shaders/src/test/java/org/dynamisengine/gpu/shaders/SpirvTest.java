@@ -54,11 +54,8 @@ class SpirvTest {
   }
 
   @Test
-  void preservesFloat32OnEachEntryOnlyWhenRequested() {
-    byte[] portable = Spirv.noContraction(module());
-    byte[] strict = Spirv.noContraction(module(), true);
-    assertArrayEquals(strict, Spirv.noContraction(strict, true));
-    assertNotEquals(portable.length, strict.length);
+  void preservesFloat32OnEveryEntryByDefault() {
+    byte[] strict = Spirv.noContraction(module());
     var words = ByteBuffer.wrap(strict).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
     Set<Integer> entries = new HashSet<>();
     for (int i = 5; i < words.limit(); i += words.get(i) >>> 16) {
@@ -67,7 +64,13 @@ class SpirvTest {
       }
     }
     assertEquals(Set.of(8, 9), entries);
-    assertEquals(noContractionTargets(portable), noContractionTargets(strict));
+    Spirv.requireFloat32Preservation(strict);
+    assertThrows(IllegalArgumentException.class, () -> Spirv.requireFloat32Preservation(module()));
+    // Lose just the second entry's 32-bit mode to exercise the binary manifest guard.
+    for (int i = 5; i < words.limit(); i += words.get(i) >>> 16) {
+      if ((words.get(i) & 0xffff) == 16 && words.get(i + 1) == 9) words.put(i + 3, 16);
+    }
+    assertThrows(IllegalArgumentException.class, () -> Spirv.requireFloat32Preservation(strict));
   }
 
   @Test

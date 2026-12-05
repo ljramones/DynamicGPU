@@ -247,6 +247,45 @@ abstract class GeneralConformance {
         }
     }
 
+    enum Buffers { DISTINCT, OUTPUT_LEFT, OUTPUT_RIGHT, SHARED_INPUTS, ALL_SHARED }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(Buffers.class)
+    void specialValuesRespectBinary32(Buffers layout) {
+        boolean sharedInputs = layout == Buffers.SHARED_INPUTS || layout == Buffers.ALL_SHARED;
+        float[] x = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.0f};
+        var view = StridedView.contiguous(x.length);
+        try (var ew = Elementwise.create(device); var a = buffer(4L * x.length);
+             var b = buffer(4L * x.length); var out = buffer(4L * x.length)) {
+            for (var op : java.util.List.of(Elementwise.Binary.SUB, Elementwise.Binary.MUL, Elementwise.Binary.ADD)) {
+                float[] y = op == Elementwise.Binary.MUL && !sharedInputs ? new float[x.length] : x;
+                var right = sharedInputs ? a : b;
+                var output = switch (layout) {
+                    case OUTPUT_LEFT, ALL_SHARED -> a;
+                    case OUTPUT_RIGHT -> b;
+                    case DISTINCT, SHARED_INPUTS -> out;
+                };
+                try (var encoder = device.encoder()) {
+                    encoder.upload(a, bytes(x));
+                    if (!sharedInputs) encoder.upload(b, bytes(y));
+                    ew.binary(encoder, op, a, view, right, view, output, view);
+                    var readback = encoder.download(output);
+                    try (var submission = device.queue().submit(encoder)) { assertTrue(submission.await(WAIT)); }
+                    float[] actual = floats(readback);
+                    for (int i = 0; i < x.length; i++) {
+                        float expected = switch (op) {
+                            case SUB -> x[i] - y[i];
+                            case MUL -> x[i] * y[i];
+                            case ADD -> x[i] + y[i];
+                            default -> throw new AssertionError(op);
+                        };
+                        assertSameBits(expected, actual[i], op + " " + layout + " at " + i);
+                    }
+                }
+            }
+        }
+    }
+
     @Test void binaryOperationsBroadcastAndMeetTheirContracts() {
         int rows = 29, cols = 70;
         float[] a = random(cols * rows, 2, 100, true), b = random(cols, 3, 100, true);

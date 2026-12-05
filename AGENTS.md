@@ -88,13 +88,13 @@ DynamisGPU is the GPU layer of the Dynamis engine. It provides:
 
 ### CI (`.github/workflows/ci.yml`)
 
-The portable build and both hardware matrices run on every push:
+The portable build and both hardware matrices run on main and same-repository pull requests:
 - **Build:** the portable build. It installs Vectrix from its GitHub release first.
 - **Vulkan conformance:** lavapipe on Ubuntu.
 - **Apple GPU:** native Metal and MoltenVK, on the self-hosted runner `MacBook-Pro-2-metal`.
   - **Labels:** `metal` and `moltenvk`.
   - **Where it runs:** a launchd service in `~/actions-runner/dynamisgpu` on the development machine.
-  - **Pushes only:** it never runs for pull requests, so code from forks can't reach the machine.
+  - **Runner access:** main pushes and same-repository pull requests can use the hardware. Fork pull requests use hosted runners.
 
 The Apple GPU and lavapipe matrices each run fidelity and validation jobs. Run every correctness test
 in both. Fidelity uses the uninstrumented driver for exact reported allocations, timings and occupancy.
