@@ -8,7 +8,6 @@ from collections import Counter
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", type=Path)
     parser.add_argument("output", type=Path, help="CSV or CSV.gz file for the paired samples")
+    parser.add_argument("--cooked", type=Path, help="directory containing matching MGI files from the fast cook profile (defaults to fixtures)")
     args = parser.parse_args()
     with benchmark_lock():
         return measure(args, parser)
@@ -38,28 +38,31 @@ def measure(args, parser):
             "--enable-native-access=ALL-UNNAMED", "-cp", cp, MAIN]
     rows = []
     identities = {}
-    with tempfile.TemporaryDirectory(prefix="meshforge-timing-") as cache:
-        for fork, configs in enumerate((CONFIGS, list(reversed(CONFIGS))), 1):
-            for backend, ownership in configs:
-                for source in (("cache", "rebuild") if fork == 1 else ("rebuild", "cache")):
-                    print(f"Fork {fork}: {source} {backend} {ownership}", flush=True)
-                    run = subprocess.run(java + [backend, ownership, str(fixtures), cache, source],
-                                         text=True, stdout=subprocess.PIPE, check=True)
-                    lines = run.stdout.splitlines()
-                    head = next(i for i, line in enumerate(lines) if line.startswith("source,backend,"))
-                    counts = Counter()
-                    for row in csv.DictReader(lines[head:]):
-                        key = row["asset"]
-                        if (row["source"], row["backend"], row["ownership"]) != (source, backend, ownership):
-                            raise ValueError(f"Unexpected result {row}")
-                        counts[key] += 1
-                        identity = (row["bytes"], row["sha256"])
-                        if identities.setdefault(key, identity) != identity:
-                            raise ValueError(f"Different packed bytes for {key}")
-                        rows.append({"fork": fork, **row})
-                    samples = 30 if source == "cache" else 9
-                    if counts != Counter({asset: samples for asset in assets}):
-                        raise ValueError(f"Missing or repeated measurements: {counts}")
+    cooked = (args.cooked or fixtures).resolve()
+    for asset in assets:
+        if not (cooked / Path(asset).with_suffix(".mgi")).is_file():
+            parser.error(f"Missing fast-profile cooked input for {asset} in {cooked}")
+    for fork, configs in enumerate((CONFIGS, list(reversed(CONFIGS))), 1):
+        for backend, ownership in configs:
+            for source in (("mgi", "pack") if fork == 1 else ("pack", "mgi")):
+                print(f"Fork {fork}: {source} {backend} {ownership}", flush=True)
+                run = subprocess.run(java + [backend, ownership, str(fixtures), str(cooked), source],
+                                     text=True, stdout=subprocess.PIPE, check=True)
+                lines = run.stdout.splitlines()
+                head = next(i for i, line in enumerate(lines) if line.startswith("source,backend,"))
+                counts = Counter()
+                for row in csv.DictReader(lines[head:]):
+                    key = row["asset"]
+                    if (row["source"], row["backend"], row["ownership"]) != (source, backend, ownership):
+                        raise ValueError(f"Unexpected result {row}")
+                    counts[key] += 1
+                    identity = (row["bytes"], row["sha256"])
+                    if identities.setdefault(key, identity) != identity:
+                        raise ValueError(f"Different packed bytes for {key}")
+                    rows.append({"fork": fork, **row})
+                samples = 30 if source == "mgi" else 9
+                if counts != Counter({asset: samples for asset in assets}):
+                    raise ValueError(f"Missing or repeated measurements: {counts}")
     opener = gzip.open if args.output.suffix == ".gz" else open
     with opener(args.output, "wt", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))

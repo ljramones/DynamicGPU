@@ -6,25 +6,22 @@ import java.util.Objects;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
 import org.dynamisengine.gpu.meshforge.PackedMeshUploads;
 import org.dynamisengine.gpu.bench.ingest.GpuGeometryUploadPlanSupplier;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 
 /**
  * MeshForge-backed plan supplier for one fixture path.
  */
 public final class MeshForgeFixturePlanSupplier implements GpuGeometryUploadPlanSupplier {
-  private final RuntimeGeometryLoader loader;
   private final Path sourceMesh;
 
-  public MeshForgeFixturePlanSupplier(RuntimeGeometryLoader loader, Path sourceMesh) {
-    this.loader = Objects.requireNonNull(loader, "loader");
+  public MeshForgeFixturePlanSupplier(Path sourceMesh) {
     this.sourceMesh = Objects.requireNonNull(sourceMesh, "sourceMesh");
   }
 
   @Override
   public GpuGeometryUploadPlan get() {
     try {
-      RuntimeGeometryLoader.Result loaded = loader.load(sourceMesh);
-      return PackedMeshUploads.borrowPlan(loaded.payload());
+      var loaded = MeshFixture.load(MeshFixture.preferredInput(sourceMesh));
+      return PackedMeshUploads.borrowPlan(loaded);
     } catch (IOException e) {
       throw new IllegalStateException("Failed loading fixture: " + sourceMesh, e);
     }

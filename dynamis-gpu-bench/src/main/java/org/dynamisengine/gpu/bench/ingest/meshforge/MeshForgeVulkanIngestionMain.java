@@ -2,9 +2,6 @@ package org.dynamisengine.gpu.bench.ingest.meshforge;
 
 import org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutor;
 import org.dynamisengine.gpu.bench.ingest.DefaultGeometryUploadValidation;
-import org.dynamisengine.meshforge.api.Packers;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
-import org.dynamisengine.meshforge.loader.MeshLoaders;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,11 +36,6 @@ public final class MeshForgeVulkanIngestionMain {
 
     List<String> fixtureFiles = List.of("RevitHouse.obj", "lucy.obj", "xyzrgb_dragon.obj");
 
-    RuntimeGeometryLoader loader =
-        new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
-    Path harnessCacheDirectory = Files.createTempDirectory("dynamisgpu-ingest-cache-");
-    harnessCacheDirectory.toFile().deleteOnExit();
-
     MeshForgeIngestionHarnessRunner fullRunner = null;
     VulkanGpuUploadExecutor executor = null;
     String completionMode =
@@ -51,9 +43,9 @@ public final class MeshForgeVulkanIngestionMain {
             ? "DEFERRED"
             : "BLOCKING";
     MeshForgeIngestionHarnessRunner preuploadRunner =
-        new MeshForgeIngestionHarnessRunner(loader, plan -> {
+        new MeshForgeIngestionHarnessRunner(plan -> {
           throw new UnsupportedOperationException("upload unavailable in preupload-only mode");
-        }, new DefaultGeometryUploadValidation(), harnessCacheDirectory, uploadMode.name(), completionMode);
+        }, new DefaultGeometryUploadValidation(), uploadMode.name(), completionMode);
 
     String uploadBlockedReason = null;
     VulkanHarnessContext context = null;
@@ -68,10 +60,8 @@ public final class MeshForgeVulkanIngestionMain {
               uploadMode);
       fullRunner =
           new MeshForgeIngestionHarnessRunner(
-              loader,
               executor,
               new DefaultGeometryUploadValidation(),
-              harnessCacheDirectory,
               uploadMode.name(),
               completionMode);
     } catch (Throwable t) {
@@ -81,7 +71,7 @@ public final class MeshForgeVulkanIngestionMain {
 
     try {
       for (String fixture : fixtureFiles) {
-        Path fixturePath = fixtureRoot.resolve(fixture);
+        Path fixturePath = MeshFixture.preferredInput(fixtureRoot.resolve(fixture));
         if (!Files.isRegularFile(fixturePath)) {
           System.out.println("fixture=" + fixture + " status=SKIPPED reason=missing_file");
           continue;

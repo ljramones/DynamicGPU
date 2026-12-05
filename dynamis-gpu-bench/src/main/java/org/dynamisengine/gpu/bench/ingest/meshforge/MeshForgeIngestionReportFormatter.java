@@ -17,7 +17,7 @@ public final class MeshForgeIngestionReportFormatter {
     String detail = report.detail() == null ? "-" : report.detail();
     return String.format(
         Locale.ROOT,
-        "fixture=%s status=%s source=%s mode=%s completion=%s vertexCount=%s indexCount=%s stride=%s indexType=%s submeshes=%s uploadedBytes=%s uploadGbps=%s cacheHitLoadMs=%.3f bridgeMs=%.3f uploadMs=%s totalMs=%.3f detail=%s",
+        "fixture=%s status=%s source=%s mode=%s completion=%s vertexCount=%s indexCount=%s stride=%s indexType=%s submeshes=%s uploadedBytes=%s uploadGbps=%s fixtureLoadMs=%.3f bridgeMs=%.3f uploadMs=%s totalMs=%.3f detail=%s",
         report.fixtureName(),
         report.status(),
         report.source(),
@@ -30,7 +30,7 @@ public final class MeshForgeIngestionReportFormatter {
         validation == null ? "NA" : Integer.toString(validation.submeshCount()),
         report.uploadedBytes() > 0L ? Long.toString(report.uploadedBytes()) : "NA",
         report.uploadBandwidthGbps() == null ? "NA" : String.format(Locale.ROOT, "%.3f", report.uploadBandwidthGbps()),
-        nanosToMillis(timing.cacheHitLoadNanos()),
+        nanosToMillis(timing.fixtureLoadNanos()),
         nanosToMillis(timing.bridgeConversionNanos()),
         uploadMs,
         nanosToMillis(timing.totalIngestionNanos()),

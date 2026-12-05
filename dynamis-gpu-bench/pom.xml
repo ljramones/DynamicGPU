@@ -18,7 +18,12 @@
   <dependencies>
     <dependency>
       <groupId>org.dynamisengine</groupId>
-      <artifactId>meshforge-runtime</artifactId>
+      <artifactId>meshforge-loader</artifactId>
+      <version>${meshforge.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.dynamisengine</groupId>
+      <artifactId>meshforge-mgi</artifactId>
       <version>${meshforge.version}</version>
     </dependency>
     <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-metal</artifactId></dependency>
