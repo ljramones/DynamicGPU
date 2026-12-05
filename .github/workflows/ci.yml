@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Verify benchmark serialization across runner temp directories
+        run: python3 scripts/test_benchmark_lock.py
       - name: Check CPU library adapter dependencies
         run: python3 scripts/check-adapter-dependencies.py
       - name: Check generated lattice and analytic simplex shaders against the pinned noise source

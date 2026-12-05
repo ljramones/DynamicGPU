@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Run a foreground benchmark controller under the same advisory lock as Step 5."""
 import argparse
-import fcntl
 import os
-from pathlib import Path
 import sys
-import tempfile
+from benchmark_lock import benchmark_lock, INHERITED_FD
 
 
 def main():
@@ -18,19 +16,11 @@ def main():
     if not command:
         parser.error("provide a foreground command")
 
-    # This filename must match scripts/run-step5-baseline.py on the same host and UID.
-    path = Path(tempfile.gettempdir()) / f"dynamisgpu-step5-{os.getuid()}.lock"
-    with path.open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(f"Benchmark lock is busy at {path}", file=sys.stderr)
-            return 75
-
+    with benchmark_lock() as fd:
         # exec preserves the controller PID and signal handling. Its open file
         # description owns the lock until the controller exits or closes it.
-        os.set_inheritable(lock.fileno(), True)
-        os.environ["DYNAMISGPU_BENCHMARK_LOCK_FD"] = str(lock.fileno())
+        os.set_inheritable(fd, True)
+        os.environ[INHERITED_FD] = str(fd)
         try:
             os.execvp(command[0], command)
         except FileNotFoundError:

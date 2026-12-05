@@ -3,7 +3,7 @@
 import argparse
 import csv
 import datetime as dt
-import fcntl
+from benchmark_lock import benchmark_lock
 import json
 import math
 import os
@@ -239,16 +239,15 @@ def main():
     repo = args.repo.resolve()
     if not (repo / "dynamis-gpu-primitives/pom.xml").is_file() or sys.platform != "darwin":
         parser.error("requires the DynamisGPU checkout on the M4 Max host")
-    lock_path = Path(tempfile.gettempdir()) / ("dynamisgpu-step5-" + str(os.getuid()) + ".lock")
-    lock_file = lock_path.open("a")
-    try:
-        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        parser.error("another baseline launcher for this user is running")
+    if args.out and (args.out.resolve() == repo or repo in args.out.resolve().parents):
+        parser.error("keep raw results outside the repository")
+    with benchmark_lock():
+        return run_baseline(args, repo, selected)
+
+
+def run_baseline(args, repo, selected):
     if args.out:
         out = args.out.resolve()
-        if out == repo or repo in out.parents:
-            parser.error("keep raw results outside the repository")
         out.mkdir(parents=True, exist_ok=False)
     else:
         out = Path(tempfile.mkdtemp(prefix="dynamisgpu-step5-")).resolve()

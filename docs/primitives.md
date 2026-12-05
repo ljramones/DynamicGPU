@@ -1002,6 +1002,10 @@ AdamW and SGD (momentum, Nesterov, weight decay) over FP32 parameters.
 
 ### Attention fidelity baselines
 
+DynamisGPU and NNJava timing steps acquire the same exclusive host lock at `/tmp/dynamis-gpu-benchmark.lock`.
+A second run waits until the holder exits, including when the runner accounts have different temporary directories.
+A local timing command can use `python3 scripts/with-benchmark-lock.py -- COMMAND ...`.
+
 Native Metal and Vulkan select fast or compact staging per kernel. Native Metal queries the compiled pipeline.
 Vulkan checks specialized SPIR-V before creation and uses the executable statistic when the driver exposes it.
 The correctness suite runs preferred and compact staging in both validation and fidelity CI.
