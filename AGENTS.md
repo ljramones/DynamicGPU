@@ -288,8 +288,8 @@ A new hardware test module must be added to the `-pl` lists of the hardware jobs
 1. **Branch** `release/X.Y.Z` from the finished work.
 2. **Bump the version:**
    - the root POM `<version>` and `<scm><tag>`;
-   - the parent version in every module POM. `dynamis-gpu-meshforge`'s `meshforge-runtime` dependency is external,
-     so leave it alone.
+   - the parent version in every module POM. The connector depends on the external `org.dynamisengine:meshforge` artifact
+     at the separately pinned `meshforge.version`.
    - the README "Release" section.
 3. **Finish `docs/releases/X.Y.Z.md`** in the shape of the previous release. It needs:
    - New;
