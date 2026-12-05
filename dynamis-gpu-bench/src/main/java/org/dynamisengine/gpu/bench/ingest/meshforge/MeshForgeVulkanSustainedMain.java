@@ -21,9 +21,6 @@ import org.dynamisengine.gpu.api.upload.UploadManager;
 import org.dynamisengine.gpu.api.upload.UploadTicket;
 import org.dynamisengine.gpu.api.upload.UploadTelemetry;
 import org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutor;
-import org.dynamisengine.meshforge.api.Packers;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
-import org.dynamisengine.meshforge.loader.MeshLoaders;
 
 /**
  * Phase 3 sustained-throughput benchmark harness for upload execution modes.
@@ -55,11 +52,9 @@ public final class MeshForgeVulkanSustainedMain {
             : Path.of("..", "MeshForge", "fixtures", "baseline");
 
     VulkanLoaderBootstrap.bootstrap(debug);
-    RuntimeGeometryLoader loader =
-        new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
 
-    GpuGeometryUploadPlan lucyPlan = loadPlan(loader, fixtureRoot.resolve("lucy.obj"));
-    GpuGeometryUploadPlan dragonPlan = loadPlan(loader, fixtureRoot.resolve("xyzrgb_dragon.obj"));
+    GpuGeometryUploadPlan lucyPlan = loadPlan(fixtureRoot.resolve("lucy.obj"));
+    GpuGeometryUploadPlan dragonPlan = loadPlan(fixtureRoot.resolve("xyzrgb_dragon.obj"));
     if (lucyPlan == null || dragonPlan == null) {
       System.out.println("status=SKIPPED reason=missing_required_fixture");
       return;
@@ -783,15 +778,13 @@ public final class MeshForgeVulkanSustainedMain {
             + result.maxInflightBytes());
   }
 
-  private static GpuGeometryUploadPlan loadPlan(RuntimeGeometryLoader loader, Path meshPath)
+  private static GpuGeometryUploadPlan loadPlan(Path meshPath)
       throws Exception {
-    if (!java.nio.file.Files.isRegularFile(meshPath)) {
+    Path input = MeshFixture.preferredInput(meshPath);
+    if (!java.nio.file.Files.isRegularFile(input)) {
       return null;
     }
-    Path cache = java.nio.file.Files.createTempFile("dynamisgpu-sustained-", ".mfgc");
-    cache.toFile().deleteOnExit();
-    RuntimeGeometryLoader.Result loaded = loader.load(meshPath, cache, false);
-    return PackedMeshUploads.borrowPlan(loaded.payload());
+    return PackedMeshUploads.borrowPlan(MeshFixture.load(input));
   }
 
   private static GpuGeometryUploadPlan syntheticPlan(int totalBytes) {

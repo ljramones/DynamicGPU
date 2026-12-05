@@ -54,11 +54,35 @@ For the direct comparison, the benchmark prepared the same bytes once and interl
 
 The smaller meshes fit in the normal Metal allocator pool. RevitHouse's 19.9 MB vertex buffer exceeds its 16 MiB threshold. Hardware tests verified separate contents for simultaneous live meshes, reuse for a smaller mesh, and release after executor shutdown. [Production benchmark](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/MetalDestinationControl.java) · [Raw measurements](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-production-destinations.csv.gz) · [Original allocation experiment](https://github.com/ljramones/DynamicGPU/blob/ee1e458/docs/meshforge-upload.md#destination-reuse-control)
 
-With JDK 25 and native Metal and Vulkan available, set `fixtures` to MeshForge's `fixtures/baseline` directory. Set `VULKAN_SDK` and `VK_DRIVER_FILES` to the macOS SDK and its MoltenVK manifest. Run these commands in the DynamisGPU checkout. The matrix runner reads the benchmark class path from Surefire and checks every fixture's payload hash.
+### MGI and direct packing on the M4 Max
+
+The current matrix times two paths on CPU, Metal and Vulkan. The `mgi` rows start at the first read of a cooked file. The `pack` rows start at OBJ import and include direct realtime-fast packing. Both paths end at the completed upload on GPU. Cooking the distributable MGI happens before the measurement. The historical cache-hit and cache-rebuild figures above used the retired sidecar loader.
+
+Median elapsed milliseconds on the M4 Max under the shared benchmark lock, across two JVM forks per configuration. CPU ends when the packed bytes are ready. Metal and MoltenVK include the borrowed-plan upload through completion. The 3,510 measured samples also covered snapshot uploads. The payload byte counts and hashes agreed on each of the nine meshes.
+
+| Fixture | MGI CPU | MGI Metal | MGI Vulkan | OBJ CPU | OBJ Metal | OBJ Vulkan |
+|---|---:|---:|---:|---:|---:|---:|
+| RevitHouse | 5.107 | 6.867 | 6.653 | 145.088 | 149.109 | 158.107 |
+| beast | 0.426 | 0.799 | 0.729 | 17.093 | 18.669 | 18.198 |
+| cow | 0.112 | 0.399 | 0.323 | 1.061 | 1.644 | 1.518 |
+| lucy | 0.351 | 0.644 | 0.612 | 14.917 | 14.655 | 14.783 |
+| nefertiti | 0.340 | 0.605 | 0.631 | 13.557 | 12.715 | 12.861 |
+| stanford-bunny | 0.262 | 0.508 | 0.520 | 9.279 | 8.775 | 8.870 |
+| suzanne | 0.028 | 0.206 | 0.215 | 0.307 | 0.647 | 0.596 |
+| teapot | 0.053 | 0.245 | 0.239 | 0.994 | 1.301 | 1.288 |
+| xyzrgb_dragon | 1.111 | 1.572 | 1.554 | 31.843 | 35.110 | 35.633 |
+
+Set `fixtures` to the MeshForge baseline OBJ directory and `cooked` to an output directory. With the published AssetPipeline 1.1.0-alpha.1 CLI and its runtime dependencies on `cooker_cp`, prepare one matching MGI per OBJ. The runner checks the vertex and index payload hash across all paths. Set `VULKAN_SDK` and `VK_DRIVER_FILES` for MoltenVK. The Python runner takes the shared benchmark lock.
 
 ```sh
+for obj in "$fixtures"/*.obj; do
+  name=$(basename "$obj" .obj)
+  java --enable-preview --add-modules jdk.incubator.vector -cp "$cooker_cp" \
+    org.dynamisengine.assetpipeline.cli.MeshCookCli --assetId "$name" --source "$obj" \
+    --outDir "$cooked" --manifest "$cooked/manifest.json" --profile fast
+done
 mvn -pl dynamis-gpu-bench -am -Pmetal-native test
-python3 scripts/with-benchmark-lock.py -- python3 scripts/benchmark-meshforge-backends.py "$fixtures" /tmp/backend-samples.csv.gz
+python3 scripts/benchmark-meshforge-backends.py "$fixtures" /tmp/backend-samples.csv.gz --cooked "$cooked"
 ```
 
 For the destination control, use the class path from the benchmark module's Surefire report and launch the supplied Java source with the same JVM options. Run once in the order shown and once in reverse fixture order. The control starts native Metal and Vulkan in the same process.

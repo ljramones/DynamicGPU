@@ -11,21 +11,18 @@ import org.dynamisengine.gpu.meshforge.PackedMeshUploads;
 import org.dynamisengine.gpu.metal.MetalGpuUploadExecutor;
 import org.dynamisengine.gpu.metal.MetalProvider;
 import org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutor;
-import org.dynamisengine.meshforge.api.Packers;
 import org.dynamisengine.meshforge.pack.buffer.PackedMeshView;
-import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
-import org.dynamisengine.meshforge.loader.MeshLoaders;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
 
-/** Times a cached load or a forced rebuild through CPU payload or completed device-local vertex/index upload. */
+/** Times a cooked MGI load or direct OBJ packing through CPU payload or completed device-local vertex/index upload. */
 public final class MeshForgeBackendTiming {
     private MeshForgeBackendTiming() {}
 
     public static void main(String[] args) throws Exception {
         if (args.length != 5) {
-            throw new IllegalArgumentException("Expected <cpu|metal|vulkan> <none|borrowed|snapshot> <fixture-dir> <cache-dir> <cache|rebuild>");
+            throw new IllegalArgumentException("Expected <cpu|metal|vulkan> <none|borrowed|snapshot> <fixture-dir> <cooked-dir> <mgi|pack>");
         }
         String backend = args[0];
         String ownership = args[1];
@@ -33,19 +30,19 @@ public final class MeshForgeBackendTiming {
             throw new IllegalArgumentException("Use none for CPU, or borrowed/snapshot for a GPU");
         }
         Path fixtures = Path.of(args[2]);
-        Path caches = Files.createDirectories(Path.of(args[3]));
-        boolean rebuild = switch (args[4]) {
-            case "cache" -> false;
-            case "rebuild" -> true;
-            default -> throw new IllegalArgumentException("Use cache or rebuild");
+        Path cookedDir = Path.of(args[3]);
+        boolean pack = switch (args[4]) {
+            case "mgi" -> false;
+            case "pack" -> true;
+            default -> throw new IllegalArgumentException("Use mgi or pack");
         };
         switch (backend) {
-            case "cpu" -> run(backend, ownership, fixtures, caches, rebuild, null);
+            case "cpu" -> run(backend, ownership, fixtures, cookedDir, pack, null);
             case "metal" -> {
                 var adapter = new MetalProvider().adapters().getFirst();
                 try (var device = adapter.open(); var executor = new MetalGpuUploadExecutor(device)) {
                     System.err.println("Metal device: " + adapter.name());
-                    run(backend, ownership, fixtures, caches, rebuild, executor);
+                    run(backend, ownership, fixtures, cookedDir, pack, executor);
                 }
             }
             case "vulkan" -> {
@@ -56,16 +53,15 @@ public final class MeshForgeBackendTiming {
                     var properties = VkPhysicalDeviceProperties.calloc(stack);
                     VK10.vkGetPhysicalDeviceProperties(ctx.physicalDevice(), properties);
                     System.err.println("Vulkan device: " + properties.deviceNameString() + ", " + executor.mode());
-                    run(backend, ownership, fixtures, caches, rebuild, executor);
+                    run(backend, ownership, fixtures, cookedDir, pack, executor);
                 }
             }
             default -> throw new IllegalArgumentException("Unknown backend: " + backend);
         }
     }
 
-    private static void run(String backend, String ownership, Path fixtures, Path caches, boolean rebuild, GpuUploadExecutor executor)
+    private static void run(String backend, String ownership, Path fixtures, Path cookedDir, boolean pack, GpuUploadExecutor executor)
             throws Exception {
-        var loader = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
         var validator = new DefaultGeometryUploadValidation();
         List<Path> assets;
         try (var files = Files.list(fixtures)) {
@@ -74,21 +70,19 @@ public final class MeshForgeBackendTiming {
         if (assets.isEmpty()) throw new IllegalArgumentException("No OBJ fixtures in " + fixtures);
         System.out.println("source,backend,ownership,asset,bytes,sha256,sample,load_ns,plan_ns,upload_ns,total_ns");
         for (Path asset : assets) {
-            Path cache = caches.resolve(asset.getFileName() + ".mfgc");
-            loader.prebuild(asset, cache, false);
-            var expected = loader.load(asset, cache, false).payload();
+            Path cooked = cookedDir.resolve(MeshFixture.cookedName(asset));
+            var expected = MeshFixture.load(cooked);
             String checksum = digest(expected);
             long bytes = (long) expected.vertexBuffer().remaining()
                     + (expected.indexBytes() == null ? 0 : expected.indexBytes().remaining());
-            int warmup = rebuild ? 3 : 12;
-            int samples = rebuild ? 9 : 30;
+            int warmup = pack ? 3 : 12;
+            int samples = pack ? 9 : 30;
             for (int i = -warmup; i < samples; i++) {
                 long start = System.nanoTime();
-                var loaded = loader.load(asset, cache, rebuild);
+                var payload = MeshFixture.load(pack ? asset : cooked);
                 long ready = System.nanoTime();
                 long planned = ready;
                 long done = ready;
-                var payload = loaded.payload();
                 if (executor != null) {
                     var plan = ownership.equals("borrowed") ? PackedMeshUploads.borrowPlan(payload)
                             : PackedMeshUploads.toApiPlan(payload);
@@ -98,11 +92,9 @@ public final class MeshForgeBackendTiming {
                         validator.validateUploadedResource(plan, mesh, validator.validatePlan(plan));
                     }
                 }
-                var expectedSource = rebuild ? RuntimeGeometryLoader.Source.REBUILT : RuntimeGeometryLoader.Source.CACHE;
-                if (loaded.source() != expectedSource) throw new IllegalStateException("Unexpected source " + loaded.source());
                 if (i == 0 && !digest(payload).equals(checksum)) throw new IllegalStateException("Inconsistent payload");
                 if (i >= 0) {
-                    System.out.printf("%s,%s,%s,%s,%d,%s,%d,%d,%d,%d,%d%n", rebuild ? "rebuild" : "cache", backend, ownership, asset.getFileName(),
+                    System.out.printf("%s,%s,%s,%s,%d,%s,%d,%d,%d,%d,%d%n", pack ? "pack" : "mgi", backend, ownership, asset.getFileName(),
                             bytes, checksum, i, ready - start, planned - ready, done - planned, done - start);
                 }
             }
