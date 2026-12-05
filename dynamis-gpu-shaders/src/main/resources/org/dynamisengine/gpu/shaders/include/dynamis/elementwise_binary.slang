@@ -15,5 +15,5 @@ void DG_ELEMENTWISE_ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThread
     uint4 c = dg_coords(yv, i);
     uint ai = dg_at_broadcast(DG_VIEW4(p, a), c), bi = dg_at_broadcast(DG_VIEW4(p, b), c), yi = dg_at(yv, c);
     if (!dg_in_range(errors, ai, p.aLength, i) || !dg_in_range(errors, bi, p.bLength, i) || !dg_in_range(errors, yi, p.yLength, i)) return;
-    y[yi] = binary(a[ai], b[bi]);
+    y[yi] = binary((IN_PLACE & 1u) != 0 ? y[yi] : a[ai], (IN_PLACE & 2u) != 0 ? y[yi] : b[bi]);
 }

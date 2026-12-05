@@ -17,6 +17,10 @@ primitives="$repo/dynamis-gpu-kernels/src/main/slang"
 java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
   --src "$primitives" --kernels "$primitives/kernels.list" \
   --out "$repo/dynamis-gpu-kernels/src/main/resources/org/dynamisengine/gpu/kernels/kernels"
+geometry="$repo/dynamis-gpu-vectrix/src/main/slang"
+java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
+  --src "$geometry" --kernels "$geometry/kernels.list" \
+  --out "$repo/dynamis-gpu-vectrix/src/main/resources/org/dynamisengine/gpu/vectrix/kernels"
 python3 "$repo/scripts/gen-noise-lattice.py"
 noise="$repo/dynamis-gpu-noise/src/main/slang"
 java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \

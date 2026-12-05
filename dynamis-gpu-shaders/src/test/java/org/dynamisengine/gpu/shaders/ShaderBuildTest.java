@@ -28,6 +28,8 @@ class ShaderBuildTest {
             Path.of("../dynamis-gpu-test/src/main/resources/compute/tiers")),
         new Library(Path.of("../dynamis-gpu-kernels/src/main/slang"),
             Path.of("../dynamis-gpu-kernels/src/main/resources/org/dynamisengine/gpu/kernels/kernels")),
+        new Library(Path.of("../dynamis-gpu-vectrix/src/main/slang"),
+            Path.of("../dynamis-gpu-vectrix/src/main/resources/org/dynamisengine/gpu/vectrix/kernels")),
         new Library(Path.of("../dynamis-gpu-noise/src/main/slang"),
             Path.of("../dynamis-gpu-noise/src/main/resources/org/dynamisengine/gpu/noise/kernels")));
   }
@@ -74,7 +76,7 @@ class ShaderBuildTest {
         [numthreads(64, 1, 1)]
         void nested(uint3 id : SV_DispatchThreadID) { if (id.x < p.count) o[id.x] = p.inner.a; }
         """);
-    var kernels = List.of(new ShaderBuild.Kernel("nested", "nested.slang", "nested", true, true));
+    var kernels = List.of(new ShaderBuild.Kernel("nested", "nested.slang", "nested", true, true, false));
     var e = assertThrows(IllegalArgumentException.class, () -> ShaderBuild.build(new ShaderBuild.Config(src,
         Files.createDirectories(dir.resolve("out")), "kernels.properties", List.of(), List.of(src), kernels, slangc.get())));
     assertTrue(e.getMessage().startsWith("nested: parameter block p field inner is struct;"), e.getMessage());
@@ -83,11 +85,11 @@ class ShaderBuildTest {
   @Test
   void readsTargets(@TempDir Path dir) throws Exception {
     Path list = dir.resolve("kernels.list");
-    Files.writeString(list, "a a.slang a\nb b.slang b spirv # comment\nc c.slang c metal,spirv\n");
+    Files.writeString(list, "a a.slang a\nb b.slang b spirv # comment\nc c.slang c metal,spirv preserve-float32\n");
     var k = ShaderBuild.readKernels(list);
-    assertEquals(new ShaderBuild.Kernel("a", "a.slang", "a", true, true), k.get(0));
-    assertEquals(new ShaderBuild.Kernel("b", "b.slang", "b", true, false), k.get(1));
-    assertEquals(new ShaderBuild.Kernel("c", "c.slang", "c", true, true), k.get(2));
+    assertEquals(new ShaderBuild.Kernel("a", "a.slang", "a", true, true, false), k.get(0));
+    assertEquals(new ShaderBuild.Kernel("b", "b.slang", "b", true, false, false), k.get(1));
+    assertEquals(new ShaderBuild.Kernel("c", "c.slang", "c", true, true, true), k.get(2));
     Files.writeString(list, "d d.slang d glsl\n");
     assertThrows(IllegalArgumentException.class, () -> ShaderBuild.readKernels(list));
   }

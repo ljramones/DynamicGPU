@@ -2,6 +2,8 @@
 #include "dynamis/kit.slang"
 
 [vk::constant_id(0)] const uint OP = 0;
+// Bit 0 reads the first input from the output binding; bit 1 does the same for the second.
+[vk::constant_id(1)] const uint IN_PLACE = 0;
 
 struct UnaryParams
 {
