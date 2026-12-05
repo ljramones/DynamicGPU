@@ -30,9 +30,14 @@ class PackedMeshUploadHardwareTest {
   @EnabledIfSystemProperty(named = "meshforge.upload.backend", matches = "vulkan")
   void uploadsOwnedAndBorrowedOnVulkan() throws Exception {
     VulkanLoaderBootstrap.bootstrap();
-    try (var ctx = VulkanHarnessContext.create();
-         var executor = new VulkanGpuUploadExecutor(ctx.device(), ctx.physicalDevice(), ctx.commandPool(), ctx.graphicsQueue())) {
-      check(executor);
+    try (var ctx = VulkanHarnessContext.create()) {
+      for (var mode : List.of(VulkanGpuUploadExecutor.UploadPathMode.SIMPLE,
+                              VulkanGpuUploadExecutor.UploadPathMode.OPTIMIZED)) {
+        try (var executor = new VulkanGpuUploadExecutor(ctx.device(), ctx.physicalDevice(),
+            ctx.commandPool(), ctx.graphicsQueue(), mode)) {
+          check(executor);
+        }
+      }
     }
   }
 

@@ -15,7 +15,7 @@ import org.dynamisengine.meshforge.pack.buffer.PackedMeshView;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 
 /**
- * Converts MeshForge runtime payloads into DynamisGPU upload plans with shader locations in MeshForge layout order.
+ * Converts MeshForge packed geometry into vertex and index upload plans using MeshForge layout order.
  */
 public final class PackedMeshUploads {
   private PackedMeshUploads() {}
