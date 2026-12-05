@@ -54,7 +54,7 @@ org.dynamisengine:dynamis-gpu-metal:{version} or
 org.dynamisengine:dynamis-gpu-vulkan:{version}.
 The dynamis-gpu-test artifact contains optional mocks and conformance tests.
 The dynamis-gpu-shaders artifact is the build-time Slang shader tool (ShaderBuild).
-The dynamis-gpu-vectrix artifact writes GPU data from Vectrix types. It depends on
+Meshlet visibility needs vectrix-core at runtime. The dynamis-gpu-vectrix artifact writes GPU data from Vectrix types. It depends on
 org.dynamisengine:vectrix-core and vectrix-render 4.1.0, and dynamis-gpu-primitives on
 vectrix-ml 4.1.0 (its block quantization). Vectrix is distributed through its GitHub release
 (https://github.com/ljramones/vectrix/releases/tag/v4.1.0), not Maven Central: install its

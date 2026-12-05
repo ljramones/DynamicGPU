@@ -40,9 +40,7 @@ public final class GpuDrivenClusterVisibilityValidationHarness implements AutoCl
     long indirectNanos;
     try {
       long stageStart = System.nanoTime();
-      flags =
-          visibilityCapability.execute(
-              new MeshletVisibilityWork(work.boundsResource(), work.meshletCount(), work.frustum()));
+      flags = visibilityCapability.execute(work.visibilityWork());
       visibilityNanos = System.nanoTime() - stageStart;
 
       stageStart = System.nanoTime();

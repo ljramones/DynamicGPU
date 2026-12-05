@@ -1,5 +1,9 @@
 package org.dynamisengine.gpu.vulkan.compute;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+import org.dynamisengine.vectrix.geometry.FrustumIntersection;
+import org.dynamisengine.vectrix.geometry.CullingKernels;
+
 import static org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 
 import java.nio.ByteBuffer;
@@ -123,7 +127,7 @@ public final class VulkanMeshletVisibilityCapability implements MeshletVisibilit
     ByteBuffer boundsBytes = boundsPayload.boundsBytes().order(ByteOrder.LITTLE_ENDIAN);
     int boundsOffsetFloats = boundsPayload.boundsOffsetFloats();
     int boundsStrideFloats = boundsPayload.boundsStrideFloats();
-    float[] planes = work.frustum().planes24();
+    FrustumPlanes planes = work.frustum();
 
     for (int meshletIndex = 0; meshletIndex < meshletCount; meshletIndex++) {
       int byteIndex = (boundsOffsetFloats + (meshletIndex * boundsStrideFloats)) * Float.BYTES;
@@ -133,35 +137,12 @@ public final class VulkanMeshletVisibilityCapability implements MeshletVisibilit
       float maxX = boundsBytes.getFloat(byteIndex + (3 * Float.BYTES));
       float maxY = boundsBytes.getFloat(byteIndex + (4 * Float.BYTES));
       float maxZ = boundsBytes.getFloat(byteIndex + (5 * Float.BYTES));
-      flags.put((byte) (isVisible(minX, minY, minZ, maxX, maxY, maxZ, planes) ? 1 : 0));
+      int classification = CullingKernels.classifyAabb(planes, minX, minY, minZ, maxX, maxY, maxZ);
+      flags.put((byte) (classification == FrustumIntersection.OUTSIDE ? 0 : 1));
     }
 
     flags.flip();
     return flags;
-  }
-
-  private static boolean isVisible(
-      float minX,
-      float minY,
-      float minZ,
-      float maxX,
-      float maxY,
-      float maxZ,
-      float[] planes24) {
-    for (int i = 0; i < planes24.length; i += 4) {
-      float a = planes24[i];
-      float b = planes24[i + 1];
-      float c = planes24[i + 2];
-      float d = planes24[i + 3];
-
-      float px = a >= 0f ? maxX : minX;
-      float py = b >= 0f ? maxY : minY;
-      float pz = c >= 0f ? maxZ : minZ;
-      if ((a * px) + (b * py) + (c * pz) + d < 0f) {
-        return false;
-      }
-    }
-    return true;
   }
 
   private void ensureOpen() {

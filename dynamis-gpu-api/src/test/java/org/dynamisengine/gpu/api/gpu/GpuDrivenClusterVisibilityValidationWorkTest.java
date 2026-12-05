@@ -1,5 +1,7 @@
 package org.dynamisengine.gpu.api.gpu;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -18,7 +20,7 @@ class GpuDrivenClusterVisibilityValidationWorkTest {
   @Test
   void forAllMeshletsUsesBoundsCount() {
     GpuMeshletBoundsResource bounds = createBoundsResource(2);
-    MeshletVisibilityFrustum frustum = MeshletVisibilityFrustum.of(new float[24]);
+    FrustumPlanes frustum = new FrustumPlanes();
     GpuMeshletDrawMetadataPayload metadata =
         GpuMeshletDrawMetadataPayload.of(new int[] {1, 1}, new int[] {0, 1}, new int[] {0, 0});
 
@@ -30,7 +32,7 @@ class GpuDrivenClusterVisibilityValidationWorkTest {
   @Test
   void rejectsInsufficientDrawMetadata() {
     GpuMeshletBoundsResource bounds = createBoundsResource(2);
-    MeshletVisibilityFrustum frustum = MeshletVisibilityFrustum.of(new float[24]);
+    FrustumPlanes frustum = new FrustumPlanes();
     GpuMeshletDrawMetadataPayload metadata =
         GpuMeshletDrawMetadataPayload.of(new int[] {1}, new int[] {0}, new int[] {0});
 

@@ -26,7 +26,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
 ## Modules
 - `dynamis-gpu-api`: public GPU contracts (`org.dynamisengine.gpu.api`)
 - `dynamis-gpu-vectrix`: GPU data written from Vectrix types (transform layouts and writers, instance
-  submission); the only module that depends on Vectrix. See [GPU data layouts](docs/gpu-data-layouts.md), which
+  submission). Meshlet visibility accepts Vectrix frustum planes. See [GPU data layouts](docs/gpu-data-layouts.md), which
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
 - `dynamis-gpu-primitives`: throughput kernels (`GemmF16`, `Softmax`, `AttentionF16`), accuracy-bounded;
   see [Throughput primitives](docs/primitives.md)

@@ -18,7 +18,7 @@ This is implemented with existing pull-compatible capabilities and validated by 
 Inputs:
 
 - `GpuMeshletBoundsResource`
-- `MeshletVisibilityFrustum`
+- `org.dynamisengine.vectrix.geometry.FrustumPlanes`
 - `GpuMeshletDrawMetadataPayload`
 - meshlet count
 

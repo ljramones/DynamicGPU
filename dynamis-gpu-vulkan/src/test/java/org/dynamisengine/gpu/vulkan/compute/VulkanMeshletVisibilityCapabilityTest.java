@@ -1,5 +1,8 @@
 package org.dynamisengine.gpu.vulkan.compute;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+import org.dynamisengine.vectrix.core.Matrix4f;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -9,7 +12,6 @@ import org.dynamisengine.gpu.api.buffer.GpuBuffer;
 import org.dynamisengine.gpu.api.buffer.GpuBufferHandle;
 import org.dynamisengine.gpu.api.buffer.GpuBufferUsage;
 import org.dynamisengine.gpu.api.buffer.GpuMemoryLocation;
-import org.dynamisengine.gpu.api.gpu.MeshletVisibilityFrustum;
 import org.dynamisengine.gpu.api.gpu.MeshletVisibilityWork;
 import org.dynamisengine.gpu.api.resource.GpuMeshletBoundsPayload;
 import org.dynamisengine.gpu.api.resource.GpuMeshletBoundsResource;
@@ -17,27 +19,11 @@ import org.dynamisengine.gpu.api.resource.GpuMeshletVisibilityFlagsResource;
 import org.junit.jupiter.api.Test;
 
 class VulkanMeshletVisibilityCapabilityTest {
-  private static final MeshletVisibilityFrustum ALWAYS_VISIBLE_FRUSTUM =
-      MeshletVisibilityFrustum.of(
-          new float[] {
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f
-          });
+  private static final FrustumPlanes ALWAYS_VISIBLE_FRUSTUM =
+      new FrustumPlanes();
 
-  private static final MeshletVisibilityFrustum ALWAYS_CULLED_FRUSTUM =
-      MeshletVisibilityFrustum.of(
-          new float[] {
-            1f, 0f, 0f, -10f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f,
-            0f, 0f, 0f, 1f
-          });
+  private static final FrustumPlanes ALWAYS_CULLED_FRUSTUM =
+      new FrustumPlanes().set(new Matrix4f().setOrthoLH(10f, 20f, -10f, 10f, -10f, 10f));
 
   @Test
   void computesMixedVisibilityFlags() throws Exception {

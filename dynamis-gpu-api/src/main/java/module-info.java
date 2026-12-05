@@ -1,4 +1,5 @@
 module org.dynamisengine.gpu.api {
+    requires static org.dynamisengine.vectrix;
     exports org.dynamisengine.gpu.api;
     exports org.dynamisengine.gpu.api.compute;
     exports org.dynamisengine.gpu.api.compute.kit;
