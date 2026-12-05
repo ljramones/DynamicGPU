@@ -28,10 +28,11 @@ public final class GpuMeshResource implements AutoCloseable {
     this.vertexBuffer = Objects.requireNonNull(vertexBuffer, "vertexBuffer");
     this.vertexLayout = Objects.requireNonNull(vertexLayout, "vertexLayout");
     Objects.requireNonNull(submeshes, "submeshes");
-    if (submeshes.isEmpty()) {
-      throw new IllegalArgumentException("submeshes must not be empty");
+    boolean emptyIndexed = indexType != null && indexBuffer == null && submeshes.isEmpty();
+    if (submeshes.isEmpty() && !emptyIndexed) {
+      throw new IllegalArgumentException("only an empty indexed mesh may have no draw ranges");
     }
-    if ((indexBuffer == null) != (indexType == null)) {
+    if (!emptyIndexed && (indexBuffer == null) != (indexType == null)) {
       throw new IllegalArgumentException("indexBuffer and indexType must both be present or both be absent");
     }
     this.indexBuffer = indexBuffer;
@@ -43,6 +44,7 @@ public final class GpuMeshResource implements AutoCloseable {
     return vertexBuffer;
   }
 
+  /** A mesh with zero logical indices has no native index allocation. */
   public GpuBuffer indexBuffer() {
     return indexBuffer;
   }
@@ -60,7 +62,7 @@ public final class GpuMeshResource implements AutoCloseable {
   }
 
   public boolean isIndexed() {
-    return indexBuffer != null;
+    return indexType != null;
   }
 
   public synchronized boolean isClosed() {

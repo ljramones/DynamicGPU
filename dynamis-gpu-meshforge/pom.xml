@@ -18,8 +18,8 @@
     </dependency>
     <dependency>
       <groupId>org.dynamisengine</groupId>
-      <artifactId>meshforge-runtime</artifactId>
-      <version>1.3.0</version>
+      <artifactId>meshforge</artifactId>
+      <version>${meshforge.version}</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

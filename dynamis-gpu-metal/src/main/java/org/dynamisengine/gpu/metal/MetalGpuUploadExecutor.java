@@ -58,7 +58,7 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
         boolean complete = false;
         try (var encoder = device.encoder()) {
             vertices = stage(encoder, plan.vertexData(), GpuBufferUsage.VERTEX);
-            if (plan.indexData() != null) {
+            if (plan.indexData() != null && plan.indexData().hasRemaining()) {
                 indices = stage(encoder, plan.indexData(), GpuBufferUsage.INDEX);
             }
             try (var submission = device.queue().submit(encoder)) {

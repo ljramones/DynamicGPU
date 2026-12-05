@@ -11,17 +11,17 @@ import org.dynamisengine.gpu.api.layout.VertexAttribute;
 import org.dynamisengine.gpu.api.layout.VertexFormat;
 import org.dynamisengine.gpu.api.layout.VertexLayout;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMeshView;
 import org.dynamisengine.meshforge.pack.buffer.PackedMesh;
 
 /**
  * Converts MeshForge runtime payloads into DynamisGPU upload plans with shader locations in MeshForge layout order.
  */
-public final class MeshForgeRuntimePlanAdapter {
-  private MeshForgeRuntimePlanAdapter() {}
+public final class PackedMeshUploads {
+  private PackedMeshUploads() {}
 
   /** Copies the remaining bytes so the caller can immediately reuse the source workspace. */
-  public static GpuGeometryUploadPlan toApiPlan(RuntimeGeometryPayload payload) {
+  public static GpuGeometryUploadPlan toApiPlan(PackedMeshView payload) {
     return plan(payload, true);
   }
 
@@ -30,14 +30,14 @@ public final class MeshForgeRuntimePlanAdapter {
    * until the consuming upload completes, including any time spent waiting in an upload queue.
    * Changing a source buffer's position or limit after this call does not affect the plan.
    */
-  public static GpuGeometryUploadPlan borrowPlan(RuntimeGeometryPayload payload) {
+  public static GpuGeometryUploadPlan borrowPlan(PackedMeshView payload) {
     return plan(payload, false);
   }
 
-  private static GpuGeometryUploadPlan plan(RuntimeGeometryPayload payload, boolean snapshot) {
+  private static GpuGeometryUploadPlan plan(PackedMeshView payload, boolean snapshot) {
     Objects.requireNonNull(payload, "payload");
     VertexLayout vertexLayout = mapLayout(payload.layout());
-    if ((long) payload.vertexCount() * vertexLayout.strideBytes() != payload.vertexBytes().remaining()) {
+    if ((long) payload.vertexCount() * vertexLayout.strideBytes() != payload.vertexBuffer().remaining()) {
       throw new IllegalArgumentException("vertexCount and stride must match the packed vertex bytes");
     }
     IndexType indexType = payload.indexType() == null ? null : mapIndexType(payload.indexType());
@@ -52,7 +52,7 @@ public final class MeshForgeRuntimePlanAdapter {
 
     int drawCount = indexType == null ? payload.vertexCount() : payload.indexCount();
     List<SubmeshRange> submeshes = new ArrayList<>(payload.submeshes().size());
-    if (payload.submeshes().isEmpty()) {
+    if (payload.submeshes().isEmpty() && drawCount > 0) {
       submeshes.add(new SubmeshRange(0, drawCount, 0));
     }
     for (PackedMesh.SubmeshRange range : payload.submeshes()) {
@@ -64,7 +64,7 @@ public final class MeshForgeRuntimePlanAdapter {
         submeshes.add(new SubmeshRange(range.firstIndex(), range.indexCount(), 0));
       }
     }
-    return new GpuGeometryUploadPlan(bytes(payload.vertexBytes(), snapshot),
+    return new GpuGeometryUploadPlan(bytes(payload.vertexBuffer(), snapshot),
         indices == null ? null : bytes(indices, snapshot), vertexLayout, indexType, submeshes);
   }
 

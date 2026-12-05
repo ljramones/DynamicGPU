@@ -306,7 +306,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
               GpuBufferUsage.VERTEX,
               GpuMemoryLocation.DEVICE_LOCAL);
 
-      if (plan.indexData() != null) {
+      if (plan.indexData() != null && plan.indexData().hasRemaining()) {
         ByteBuffer indexBytes = plan.indexData();
         VulkanBufferAlloc indexAlloc =
             VulkanBufferOps.createDeviceLocalBufferWithStaging(
@@ -546,7 +546,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
     private static PlanSizing from(GpuGeometryUploadPlan plan) {
       int vertexBytes = plan.vertexData().remaining();
       ByteBuffer indexData = plan.indexData();
-      boolean hasIndexData = indexData != null;
+      boolean hasIndexData = indexData != null && indexData.hasRemaining();
       int indexBytes = hasIndexData ? indexData.remaining() : 0;
       long chunkPadding = hasIndexData ? 32L : 16L;
       return new PlanSizing(plan, vertexBytes, indexBytes, hasIndexData, vertexBytes + indexBytes + chunkPadding);

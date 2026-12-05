@@ -95,6 +95,7 @@ public final class DefaultGeometryUploadValidation implements GeometryUploadVali
     if (resource.indexType() != summary.indexType()) {
       throw new IllegalStateException("uploaded index type differs from plan");
     }
+    if (!plan.indexData().hasRemaining() && resource.indexBuffer() == null) return;
     if (resource.indexBuffer().sizeBytes() != plan.indexData().remaining()) {
       throw new IllegalStateException("uploaded index buffer size differs from plan payload");
     }

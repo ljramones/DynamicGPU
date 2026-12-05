@@ -7,12 +7,12 @@ import java.util.HexFormat;
 import java.util.List;
 import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 import org.dynamisengine.gpu.bench.ingest.DefaultGeometryUploadValidation;
-import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
+import org.dynamisengine.gpu.meshforge.PackedMeshUploads;
 import org.dynamisengine.gpu.metal.MetalGpuUploadExecutor;
 import org.dynamisengine.gpu.metal.MetalProvider;
 import org.dynamisengine.gpu.vulkan.upload.VulkanGpuUploadExecutor;
 import org.dynamisengine.meshforge.api.Packers;
-import org.dynamisengine.meshforge.runtime.RuntimeGeometryPayload;
+import org.dynamisengine.meshforge.pack.buffer.PackedMeshView;
 import org.dynamisengine.meshforge.runtime.cache.RuntimeGeometryLoader;
 import org.dynamisengine.meshforge.loader.MeshLoaders;
 import org.lwjgl.system.MemoryStack;
@@ -65,7 +65,7 @@ public final class MeshForgeBackendTiming {
 
     private static void run(String backend, String ownership, Path fixtures, Path caches, boolean rebuild, GpuUploadExecutor executor)
             throws Exception {
-        var loader = new RuntimeGeometryLoader(MeshLoaders.defaultsFast(), Packers.realtimeFast());
+        var loader = new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
         var validator = new DefaultGeometryUploadValidation();
         List<Path> assets;
         try (var files = Files.list(fixtures)) {
@@ -78,7 +78,7 @@ public final class MeshForgeBackendTiming {
             loader.prebuild(asset, cache, false);
             var expected = loader.load(asset, cache, false).payload();
             String checksum = digest(expected);
-            long bytes = (long) expected.vertexBytes().remaining()
+            long bytes = (long) expected.vertexBuffer().remaining()
                     + (expected.indexBytes() == null ? 0 : expected.indexBytes().remaining());
             int warmup = rebuild ? 3 : 12;
             int samples = rebuild ? 9 : 30;
@@ -90,8 +90,8 @@ public final class MeshForgeBackendTiming {
                 long done = ready;
                 var payload = loaded.payload();
                 if (executor != null) {
-                    var plan = ownership.equals("borrowed") ? MeshForgeRuntimePlanAdapter.borrowPlan(payload)
-                            : MeshForgeRuntimePlanAdapter.toApiPlan(payload);
+                    var plan = ownership.equals("borrowed") ? PackedMeshUploads.borrowPlan(payload)
+                            : PackedMeshUploads.toApiPlan(payload);
                     planned = System.nanoTime();
                     try (var mesh = executor.upload(plan)) {
                         done = System.nanoTime();
@@ -109,9 +109,9 @@ public final class MeshForgeBackendTiming {
         }
     }
 
-    private static String digest(RuntimeGeometryPayload payload) throws Exception {
+    private static String digest(PackedMeshView payload) throws Exception {
         var hash = MessageDigest.getInstance("SHA-256");
-        hash.update(payload.vertexBytes().duplicate());
+        hash.update(payload.vertexBuffer().duplicate());
         if (payload.indexBytes() != null) hash.update(payload.indexBytes().duplicate());
         return HexFormat.of().formatHex(hash.digest());
     }

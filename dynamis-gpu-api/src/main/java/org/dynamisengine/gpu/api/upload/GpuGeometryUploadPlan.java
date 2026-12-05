@@ -11,7 +11,7 @@ import org.dynamisengine.gpu.api.layout.VertexLayout;
  * Opaque packed geometry payload plus explicit layout metadata.
  *
  * @param vertexData packed vertex bytes
- * @param indexData optional packed index bytes for indexed meshes
+ * @param indexData optional packed index bytes, empty for an indexed mesh with zero draw ranges
  * @param vertexLayout vertex attribute layout metadata
  * @param indexType optional index element type; required when indexData is present
  * @param submeshes draw ranges encoded against the packed geometry buffers
@@ -30,11 +30,9 @@ public record GpuGeometryUploadPlan(
     if (!vertexData.hasRemaining()) {
       throw new IllegalArgumentException("vertexData must not be empty");
     }
-    if (submeshes.isEmpty()) {
-      throw new IllegalArgumentException("submeshes must not be empty");
-    }
-    if (indexData != null && !indexData.hasRemaining()) {
-      throw new IllegalArgumentException("indexData must be null or non-empty");
+    boolean emptyIndexed = indexData != null && !indexData.hasRemaining();
+    if (submeshes.isEmpty() != emptyIndexed) {
+      throw new IllegalArgumentException("only an empty index stream may have no draw ranges");
     }
     if ((indexData == null) != (indexType == null)) {
       throw new IllegalArgumentException("indexData and indexType must both be present or both be absent");

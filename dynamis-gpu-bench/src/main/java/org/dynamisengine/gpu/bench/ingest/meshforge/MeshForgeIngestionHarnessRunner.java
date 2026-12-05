@@ -6,7 +6,7 @@ import java.util.Objects;
 import org.dynamisengine.gpu.api.error.GpuException;
 import org.dynamisengine.gpu.api.resource.GpuMeshResource;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
-import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
+import org.dynamisengine.gpu.meshforge.PackedMeshUploads;
 import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 import org.dynamisengine.gpu.bench.ingest.GeometryUploadValidation;
 import org.dynamisengine.gpu.bench.ingest.ValidationSummary;
@@ -65,7 +65,7 @@ public final class MeshForgeIngestionHarnessRunner {
     long loadEnd = System.nanoTime();
 
     long bridgeStart = System.nanoTime();
-    GpuGeometryUploadPlan plan = MeshForgeRuntimePlanAdapter.borrowPlan(loaded.payload());
+    GpuGeometryUploadPlan plan = PackedMeshUploads.borrowPlan(loaded.payload());
     ValidationSummary summary = validation.validatePlan(plan);
     long bridgeEnd = System.nanoTime();
 
@@ -110,7 +110,7 @@ public final class MeshForgeIngestionHarnessRunner {
     long loadEnd = System.nanoTime();
 
     long bridgeStart = System.nanoTime();
-    GpuGeometryUploadPlan plan = MeshForgeRuntimePlanAdapter.borrowPlan(loaded.payload());
+    GpuGeometryUploadPlan plan = PackedMeshUploads.borrowPlan(loaded.payload());
     ValidationSummary summary = validation.validatePlan(plan);
     long bridgeEnd = System.nanoTime();
     long totalEnd = System.nanoTime();
