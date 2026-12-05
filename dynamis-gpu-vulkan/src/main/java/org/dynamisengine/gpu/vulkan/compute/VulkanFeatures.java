@@ -17,13 +17,14 @@ import static org.lwjgl.vulkan.VK11.*;
  */
 record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean storage16, boolean float16, boolean int8,
         boolean storage8, boolean int64Atomics, boolean float32AtomicAdd, int subgroupOperations, int minSubgroupSize,
-        int maxSubgroupSize, boolean vulkan12, boolean timelineSemaphore) {
+        int maxSubgroupSize, boolean vulkan12, boolean timelineSemaphore, boolean floatControlsExtension,
+        boolean preserveFloat16, boolean preserveFloat32, boolean preserveFloat64) {
     static final String ATOMIC_FLOAT = "VK_EXT_shader_atomic_float";
     private static final String SIZE_CONTROL = "VK_EXT_subgroup_size_control";
 
     /** Optional host-device features cannot be inferred from physical support. Use core operations only. */
     static VulkanFeatures baseline() {
-        return new VulkanFeatures(false, false, false, false, false, false, false, false, false, 0, 1, 1, false, false);
+        return new VulkanFeatures(false, false, false, false, false, false, false, false, false, 0, 1, 1, false, false, false, false, false, false);
     }
 
     /** The device's supported features, given the instance's API version. */
@@ -48,11 +49,15 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
             vkGetPhysicalDeviceFeatures2(physical, f2);
             var core = f2.features();
 
+            boolean floatControlsExtension = !v12 && VulkanProvider.extension(physical, KHRShaderFloatControls.VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME);
+            var floatControls = VkPhysicalDeviceFloatControlsProperties.calloc(stack).sType$Default();
             var p2 = VkPhysicalDeviceProperties2.calloc(stack).sType$Default();
             var subgroup = VkPhysicalDeviceSubgroupProperties.calloc(stack).sType$Default();
             var sizes = VkPhysicalDeviceSubgroupSizeControlProperties.calloc(stack).sType$Default();
             boolean sizeControl = v13 || VulkanProvider.extension(physical, SIZE_CONTROL);
-            if (sizeControl) { subgroup.pNext(sizes.address()); }
+            long propertiesNext = v12 || floatControlsExtension ? floatControls.address() : 0;
+            if (sizeControl) { sizes.pNext(propertiesNext); propertiesNext = sizes.address(); }
+            subgroup.pNext(propertiesNext);
             p2.pNext(subgroup.address());
             vkGetPhysicalDeviceProperties2(physical, p2);
             int operations = (subgroup.supportedStages() & VK_SHADER_STAGE_COMPUTE_BIT) != 0 ? subgroup.supportedOperations() : 0;
@@ -65,7 +70,9 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
             return new VulkanFeatures(core.shaderInt64(), core.shaderInt16(), core.shaderFloat64(), storage16,
                     v12 && f12.shaderFloat16(), v12 && f12.shaderInt8(), storage8,
                     v12 && f12.shaderBufferInt64Atomics(), atomicFloat && af.shaderBufferFloat32AtomicAdd(),
-                    operations, min, max, v12, v12 && f12.timelineSemaphore());
+                    operations, min, max, v12, v12 && f12.timelineSemaphore(), floatControlsExtension,
+                    floatControls.shaderSignedZeroInfNanPreserveFloat16(), floatControls.shaderSignedZeroInfNanPreserveFloat32(),
+                    floatControls.shaderSignedZeroInfNanPreserveFloat64());
         }
     }
 
@@ -88,13 +95,19 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
             if ((subgroupOperations & VK_SUBGROUP_FEATURE_BALLOT_BIT) != 0) s.add(GpuCapabilities.SUBGROUP_BALLOT);
             if ((subgroupOperations & VK_SUBGROUP_FEATURE_SHUFFLE_BIT) != 0) s.add(GpuCapabilities.SUBGROUP_SHUFFLE);
         }
+        if (preserveFloat32) s.add(GpuCapabilities.SIGNED_ZERO_INF_NAN_PRESERVE_FP32);
         if (float32AtomicAdd) s.add(GpuCapabilities.ATOMIC_FLOAT32_ADD);
         if (int64 && int64Atomics) s.add(GpuCapabilities.ATOMIC_INT64);
         return s;
     }
 
     /** The extensions to enable for these features (besides portability). */
-    List<String> extensions() { return float32AtomicAdd ? List.of(ATOMIC_FLOAT) : List.of(); }
+    List<String> extensions() {
+        List<String> extensions = new ArrayList<>();
+        if (float32AtomicAdd) extensions.add(ATOMIC_FLOAT);
+        if (floatControlsExtension) extensions.add(KHRShaderFloatControls.VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME);
+        return extensions;
+    }
 
     /** A feature chain enabling exactly the supported features DynamisGPU reports, for {@code VkDeviceCreateInfo.pNext}. */
     long enableChain(MemoryStack stack) {
@@ -134,6 +147,7 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
         m.put(4434, storage16);             // UniformAndStorageBuffer16BitAccess
         m.put(4435, false);                 // StoragePushConstant16 (not enabled)
         m.put(4436, false);                 // StorageInputOutput16
+        m.put(4466, preserveFloat16 || preserveFloat32 || preserveFloat64); // SignedZeroInfNanPreserve
         m.put(4448, storage8);              // StorageBuffer8BitAccess
         m.put(4449, storage8);              // UniformAndStorageBuffer8BitAccess
         m.put(4450, false);                 // StoragePushConstant8 (not enabled)
@@ -153,6 +167,23 @@ record VulkanFeatures(boolean int64, boolean int16, boolean float64, boolean sto
     void checkModule(byte[] spirv, String entryPoint) {
         var gated = gated(); List<Integer> missing = new ArrayList<>();
         for (int capability : declaredCapabilities(spirv)) if (Boolean.FALSE.equals(gated.get(capability))) missing.add(capability);
+        var words = ByteBuffer.wrap(spirv).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+        for (int i = 5; i < words.limit(); ) {
+            int word = words.get(i), count = word >>> 16;
+            if (count == 0 || count > words.limit() - i) throw new ComputeException(ComputeException.Code.INVALID_ARGUMENT, "Malformed SPIR-V instruction");
+            if ((word & 0xFFFF) == 16 && count == 4 && words.get(i + 2) == 4461) {
+                int width = words.get(i + 3);
+                boolean supported = switch (width) {
+                    case 16 -> preserveFloat16;
+                    case 32 -> preserveFloat32;
+                    case 64 -> preserveFloat64;
+                    default -> false;
+                };
+                if (!supported) throw new ComputeException(ComputeException.Code.UNSUPPORTED, "SPIR-V module for " + entryPoint
+                        + " requires shaderSignedZeroInfNanPreserveFloat" + width);
+            }
+            i += count;
+        }
         if (!missing.isEmpty())
             throw new ComputeException(ComputeException.Code.UNSUPPORTED, "SPIR-V module for " + entryPoint
                     + " declares capabilities " + missing + " that this Vulkan device does not enable");
