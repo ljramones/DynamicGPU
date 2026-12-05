@@ -24,6 +24,7 @@
 package org.dynamisengine.gpu.kernels;
 
 import org.dynamisengine.gpu.api.compute.kit.KernelDispatch;
+import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -240,9 +241,16 @@ public final class GpuBlasf implements AutoCloseable {
         return reduce(encoder, OP_DOT, x, xOff, y, yOff, n, out, outOff, scratch, scratchOff, MODE_RESULT, 0);
     }
 
+    /** The bitwise reference for the level-one BLAS sum. */
+    public static AccuracyContract sumContract() {
+        return new AccuracyContract("GpuBlasf.sum", List.of("FP32"), "eight FP32 lanes per 256-element block, pairwise block sums",
+                "FP32", AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Blasf.sum");
+    }
+
     /**
      * Records {@code out[outOff] = Σ x[i]}, {@code Blasf.sum} of {@code n} elements from {@code xOff} (0 for
-     * {@code n == 0}). All arguments are checked before anything is recorded.
+     * {@code n == 0}). Each block of 256 elements uses eight interleaved running totals; block results combine pairwise.
+     * {@link Reduce#rows} with {@link Reduce.Op#SUM} provides the 256-lane row-tree order. All arguments are checked before anything is recorded.
      *
      * @param encoder the encoder to record into
      * @param x the input
@@ -266,7 +274,8 @@ public final class GpuBlasf implements AutoCloseable {
 
     /**
      * Records {@code out[outOff] = Σ |x[i]|}, {@code Blasf.asum} of {@code n} elements from {@code xOff} (0 for
-     * {@code n == 0}). All arguments are checked before anything is recorded.
+     * {@code n == 0}). Each block of 256 elements uses eight interleaved running totals; block results combine pairwise.
+     * {@link Reduce#rows} with {@link Reduce.Op#SUM} provides the 256-lane row-tree order. All arguments are checked before anything is recorded.
      *
      * @param encoder the encoder to record into
      * @param x the input

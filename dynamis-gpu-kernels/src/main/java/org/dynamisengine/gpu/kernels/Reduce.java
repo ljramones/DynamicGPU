@@ -74,7 +74,11 @@ public final class Reduce implements AutoCloseable {
                 debug.constants(Map.of("OP", o.ordinal())))))).get(0);
     }
 
-    /** Records {@code y[..] = op over the last dimension of x[..]}. */
+    /**
+     * Records a reduction over the last dimension. SUM folds every 256th column into the same lane, then
+     * combines lanes at decreasing distances from 128 to 1. For the eight-accumulator BLAS order use
+     * {@link GpuBlasf#sum}.
+     */
     public GpuCommandEncoder rows(GpuCommandEncoder encoder, Op op, GpuBuffer x, StridedView xv, GpuBuffer y, StridedView yv) {
         Checks.notNull(op, "op");
         var x4 = xv.withRank(4);
@@ -267,7 +271,7 @@ public final class Reduce implements AutoCloseable {
                 ? "bit for bit Reduce.reference; against the exact sum, |err| <= (ceil(n / 256) + 8) u sum |x| (first order)"
                 : "bit for bit Reduce.reference, which is the exact " + op.name().toLowerCase() + " (Java Math semantics)";
         return new AccuracyContract("Reduce " + op, List.of("FP32"), op == Op.SUM ? "FP32" : "none", "FP32", Order.FIXED,
-                new Bound(Bound.Kind.EXACT, 0, formula), "Reduce.reference");
+                new Bound(Bound.Kind.EXACT, 0, formula), op == Op.SUM ? "Reduce.reference(SUM)" : "Reduce.reference");
     }
 
     /** The accuracy contract of argmax: exact. */

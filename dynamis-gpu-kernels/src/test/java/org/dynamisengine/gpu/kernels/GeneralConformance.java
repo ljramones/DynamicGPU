@@ -93,6 +93,45 @@ abstract class GeneralConformance {
         }
     }
 
+    private static float[] cancellationAcrossEightLanes() {
+        float[] input = new float[17];
+        input[0] = 0x1p24f;
+        input[8] = 1f;
+        input[16] = -0x1p24f;
+        return input;
+    }
+
+    @Test void blasSumUsesEightAccumulators() {
+        float[] input = cancellationAcrossEightLanes();
+        assertSameBits(0f, Blasf.sum(input, 0, input.length), "CPU BLAS reference");
+        assertEquals("Blasf.sum", GpuBlasf.sumContract().reference());
+        try (var blas = new GpuBlasf(device); var x = buffer(4L * input.length); var out = buffer(4);
+             var scratch = buffer(4L * GpuBlasf.scratchSize(input.length)); var e = device.encoder()) {
+            e.upload(x, bytes(input));
+            blas.sum(e, x, 0, input.length, out, 0, scratch, 0);
+            var result = e.download(out);
+            try (var submission = device.queue().submit(e)) { assertTrue(submission.await(WAIT)); }
+            assertSameBits(0f, floats(result)[0], "BLAS sum");
+        }
+    }
+
+    @Test void rowSumUsesTheLaneTree() {
+        float[] input = cancellationAcrossEightLanes();
+        var row = StridedView.matrix(1, input.length);
+        var scalar = StridedView.contiguous(1);
+        float[] expected = new float[1];
+        Reduce.reference(Reduce.Op.SUM, input, row, expected, scalar);
+        assertSameBits(1f, expected[0], "CPU row reference");
+        assertEquals("Reduce.reference(SUM)", Reduce.contract(Reduce.Op.SUM).reference());
+        try (var reduce = Reduce.create(device); var x = buffer(4L * input.length); var out = buffer(4); var e = device.encoder()) {
+            e.upload(x, bytes(input));
+            reduce.rows(e, Reduce.Op.SUM, x, row, out, scalar);
+            var result = e.download(out);
+            try (var submission = device.queue().submit(e)) { assertTrue(submission.await(WAIT)); }
+            assertSameBits(1f, floats(result)[0], "row sum");
+        }
+    }
+
     @Test void reproducibleTranscendentalsMatchVectrix() {
         var options = new KitOptions(true, false);
         float[] input = random(8191, 42, 8, true);
