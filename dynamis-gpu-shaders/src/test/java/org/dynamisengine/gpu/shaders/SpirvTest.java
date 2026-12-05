@@ -21,6 +21,8 @@ class SpirvTest {
     byte[] name = "GLSL.std.450\0\0\0\0".getBytes(StandardCharsets.US_ASCII); // 16 bytes = 4 words
     ByteBuffer nb = ByteBuffer.wrap(name).order(ByteOrder.LITTLE_ENDIAN);
     w.addAll(List.of(op(11, 6), 1, nb.getInt(), nb.getInt(), nb.getInt(), nb.getInt())); // %1 = OpExtInstImport
+    w.addAll(List.of(op(15, 4), 5, 8, 65)); // two entry points
+    w.addAll(List.of(op(15, 4), 5, 9, 66));
     w.addAll(List.of(op(22, 3), 2, 32));                                     // %2 = OpTypeFloat 32
     w.addAll(List.of(op(129, 5), 2, 10, 3, 4));                              // %10 = OpFAdd
     w.addAll(List.of(op(133, 5), 2, 11, 3, 4));                              // %11 = OpFMul
@@ -49,6 +51,23 @@ class SpirvTest {
   void isIdempotent() {
     byte[] once = Spirv.noContraction(module());
     assertArrayEquals(once, Spirv.noContraction(once));
+  }
+
+  @Test
+  void preservesFloat32OnEachEntryOnlyWhenRequested() {
+    byte[] portable = Spirv.noContraction(module());
+    byte[] strict = Spirv.noContraction(module(), true);
+    assertArrayEquals(strict, Spirv.noContraction(strict, true));
+    assertNotEquals(portable.length, strict.length);
+    var words = ByteBuffer.wrap(strict).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
+    Set<Integer> entries = new HashSet<>();
+    for (int i = 5; i < words.limit(); i += words.get(i) >>> 16) {
+      if ((words.get(i) & 0xffff) == 16 && words.get(i + 2) == 4461 && words.get(i + 3) == 32) {
+        entries.add(words.get(i + 1));
+      }
+    }
+    assertEquals(Set.of(8, 9), entries);
+    assertEquals(noContractionTargets(portable), noContractionTargets(strict));
   }
 
   @Test
