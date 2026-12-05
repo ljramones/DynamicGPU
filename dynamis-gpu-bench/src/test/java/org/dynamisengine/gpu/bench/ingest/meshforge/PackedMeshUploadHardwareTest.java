@@ -43,14 +43,20 @@ class PackedMeshUploadHardwareTest {
     var unindexed = new MeshData(triangle.topology(), triangle.schema(), 3, null, List.of());
     var validator = new DefaultGeometryUploadValidation();
     var workspace = new RuntimePackWorkspace();
-    for (var mesh : List.of(triangle, empty, unindexed)) {
+    var emptyMesh = new MeshData(triangle.topology(), triangle.schema(), 0, new int[0], List.of());
+    var emptyNonIndexed = new MeshData(triangle.topology(), triangle.schema(), 0, null, List.of());
+    for (var mesh : List.of(triangle, empty, unindexed, emptyMesh, emptyNonIndexed)) {
       var borrowed = RuntimeMeshPacker.packInto(mesh, Packers.realtimeWithMeshlets(), workspace);
       for (var input : List.of(borrowed, borrowed.copy())) {
         var plan = PackedMeshUploads.borrowPlan(input);
         try (var resource = executor.upload(plan)) {
           validator.validateUploadedResource(plan, resource, validator.validatePlan(plan));
           assertEquals(mesh.indicesOrNull() != null, resource.isIndexed());
-          if (mesh == triangle) {
+          if (mesh.vertexCount() == 0) {
+            assertNull(resource.vertexBuffer());
+            assertNull(resource.indexBuffer());
+            assertTrue(resource.submeshes().isEmpty());
+          } else if (mesh == triangle) {
             assertEquals(8, resource.indexBuffer().sizeBytes());
             assertEquals(3, resource.submeshes().getFirst().indexCount());
           } else if (mesh == empty) {

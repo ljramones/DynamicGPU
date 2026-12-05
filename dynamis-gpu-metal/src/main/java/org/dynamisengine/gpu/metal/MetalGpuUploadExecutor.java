@@ -53,6 +53,9 @@ public final class MetalGpuUploadExecutor implements GpuUploadExecutor, AutoClos
         checkOwner();
         Objects.requireNonNull(plan, "plan");
         if (closed) throw new IllegalStateException("Metal upload executor is closed");
+        if (!plan.vertexData().hasRemaining()) {
+            return new GpuMeshResource(null, null, plan.vertexLayout(), plan.indexType(), plan.submeshes());
+        }
         Binding vertices = null;
         Binding indices = null;
         boolean complete = false;

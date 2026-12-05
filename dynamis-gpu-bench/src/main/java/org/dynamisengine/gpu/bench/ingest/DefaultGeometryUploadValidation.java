@@ -78,7 +78,7 @@ public final class DefaultGeometryUploadValidation implements GeometryUploadVali
     if (!resource.submeshes().equals(plan.submeshes())) {
       throw new IllegalStateException("uploaded submesh ranges differ from plan");
     }
-    if (resource.vertexBuffer().sizeBytes() != plan.vertexData().remaining()) {
+    if ((resource.vertexBuffer() == null ? 0L : resource.vertexBuffer().sizeBytes()) != plan.vertexData().remaining()) {
       throw new IllegalStateException("uploaded vertex buffer size differs from plan payload");
     }
 

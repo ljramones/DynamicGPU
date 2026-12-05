@@ -272,7 +272,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
   private List<GpuMeshResource> resources(PendingSubmission pending) {
     var resources = new ArrayList<GpuMeshResource>(pending.planCount());
     for (var prepared : pending.preparedPlans()) {
-      var vertex = consumerBuffer(prepared.vertexBuffer(), GpuBufferUsage.VERTEX);
+      var vertex = prepared.vertexBuffer() == null ? null : consumerBuffer(prepared.vertexBuffer(), GpuBufferUsage.VERTEX);
       var index = prepared.indexBuffer() == null ? null : consumerBuffer(prepared.indexBuffer(), GpuBufferUsage.INDEX);
       resources.add(new GpuMeshResource(vertex, index,
           prepared.plan().vertexLayout(), prepared.plan().indexType(), prepared.plan().submeshes()));
@@ -282,6 +282,9 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
 
   private GpuMeshResource uploadSimple(GpuGeometryUploadPlan plan) throws GpuException {
     Objects.requireNonNull(plan, "plan");
+    if (!plan.vertexData().hasRemaining()) {
+      return new GpuMeshResource(null, null, plan.vertexLayout(), plan.indexType(), plan.submeshes());
+    }
 
     VulkanGpuBuffer vertexBuffer = null;
     VulkanGpuBuffer indexBuffer = null;
@@ -344,6 +347,9 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
   private VulkanUploadValidator.PreparedPlan preparePlanForBatch(
       MemoryStack stack, PlanSizing sizing) throws GpuException {
     GpuGeometryUploadPlan plan = sizing.plan;
+    if (sizing.vertexBytes == 0) {
+      return new VulkanUploadValidator.PreparedPlan(plan, null, null, null, null);
+    }
     var vertexSlice = uploadArena.stage(stack, plan.vertexData(), 16);
     var indexSlice = sizing.hasIndexData ? uploadArena.stage(stack, plan.indexData(), 16) : null;
     var vertex = acquireUploadBuffer(stack, sizing.vertexBytes, GpuBufferUsage.VERTEX);
@@ -406,6 +412,7 @@ public final class VulkanGpuUploadExecutor implements GpuUploadExecutor, AutoClo
 
     VkBufferCopy.Buffer copyRegion = VkBufferCopy.calloc(1, stack);
     for (VulkanUploadValidator.PreparedPlan preparedPlan : preparedPlans) {
+      if (preparedPlan.vertexCopy() == null) continue;
       recordCopy(commandBuffer, copyRegion, preparedPlan.vertexCopy());
       if (preparedPlan.indexCopy() != null) {
         recordCopy(commandBuffer, copyRegion, preparedPlan.indexCopy());

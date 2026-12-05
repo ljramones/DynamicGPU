@@ -27,12 +27,10 @@ public record GpuGeometryUploadPlan(
     Objects.requireNonNull(vertexData, "vertexData");
     Objects.requireNonNull(vertexLayout, "vertexLayout");
     Objects.requireNonNull(submeshes, "submeshes");
-    if (!vertexData.hasRemaining()) {
-      throw new IllegalArgumentException("vertexData must not be empty");
-    }
-    boolean emptyIndexed = indexData != null && !indexData.hasRemaining();
-    if (submeshes.isEmpty() != emptyIndexed) {
-      throw new IllegalArgumentException("only an empty index stream may have no draw ranges");
+    boolean hasVertices = vertexData.hasRemaining();
+    boolean hasDrawElements = indexData == null ? hasVertices : indexData.hasRemaining();
+    if ((!hasVertices && hasDrawElements) || submeshes.isEmpty() == hasDrawElements) {
+      throw new IllegalArgumentException("draw ranges require vertices and a nonempty draw stream");
     }
     if ((indexData == null) != (indexType == null)) {
       throw new IllegalArgumentException("indexData and indexType must both be present or both be absent");
