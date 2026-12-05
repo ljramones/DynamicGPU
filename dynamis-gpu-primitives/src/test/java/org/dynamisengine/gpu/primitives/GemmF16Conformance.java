@@ -624,7 +624,7 @@ abstract class GemmF16Conformance {
     private static final int[][] DECODE_SHAPES = {{4096, 4096}, {11008, 4096}, {4096, 11008}};
 
     /** The AUTO path for the benchmark corpus. Capture the compiled dispatch without timing forced alternatives. */
-    @Test void dispatchTable() {
+    @Test void dispatchTable() throws java.io.IOException {
         Assumptions.assumeTrue(System.getProperty("dynamisgpu.routingTable") != null);
         var trace = new AttentionDispatchTrace();
         trace.fingerprint(device);
@@ -645,6 +645,7 @@ abstract class GemmF16Conformance {
             auto.encode(trace, a, weights, b, c, shape);
             trace.row("q6k 16x1025x4096 " + auto.algorithm(shape, weights));
         }
+        trace.assertBaseline(false);
     }
 
     private void traceShape(AttentionDispatchTrace trace, GemmF16 auto, String suite, int m, int n, int k, int batch) {

@@ -17,6 +17,8 @@ final class AttentionDispatchTrace implements GpuCommandEncoder {
         return this;
     }
 
+    private final java.util.List<String> rows = new java.util.ArrayList<>();
+
     void fingerprint(GpuDevice device) {
         var caps = device.capabilities();
         System.out.printf("routing-fingerprint|%s|%d|%d|%d|%d|%d|%s%n", device.adapter().backend(),
@@ -28,10 +30,23 @@ final class AttentionDispatchTrace implements GpuCommandEncoder {
         assertFalse(pipelines.isEmpty(), shape);
         pipelines.forEach((label, p) -> {
             var d = p.descriptor();
-            System.out.printf("routing|%s|%s|%s|%s|%s%n", shape, label, d.kernel().name(), d.entryPoint(),
-                    new java.util.TreeMap<>(d.specialization()));
+            var row = "routing|" + shape + "|" + label + "|" + d.kernel().name() + "|" + d.entryPoint()
+                    + "|" + new java.util.TreeMap<>(d.specialization());
+            rows.add(row);
+            System.out.println(row);
         });
         pipelines.clear();
+    }
+
+    void assertBaseline(boolean attention) throws java.io.IOException {
+        var backend = System.getProperty("dynamisgpu.routingTable");
+        try (var in = AttentionDispatchTrace.class.getResourceAsStream("routing/" + backend + ".txt")) {
+            assertNotNull(in, backend);
+            var expected = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
+                    .filter(line -> line.startsWith("routing|attention ") == attention).sorted().toList();
+            assertFalse(expected.isEmpty());
+            assertEquals(expected, rows.stream().sorted().toList(), backend);
+        }
     }
 
     void require(String label, String bundle, String entry) {

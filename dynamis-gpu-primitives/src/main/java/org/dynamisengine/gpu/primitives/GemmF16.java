@@ -417,17 +417,18 @@ public final class GemmF16 implements AutoCloseable {
     }
 
     /** The algorithms by shape for FP16 inputs, with estimated times ({@link Costs}); 1.7.0, costs 1.8.0. */
-    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(true);
-    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(false);
+    public static final ShapeRegistry<Shape, Algorithm> REGISTRY = registry(d -> PrimitiveRoute.forDevice(d).contains(PrimitiveRoute.PAIRED_SKINNY));
+    private static final ShapeRegistry<Shape, Algorithm> PAIRED_REGISTRY = registry(d -> true);
+    private static final ShapeRegistry<Shape, Algorithm> BASE_REGISTRY = registry(d -> false);
 
-    private static ShapeRegistry<Shape, Algorithm> registry(boolean profileBatch) {
+    private static ShapeRegistry<Shape, Algorithm> registry(java.util.function.Predicate<GpuDevice> profileBatch) {
         return ShapeRegistry.<Shape, Algorithm>builder()
                 .add("gemm.tiled", Algorithm.TILED, (d, s) -> supports(d, Algorithm.TILED), (d, s) -> Costs.tiled(s),
                         (d, s) -> descriptor(d, Algorithm.TILED, Input.FP16, Precision.FP32))
                 .add("gemm.simdgroup", Algorithm.SIMDGROUP_MATRIX, (d, s) -> supports(d, Algorithm.SIMDGROUP_MATRIX),
                         (d, s) -> Costs.simdgroup(s), (d, s) -> descriptor(d, Algorithm.SIMDGROUP_MATRIX, Input.FP16, Precision.FP32))
                 .add("gemm.skinny", Algorithm.SKINNY, (d, s) -> supports(d, Algorithm.SKINNY) && Costs.skinnyApplies(s),
-                        (d, s) -> Costs.skinny(s, profileBatch && "Apple M4 Max".equals(d.adapter().name())),
+                        (d, s) -> Costs.skinny(s, profileBatch.test(d)),
                         (d, s) -> descriptor(d, Algorithm.SKINNY, Input.FP16, Precision.FP32))
                 .add("gemm.small", Algorithm.SMALL, (d, s) -> supports(d, Algorithm.SMALL), (d, s) -> Costs.small(s),
                         (d, s) -> descriptor(d, Algorithm.SMALL, Input.FP16, Precision.FP32))
@@ -456,7 +457,9 @@ public final class GemmF16 implements AutoCloseable {
             Algorithm algorithm, boolean dispatch, Input input, Precision output) {
         this.device = device; this.pipelines = pipelines; this.skinnyVector = skinnyVector;
         this.algorithm = algorithm; this.dispatch = dispatch; this.input = input; this.output = output;
-        this.registry = input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32) ? REGISTRY : BASE_REGISTRY;
+        boolean paired = (input == Input.FP16 || (input == Input.BF16 && output == Precision.FP32))
+                && PrimitiveRoute.forDevice(device).contains(PrimitiveRoute.PAIRED_SKINNY);
+        this.registry = paired ? PAIRED_REGISTRY : BASE_REGISTRY;
         this.layout = ParameterLayout.of(KERNELS, kernel(output));   // every algorithm shares the block
     }
 

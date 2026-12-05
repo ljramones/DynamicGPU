@@ -42,7 +42,7 @@ class DecodePipelineFallbackTest {
         var fast = new KitOptions(false, false);
         var reproducible = new KitOptions(true, false);
         var driver = new RecordingDriver();
-        var metal = new TestAdapter(driver, Backend.METAL, "Apple M4 Max", 40, true);
+        var metal = new TestAdapter(driver, Backend.METAL, "unnamed qualified adapter", 40, true);
         try (var device = metal.open();
              var exact = fast.call(() -> AttentionF16.create(device, Precision.FP16));
              var pinned = reproducible.call(() -> AttentionF16.create(device, Precision.FP16));
@@ -64,7 +64,7 @@ class DecodePipelineFallbackTest {
         var driver = new RecordingDriver();
         var fast = new KitOptions(false, false);
         var adapters = List.of(new TestAdapter(driver, Backend.METAL, "Apple M4 Max", 32, true),
-                new TestAdapter(driver, Backend.METAL, "Apple M4", 40, true),
+                new TestAdapter(driver, Backend.METAL, "Apple M4 Max", 40, true, 512),
                 new TestAdapter(driver, Backend.VULKAN, "Apple M4 Max", 40, true),
                 new TestAdapter(driver, Backend.METAL, "Apple M4 Max", 40, false));
         for (var adapter : adapters) {
@@ -90,6 +90,28 @@ class DecodePipelineFallbackTest {
         assertEquals(0, driver.releasedExact);
     }
 
+    @Test void fusedProjectionNeedsBothOptInAndSufficientBufferAndWorkgroupLimits() {
+        var driver = new RecordingDriver();
+        var matched = new TestAdapter(driver, Backend.METAL, "unnamed qualified adapter", 40, true);
+        var unregistered = new TestAdapter(driver, Backend.METAL, "Apple M4 Max", 0, true);
+        for (var adapter : List.of(matched, unregistered)) {
+            try (var device = adapter.open();
+                 var gemm = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16)) {
+                assertEquals(adapter == matched, gemm.supportsFusedQ4kUpGate());
+            }
+        }
+        var c = matched.capabilities();
+        assertTrue(QuantizedGemm.fusedUpGateFits(c));
+        assertFalse(QuantizedGemm.fusedUpGateFits(new GpuCapabilities(c.maxBufferBytes(), 16384,
+                c.storageOffsetAlignment(), c.maxBufferBindings(), c.maxParameterBytes(), c.maxGroupSize(),
+                c.maxGroupThreads(), c.maxGroupCount(), c.dataTypes(), c.shaderFeatures(), c.timestamps(),
+                c.minSubgroupSize(), c.maxSubgroupSize(), c.maxGroupSharedBytes())));
+        assertFalse(QuantizedGemm.fusedUpGateFits(new GpuCapabilities(c.maxBufferBytes(), c.maxStorageRange(),
+                c.storageOffsetAlignment(), c.maxBufferBindings(), c.maxParameterBytes(), new Dimensions(128, 32, 32),
+                c.maxGroupThreads(), c.maxGroupCount(), c.dataTypes(), c.shaderFeatures(), c.timestamps(),
+                c.minSubgroupSize(), c.maxSubgroupSize(), c.maxGroupSharedBytes())));
+    }
+
     private static String pagedDispatch(RecordingDriver driver, GpuDevice device, AttentionF16 attention, int keys, int page, boolean masked) {
         var config = new PagedKvCache.Config(1, 8, 128, page, Math.ceilDiv(keys, page));
         var shape = new AttentionF16.Shape(32, 1, keys, 128, (float) (1 / Math.sqrt(128)), true, 8, keys);
@@ -109,14 +131,19 @@ class DecodePipelineFallbackTest {
         }
     }
 
-    private record TestAdapter(ComputeDriver driver, Backend backend, String name, int coreCount, boolean subgroups) implements GpuAdapter {
+    private record TestAdapter(ComputeDriver driver, Backend backend, String name, int coreCount, boolean subgroups,
+                               int groupThreads) implements GpuAdapter {
+        TestAdapter(ComputeDriver driver, Backend backend, String name, int cores, boolean subgroups) {
+            this(driver, backend, name, cores, subgroups, 1024);
+        }
         TestAdapter(ComputeDriver driver) { this(driver, Backend.METAL, "test Metal", 0, true); }
         public String id() { return "test:" + backend; }
         public GpuDevice open() { return new ComputeDevice(this, driver); }
         public GpuCapabilities capabilities() {
-            return new GpuCapabilities(1L << 28, 1L << 28, 16, 16, 128, new Dimensions(256, 256, 64), 256,
+            return new GpuCapabilities(1L << 28, 1L << 28, 16, 16, 128, new Dimensions(groupThreads, 256, 64), groupThreads,
                     new Dimensions(65535, 65535, 65535), Set.of("FP16", "FP32", "INT32", "BOOL"),
-                    subgroups ? Set.of(GpuCapabilities.SUBGROUP_ARITHMETIC) : Set.of(), false, 32, 32, 32768);
+                    subgroups ? Set.of("ATOMIC_FLOAT32_ADD", "FUSED_FMA", "SUBGROUP_ARITHMETIC", "SUBGROUP_BALLOT",
+                            "SUBGROUP_BASIC", "SUBGROUP_MATRIX_F16", "SUBGROUP_SHUFFLE", "SUBGROUP_VOTE") : Set.of(), false, 32, 32, 32768);
         }
     }
 

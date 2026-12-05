@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify benchmark serialization across runner temp directories
         run: python3 scripts/test_benchmark_lock.py
+      - name: Check production adapter routing
+        run: python3 scripts/check-adapter-routing.py
       - name: Check CPU library adapter dependencies
         run: python3 scripts/check-adapter-dependencies.py
       - name: Check generated lattice and analytic simplex shaders against the pinned noise source
@@ -109,7 +111,7 @@ jobs:
       - name: Upload owned and borrowed packed meshes on lavapipe
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Run the Vulkan hardware profile
-        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" -Ddynamisgpu.routingTable=lavapipe test
+        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" ${{ matrix.mode == 'fidelity' && '-Ddynamisgpu.routingTable=lavapipe' || '' }} test
       - name: Compact Vulkan staging correctness
         run: >
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware
@@ -218,7 +220,7 @@ jobs:
           java -cp "$classes" .conformance/vfx/scripts/ExportGraphicsShaders.java "$shader_dir" "$sources"
           python3 scripts/check-graphics-shaders.py "$sources" --metal
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
-        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware -Ddynamisgpu.routingTable=metal test
+        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware ${{ matrix.mode == 'fidelity' && '-Ddynamisgpu.routingTable=metal' || '' }} test
       - name: Compact Metal staging correctness
         run: >
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
@@ -239,7 +241,7 @@ jobs:
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
           export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
-          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" -Ddynamisgpu.routingTable=moltenvk test
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" ${{ matrix.mode == 'fidelity' && '-Ddynamisgpu.routingTable=moltenvk' || '' }} test
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" \
             -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
       - name: Upload owned and borrowed packed meshes on Metal and MoltenVK
