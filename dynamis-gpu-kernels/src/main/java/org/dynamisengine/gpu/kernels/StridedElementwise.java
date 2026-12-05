@@ -30,9 +30,16 @@ public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> i
 
     private final KernelLibrary kernels;
     private final String unaryKernel, binaryKernel;
+    private final Set<String> unaryFeatures;
 
     protected StridedElementwise(GpuDevice device, KernelLibrary kernels,
                                 String unaryKernel, String binaryKernel, Class<U> unaryType, Class<B> binaryType) {
+        this(device, kernels, unaryKernel, binaryKernel, unaryType, binaryType, Set.of());
+    }
+
+    protected StridedElementwise(GpuDevice device, KernelLibrary kernels, String unaryKernel, String binaryKernel,
+                                 Class<U> unaryType, Class<B> binaryType, Set<String> unaryFeatures) {
+        this.unaryFeatures = unaryFeatures;
         this.device = Checks.notNull(device, "device");
         this.debug = new DebugChecks(device);
         this.kernels = kernels;
@@ -47,7 +54,7 @@ public abstract class StridedElementwise<U extends Enum<U>, B extends Enum<B>> i
     private GpuComputePipeline unaryPipeline(U op) {
         if (closed) throw new IllegalStateException("closed");
         return unary.computeIfAbsent(op, o -> PipelineSet.compile(device, List.of(kernels.pipeline(unaryKernel,
-                List.of(Access.READ, Access.WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), Set.of(),
+                List.of(Access.READ, Access.WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), unaryFeatures,
                 debug.constants(Map.of("OP", o.ordinal())))))).get(0);
     }
 

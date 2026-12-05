@@ -1,6 +1,7 @@
 package org.dynamisengine.gpu.kernels;
 
 import java.util.EnumMap;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,7 @@ public final class Reduce implements AutoCloseable {
     private final GpuDevice device;
     private final Map<Op, PipelineSet> rows = new EnumMap<>(Op.class);
     private PipelineSet argmax, lse;
+    private final boolean reproducible = KitOptions.current().reproducible();
     private final ParameterLayout layout = ParameterLayout.of(GeneralKernels.LIBRARY, "reduce_rows");
     private final ParameterLayout argmaxLayout = ParameterLayout.of(GeneralKernels.LIBRARY, "reduce_argmax");
     private final ParameterLayout lseLayout = ParameterLayout.of(GeneralKernels.LIBRARY, "reduce_lse");
@@ -147,19 +149,26 @@ public final class Reduce implements AutoCloseable {
         long rowCount = Views.rowCount(x4);
         if (rowCount == 0) return encoder;
         if (lse == null) {
-            lse = PipelineSet.compile(device, List.of(
+            if (reproducible) {
+                lse = PipelineSet.compile(device, List.of(GeneralKernels.LIBRARY.pipeline("reduce_lse_exact",
+                        List.of(Access.READ, Access.WRITE, Access.READ_WRITE, Access.READ_WRITE),
+                        Set.of(GpuCapabilities.FP32), GeneralKernels.exactFeatures(device), debug.constants(Map.of()))));
+            } else {
+                lse = PipelineSet.compile(device, List.of(
                     GeneralKernels.LIBRARY.pipeline("reduce_lse", List.of(Access.READ, Access.WRITE, Access.READ_WRITE, Access.READ_WRITE),
                             Set.of(GpuCapabilities.FP32), Set.of(), debug.constants(Map.of())),
                     GeneralKernels.LIBRARY.pipeline("reduce_lse_combine", List.of(Access.READ, Access.WRITE, Access.READ_WRITE),
                             Set.of(GpuCapabilities.FP32), Set.of(), debug.constants(Map.of()))));
+            }
         }
-        long chunks = Math.max(1, Math.ceilDiv(x4.extent(3), LSE_CHUNK));
+        long chunks = reproducible ? 1 : Math.max(1, Math.ceilDiv(x4.extent(3), LSE_CHUNK));
         var grid = Grid.linear(device.capabilities(), rowCount * chunks);
         byte[] params = lseLayout.block().u32("rows", rowCount).u32("gridX", grid.gridX()).u32("xLength", DebugChecks.length(x))
                 .u32("yLength", DebugChecks.length(y)).u32("chunks", chunks).u32("chunkLen", LSE_CHUNK).view("x", x4).view("y", y4).bytes();
         debug.before(encoder);
         // per dispatch: closing the handle keeps it alive for the recorded commands
-        try (var partial = device.allocate(new BufferDescriptor(Math.max(16, 8 * rowCount * chunks), EnumSet.of(BufferUsage.STORAGE), Placement.PRIVATE)
+        long scratchBytes = reproducible ? 4 * rowCount * Math.ceilDiv(x4.extent(3), 256L) : 8 * rowCount * chunks;
+        try (var partial = device.allocate(new BufferDescriptor(Math.max(16, scratchBytes), EnumSet.of(BufferUsage.STORAGE), Placement.PRIVATE)
                 .withLabel("lse-partial"))) {
             encoder.dispatch(lse.get(0), Map.of(0, x, 1, y, 2, debug.buffer(), 3, partial), params, grid.groups(), "reduce.lse");
             if (chunks > 1) {
@@ -188,6 +197,10 @@ public final class Reduce implements AutoCloseable {
      * {@code |y - exact| <= |max| 2^-24 + ((n + 10 + 2 max|x - max|) 2^-24) + 4 ulp of log(s)} (first order). @since 1.10.0
      */
     public static AccuracyContract logSumExpContract() {
+        if (KitOptions.current().reproducible()) {
+            return new AccuracyContract("Reduce LOGSUMEXP", List.of("FP32"), "compensated shifts and the Blasf.sum tree",
+                    "FP32", Order.FIXED, Bound.exact(), "ReproducibleMath.exp, Blasf.sum, ReproducibleMath.log");
+        }
         return new AccuracyContract("Reduce LOGSUMEXP", List.of("FP32"), "FP32: max, then sum exp(x - max), fixed trees", "FP32", Order.DEVICE,
                 Bound.formula("|y - exact| <= 2^-24 |max| + (n + 10 + 2 max|x - max|) 2^-24 + 4 ulp(log s), s = sum exp(x - max) (first order)"),
                 "Reduce.logSumExpExact");

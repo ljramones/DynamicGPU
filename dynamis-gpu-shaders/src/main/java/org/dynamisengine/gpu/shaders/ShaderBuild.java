@@ -49,9 +49,9 @@ public final class ShaderBuild {
      * One kernel to build: the output name, the source file (relative to the source directory), the entry point, and
      * whether to build SPIR-V and Metal.
      */
-    public record Kernel(String name, String source, String entry, boolean spirv, boolean metal) {
+    public record Kernel(String name, String source, String entry, boolean spirv, boolean metal, boolean preserveFloat32) {
         /** A kernel built for both targets. */
-        public Kernel(String name, String source, String entry) { this(name, source, entry, true, true); }
+        public Kernel(String name, String source, String entry) { this(name, source, entry, true, true, false); }
     }
 
     /** A build: sources, outputs and the slangc to use. */
@@ -69,7 +69,7 @@ public final class ShaderBuild {
      * {@code --include} directories, before the source directory): {@code #include "dynamis/kit.slang"}.
      */
     public static final List<String> INCLUDES = List.of("dynamis/kit.slang", "dynamis/grid.slang", "dynamis/view.slang",
-            "dynamis/reduce.slang", "dynamis/numeric.slang", "dynamis/errors.slang", "dynamis/debug.slang",
+            "dynamis/reproducible.slang", "dynamis/reduce.slang", "dynamis/numeric.slang", "dynamis/errors.slang", "dynamis/debug.slang",
             "dynamis/elementwise_params.slang", "dynamis/elementwise_unary.slang", "dynamis/elementwise_binary.slang");
 
     private ShaderBuild() { }
@@ -138,12 +138,12 @@ public final class ShaderBuild {
             String t = line.replaceAll("#.*", "").trim();
             if (t.isEmpty()) continue;
             String[] f = t.split("\\s+");
-            if (f.length != 3 && f.length != 4) throw new IllegalArgumentException("expected 'name source entry [targets]': " + line);
-            List<String> targets = f.length == 4 ? List.of(f[3].split(",")) : List.of("spirv", "metal");
+            if (f.length < 3 || f.length > 5 || (f.length == 5 && !f[4].equals("preserve-float32"))) throw new IllegalArgumentException("expected 'name source entry [targets [preserve-float32]]': " + line);
+            List<String> targets = f.length >= 4 ? List.of(f[3].split(",")) : List.of("spirv", "metal");
             for (String target : targets) {
                 if (!target.equals("spirv") && !target.equals("metal")) throw new IllegalArgumentException("unknown target " + target + ": " + line);
             }
-            list.add(new Kernel(f[0], f[1], f[2], targets.contains("spirv"), targets.contains("metal")));
+            list.add(new Kernel(f[0], f[1], f[2], targets.contains("spirv"), targets.contains("metal"), f.length == 5));
         }
         return list;
     }
@@ -179,7 +179,7 @@ public final class ShaderBuild {
                 KernelAbi abi = KernelAbi.fromReflection(Files.readString(refl), k.entry());
                 byte[] spv = null;
                 if (k.spirv()) {
-                    spv = Spirv.noContraction(Files.readAllBytes(spvTmp), c.preserveFloat32());
+                    spv = Spirv.noContraction(Files.readAllBytes(spvTmp), c.preserveFloat32() || k.preserveFloat32());
                     Path spvOut = c.out().resolve(k.name() + ".spv");
                     Files.write(spvOut, spv);
                     if (spirvVal.isPresent()) {

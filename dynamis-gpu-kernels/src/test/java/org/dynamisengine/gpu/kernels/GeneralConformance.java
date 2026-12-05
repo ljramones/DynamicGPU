@@ -20,6 +20,9 @@ import org.dynamisengine.gpu.api.compute.KernelErrors;
 import org.dynamisengine.gpu.api.compute.Placement;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
+import org.dynamisengine.vectrix.blas.Blasf;
+import org.dynamisengine.vectrix.core.ReproducibleMath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +90,68 @@ abstract class GeneralConformance {
             var r = e.download(gy);
             try (var s = device.queue().submit(e)) { assertTrue(s.await(WAIT)); }
             return floats(r);
+        }
+    }
+
+    @Test void reproducibleTranscendentalsMatchVectrix() {
+        var options = new KitOptions(true, false);
+        float[] input = random(8191, 42, 8, true);
+        var view = StridedView.contiguous(input.length);
+        try (var ew = options.call(() -> Elementwise.create(device))) {
+            for (var op : new Elementwise.Unary[] {Elementwise.Unary.EXP, Elementwise.Unary.LOG, Elementwise.Unary.TANH}) {
+                float[] output = unary(ew, op, input, view, input.length, view);
+                for (int i = 0; i < input.length; i++) {
+                    float expected = switch (op) {
+                        case EXP -> ReproducibleMath.exp(input[i]);
+                        case LOG -> ReproducibleMath.log(input[i]);
+                        case TANH -> ReproducibleMath.tanh(input[i]);
+                        default -> throw new AssertionError(op);
+                    };
+                    assertSameBits(expected, output[i], op + " at " + i);
+                }
+                var contract = options.call(() -> Elementwise.contract(op));
+                assertEquals(AccuracyContract.Order.FIXED, contract.order());
+                assertEquals(AccuracyContract.Bound.exact(), contract.bound());
+            }
+        }
+    }
+
+    @Test void reproducibleLogSumExpMatchesTheCpuReductionTree() {
+        int rows = 7;
+        var options = new KitOptions(true, false);
+        try (var reduce = options.call(() -> Reduce.create(device))) {
+            for (int width : new int[]{0, 1, 257, 4097, 8193}) {
+                int ld = width + 3;
+                float[] input = random(rows * ld, 42, 8, false);
+                java.util.Arrays.fill(input, 0, width, Float.NEGATIVE_INFINITY);
+                input[ld] = Float.POSITIVE_INFINITY;
+                input[2 * ld] = Float.NaN;
+                try (var x = buffer(4L * input.length); var y = buffer(4L * rows); var e = device.encoder()) {
+                    e.upload(x, bytes(input));
+                    reduce.logSumExp(e, x, StridedView.matrix(0, rows, width, ld), y, StridedView.contiguous(rows));
+                    var result = e.download(y);
+                    try (var submission = device.queue().submit(e)) { assertTrue(submission.await(WAIT)); }
+                    float[] output = floats(result);
+                    for (int row = 0; row < rows; row++) {
+                        float m = Float.NEGATIVE_INFINITY;
+                        for (int j = 0; j < width; j++) m = Math.max(m, input[row * ld + j]);
+                        float[] shifts = new float[width];
+                        for (int j = 0; j < width; j++) {
+                            float a = Math.max(input[row * ld + j], m - 1e38f);
+                            float s = a - m;
+                            float bv = s - a;
+                            float error = (a - (s - bv)) + (-bv - m);
+                            float v = ReproducibleMath.exp(s);
+                            shifts[j] = Math.fma(v, error, v);
+                        }
+                        float expected = Float.isInfinite(m) ? m : m + ReproducibleMath.log(Blasf.sum(shifts, 0, width));
+                        assertSameBits(expected, output[row], "width " + width + " row " + row);
+                    }
+                }
+            }
+            var contract = options.call(Reduce::logSumExpContract);
+            assertEquals(AccuracyContract.Bound.exact(), contract.bound());
+            assertEquals(AccuracyContract.Order.FIXED, contract.order());
         }
     }
 

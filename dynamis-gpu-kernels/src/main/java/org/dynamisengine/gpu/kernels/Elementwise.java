@@ -1,6 +1,8 @@
 package org.dynamisengine.gpu.kernels;
 
 import java.util.List;
+import java.util.Set;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract.*;
@@ -19,11 +21,12 @@ public final class Elementwise extends StridedElementwise<Elementwise.Unary, Ele
         public boolean exact() { return this != DIV; }
     }
 
-    private Elementwise(GpuDevice device) {
-        super(device, GeneralKernels.LIBRARY, "ew_unary", "ew_binary", Unary.class, Binary.class);
+    private Elementwise(GpuDevice device, boolean reproducible) {
+        super(device, GeneralKernels.LIBRARY, reproducible ? "ew_unary_exact" : "ew_unary", "ew_binary",
+                Unary.class, Binary.class, reproducible ? GeneralKernels.exactFeatures(device) : Set.of());
     }
 
-    public static Elementwise create(GpuDevice device) { return new Elementwise(device); }
+    public static Elementwise create(GpuDevice device) { return new Elementwise(device, KitOptions.current().reproducible()); }
 
     /** The CPU result: bit for bit the GPU's for {@link Unary#exact()} operations; Java's {@code Math} otherwise. */
     public static float apply(Unary op, float x) {
@@ -55,6 +58,10 @@ public final class Elementwise extends StridedElementwise<Elementwise.Unary, Ele
     /** The accuracy contract of {@code op}. */
     public static AccuracyContract contract(Unary op) {
         String name = "Elementwise " + op;
+        if (KitOptions.current().reproducible() && (op == Unary.EXP || op == Unary.LOG || op == Unary.TANH)) {
+            return new AccuracyContract(name, List.of("FP32"), "none", "FP32", Order.FIXED, Bound.exact(),
+                    "ReproducibleMath." + op.name().toLowerCase(java.util.Locale.ROOT));
+        }
         if (op.exact()) {
             return new AccuracyContract(name, List.of("FP32"), "none", "FP32", Order.FIXED, Bound.exact(), "Elementwise.apply");
         }

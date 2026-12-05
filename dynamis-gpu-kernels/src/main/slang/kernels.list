@@ -14,3 +14,5 @@ cast cast.slang cast
 gather gather.slang gather
 scatter_count scatter_count.slang scatter_count
 scatter_add scatter_add.slang scatter_add
+ew_unary_exact ew_unary_exact.slang ew_unary_exact spirv,metal preserve-float32
+reduce_lse_exact reduce_lse_exact.slang reduce_lse_exact spirv,metal preserve-float32
