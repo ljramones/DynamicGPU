@@ -76,6 +76,9 @@ public record GpuCapabilities(long maxBufferBytes, long maxStorageRange, int sto
      */
     public static final String FUSED_FMA = "FUSED_FMA";
 
+    /** Vulkan supports the SignedZeroInfNanPreserve execution mode for 32-bit floats. */
+    public static final String SIGNED_ZERO_INF_NAN_PRESERVE_FP32 = "SIGNED_ZERO_INF_NAN_PRESERVE_FP32";
+
     public GpuCapabilities {
         dataTypes = Set.copyOf(dataTypes); shaderFeatures = Set.copyOf(shaderFeatures);
         if (minSubgroupSize < 0 || maxSubgroupSize < minSubgroupSize)

@@ -16,6 +16,9 @@ import java.util.Set;
  */
 public final class Spirv {
     static final int MAGIC = 0x07230203;
+    private static final int OP_CAPABILITY = 17, OP_EXTENSION = 10, OP_ENTRY_POINT = 15, OP_EXECUTION_MODE = 16;
+    private static final int PRESERVE_CAPABILITY = 4466, PRESERVE_MODE = 4461;
+    private static final String FLOAT_CONTROLS = "SPV_KHR_float_controls";
     private static final int OP_DECORATE = 71;
     private static final int NO_CONTRACTION = 42;
     private static final int OP_EXT_INST_IMPORT = 11;
@@ -31,6 +34,11 @@ public final class Spirv {
 
     /** The module with NoContraction on every float add, subtract and fma that lacks it. */
     public static byte[] noContraction(byte[] spv) {
+        return noContraction(spv, false);
+    }
+
+    /** As above, optionally requesting FP32 SignedZeroInfNanPreserve on every entry point. */
+    public static byte[] noContraction(byte[] spv, boolean preserveFloat32) {
         IntBufferView w = new IntBufferView(spv);
         if (w.words.length < 5 || w.words[0] != MAGIC) throw new IllegalArgumentException("not little-endian SPIR-V");
         List<int[]> insts = new ArrayList<>();
@@ -42,6 +50,7 @@ public final class Spirv {
             insts.add(inst);
             i += count;
         }
+        if (preserveFloat32) preserveFloat32(insts);
         Set<Integer> marked = new HashSet<>();
         Set<Integer> glsl = new HashSet<>();
         for (int[] inst : insts) {
@@ -69,6 +78,44 @@ public final class Spirv {
         for (int k = 0; k < 5; k++) b.putInt(w.words[k]);
         for (int[] inst : out) for (int v : inst) b.putInt(v);
         return b.array();
+    }
+
+    private static void preserveFloat32(List<int[]> instructions) {
+        List<Integer> entries = new ArrayList<>();
+        Set<Integer> preserved = new HashSet<>();
+        int capabilityEnd = 0, extensionEnd = 0, modeEnd = 0;
+        boolean hasCapability = false, hasExtension = false;
+        for (int i = 0; i < instructions.size(); i++) {
+            int[] inst = instructions.get(i);
+            int op = inst[0] & 0xFFFF;
+            if (op == OP_CAPABILITY) {
+                capabilityEnd = i + 1;
+                hasCapability |= inst[1] == PRESERVE_CAPABILITY;
+            } else if (op == OP_EXTENSION) {
+                extensionEnd = i + 1;
+                hasExtension |= FLOAT_CONTROLS.equals(string(inst, 1));
+            } else if (op == OP_ENTRY_POINT) {
+                entries.add(inst[2]);
+                modeEnd = i + 1;
+            } else if (op == OP_EXECUTION_MODE || op == 331) { // OpExecutionModeId
+                modeEnd = i + 1;
+                if (op == OP_EXECUTION_MODE && inst[2] == PRESERVE_MODE && inst[3] == 32) preserved.add(inst[1]);
+            }
+        }
+        if (entries.isEmpty()) throw new IllegalArgumentException("no SPIR-V entry point");
+        for (int entry : entries) if (!preserved.contains(entry)) {
+            instructions.add(modeEnd++, new int[] {(4 << 16) | OP_EXECUTION_MODE, entry, PRESERVE_MODE, 32});
+        }
+        if (!hasExtension) {
+            byte[] bytes = FLOAT_CONTROLS.getBytes(StandardCharsets.US_ASCII);
+            int[] extension = new int[1 + (bytes.length + 4) / 4];
+            ByteBuffer string = ByteBuffer.allocate((extension.length - 1) * 4).order(ByteOrder.LITTLE_ENDIAN);
+            string.put(bytes).rewind();
+            string.asIntBuffer().get(extension, 1, extension.length - 1);
+            extension[0] = (extension.length << 16) | OP_EXTENSION;
+            instructions.add(Math.max(capabilityEnd, extensionEnd), extension);
+        }
+        if (!hasCapability) instructions.add(capabilityEnd, new int[] {(2 << 16) | OP_CAPABILITY, PRESERVE_CAPABILITY});
     }
 
     /** The nul-terminated string stored from word {@code from} of an instruction. */

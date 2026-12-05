@@ -36,12 +36,13 @@ import java.util.stream.Stream;
  * specialization constants only), {@code spirv.sha256} and {@code metal.sha256}.
  * <p>
  * Usage: {@code ShaderBuild --src DIR --out DIR --kernels FILE [--manifest NAME] [--include DIR]... [--hash DIR]...
- * [--slangc PATH]}. The kernels file has one {@code name source entry [targets]} line per kernel ({@code #} starts a
+ * [--slangc PATH] [--preserve-float32]}. The kernels file has one {@code name source entry [targets]} line per kernel ({@code #} starts a
  * comment); {@code targets} is {@code spirv}, {@code metal} or {@code spirv,metal} (the default), for kernels that use
  * a type one backend lacks, such as {@code double} on Metal. A kernel without Metal has no {@code metal.sha256}.
  * Include directories are passed to slangc in order, followed by the source directory; the hash directories default
  * to the source directory. slangc is found through {@code --slangc}, {@code $SLANGC}, {@code $VULKAN_SDK/bin}, the
- * newest {@code ~/VulkanSDK/x/macOS/bin}, then {@code PATH}.
+ * newest {@code ~/VulkanSDK/x/macOS/bin}, then {@code PATH}. With {@code --preserve-float32}, every SPIR-V entry point requests
+ * preservation of signed zero, infinities and NaNs in binary32 arithmetic.
  */
 public final class ShaderBuild {
     /**
@@ -55,7 +56,13 @@ public final class ShaderBuild {
 
     /** A build: sources, outputs and the slangc to use. */
     public record Config(Path src, Path out, String manifestName, List<Path> includes, List<Path> hashDirs,
-            List<Kernel> kernels, Path slangc) { }
+            List<Kernel> kernels, Path slangc, boolean preserveFloat32) {
+        /** Builds with the default portable SPIR-V contract. */
+        public Config(Path src, Path out, String manifestName, List<Path> includes, List<Path> hashDirs,
+                List<Kernel> kernels, Path slangc) {
+            this(src, out, manifestName, includes, hashDirs, kernels, slangc, false);
+        }
+    }
 
     /**
      * The kernel kit's Slang library, bundled in this jar and put on every build's include path (after the
@@ -99,10 +106,12 @@ public final class ShaderBuild {
     public static void main(String[] args) throws IOException {
         Path src = null, out = null, kernels = null, slangc = null;
         String manifest = "kernels.properties";
+        boolean preserveFloat32 = false;
         List<Path> includes = new ArrayList<>(), hashes = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             String v = i + 1 < args.length ? args[i + 1] : null;
             switch (args[i]) {
+                case "--preserve-float32" -> preserveFloat32 = true;
                 case "--src" -> { src = Path.of(v); i++; }
                 case "--out" -> { out = Path.of(v); i++; }
                 case "--kernels" -> { kernels = Path.of(v); i++; }
@@ -115,10 +124,10 @@ public final class ShaderBuild {
         }
         if (src == null || out == null || kernels == null) {
             throw new IllegalArgumentException("usage: ShaderBuild --src DIR --out DIR --kernels FILE [--manifest NAME]"
-                    + " [--include DIR]... [--hash DIR]... [--slangc PATH]");
+                    + " [--include DIR]... [--hash DIR]... [--slangc PATH] [--preserve-float32]");
         }
         build(new Config(src, out, manifest, includes, hashes.isEmpty() ? List.of(src) : hashes, readKernels(kernels),
-                slangc));
+                slangc, preserveFloat32));
     }
 
     /** Reads a kernels file: {@code name source entry [targets]} per line. */
@@ -162,13 +171,14 @@ public final class ShaderBuild {
                 Path spvTmp = tmp.resolve(k.name() + ".spv"), refl = tmp.resolve(k.name() + ".json");
                 // the reflection (the ABI) comes from the SPIR-V compile; a Metal-only kernel still runs it, unsaved
                 List<String> spirvCmd = new ArrayList<>(common);
+                spirvCmd.add("-DDYNAMIS_SPIRV=1");
                 spirvCmd.addAll(List.of("-target", "spirv", "-fvk-use-entrypoint-name", "-reflection-json",
                         refl.toString(), "-o", spvTmp.toString()));
                 run(spirvCmd, false);
                 KernelAbi abi = KernelAbi.fromReflection(Files.readString(refl), k.entry());
                 byte[] spv = null;
                 if (k.spirv()) {
-                    spv = Spirv.noContraction(Files.readAllBytes(spvTmp));
+                    spv = Spirv.noContraction(Files.readAllBytes(spvTmp), c.preserveFloat32());
                     Path spvOut = c.out().resolve(k.name() + ".spv");
                     Files.write(spvOut, spv);
                     if (spirvVal.isPresent()) {
