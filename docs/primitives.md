@@ -1007,7 +1007,9 @@ Vulkan checks specialized SPIR-V before creation and uses the executable statist
 The correctness suite runs preferred and compact staging in both validation and fidelity CI.
 
 Apple M4 Max GPU times, 32 query heads, head dimension 128, causal, validation off. The 2,048-token fidelity
-gates are 39.8 ms for Metal backward and 9.6 ms for MoltenVK fused forward.
+gates are 39.8 ms for Metal backward, 9.6 ms for MoltenVK fused forward and 171 ms for MoltenVK backward.
+The MoltenVK backward gate takes the median of three batches under the benchmark lock. Each batch uses the
+existing best-of-four warmed GPU submission measurement.
 
 | Tokens | Restored Metal fused forward | Restored Metal backward |
 |---:|---:|---:|
@@ -1018,6 +1020,18 @@ gates are 39.8 ms for Metal backward and 9.6 ms for MoltenVK fused forward.
 Pre-G1 at 2,048 tokens, Metal backward measured 37.88 and 38.81 ms and MoltenVK fused forward measured
 9.50 and 9.53 ms. The restored Vulkan selector measured 9.36 ms on MoltenVK. Metal grouped-query decode
 with 32 query heads and eight KV heads measured 9.9, 46.2 and 331.4 µs at 512, 4,096 and 32,768 cached keys.
+
+The MoltenVK backward comparison used four fresh JVMs per revision on one M4 Max under a single benchmark
+lock, in the order A, B, B, A, B, A, A, B. A was the pre-G1 control at `cf6a3fc`; its attention, Vulkan
+backend and benchmark sources match tag `v1.16.0`. B was the `v1.17.0` merge at `48e299d`.
+
+| Revision | 2,048-token backward runs (ms, in execution order) | Median |
+|---|---|---:|
+| Pre-G1 | 160.93, 162.74, 163.82, 162.58 | 162.66 ms |
+| 1.17.0 | 162.47, 161.87, 162.75, 164.68 | 162.61 ms |
+
+The gate allows about 5% above the matched medians. The historical 1.14.1 result was 154.97 ms and the
+1.17.0 merge CI run measured 182.25 ms. The matched revisions differed by 0.05 ms. [1.14.1 benchmark](benchmarks-1.14.1.md) · [1.17.0 merge CI](https://github.com/ljramones/DynamicGPU/actions/runs/47447585451)
 
 ## Tensor programs (1.14.0)
 
