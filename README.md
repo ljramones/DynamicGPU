@@ -24,7 +24,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
 [docs/roadmap.md](docs/roadmap.md) lays out the plan, layer by layer:
 - runtime (memory pools, command replay, queues);
 - the kernel kit;
-- the GEMM family, quantized weights, and inference, attention and training kernels;
+- the general compute kernels;
 - then the flow into Vectrix.
 
 ## Modules
@@ -32,8 +32,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
 - `dynamis-gpu-vectrix`: GPU data written from Vectrix types (transform layouts and writers, instance
   submission). Meshlet visibility accepts Vectrix frustum planes. See [GPU data layouts](docs/gpu-data-layouts.md), which
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
-- `dynamis-gpu-primitives`: throughput kernels (`GemmF16`, `Softmax`, `AttentionF16`), accuracy-bounded;
-  see [Throughput primitives](docs/primitives.md)
+- `dynamis-gpu-kernels` implements general data-parallel algorithms. [Kernel reference](docs/primitives.md)
 - `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: plain and domain-warped 2D and 3D fills), from
   fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
   [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in

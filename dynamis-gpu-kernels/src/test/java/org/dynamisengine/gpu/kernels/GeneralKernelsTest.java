@@ -1,0 +1,30 @@
+package org.dynamisengine.gpu.kernels;
+
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class GeneralKernelsTest {
+    @Test void manifestResolvesBothBackendArtifactsForEveryGeneralOperation() {
+        var library = GeneralKernels.LIBRARY;
+        var expected = Set.of("cast", "ew_unary", "ew_binary", "gather", "logic_binary",
+                "logic_select", "logic_unary", "nan_check", "reduce_argmax", "reduce_lse",
+                "reduce_lse_combine", "reduce_rows", "scan_rows", "scatter_add", "scatter_count");
+        assertEquals(expected, library.kernels());
+        for (String name : expected) {
+            assertEquals(name, library.entryPoint(name));
+            assertNotNull(library.bundle(name));
+        }
+    }
+
+    @Test void bf16RoundTripPreservesEveryValueAndQuietsNaNs() {
+        for (int bits = 0; bits <= 0xffff; bits++) {
+            float decoded = Cast.bf16ToFloat((short) bits);
+            assertEquals(bits << 16, Float.floatToRawIntBits(decoded));
+            int expected = Float.isNaN(decoded) ? bits | 0x40 : bits;
+            assertEquals(expected, Short.toUnsignedInt(Cast.floatToBf16(decoded)));
+        }
+        assertEquals(0x3f80, Short.toUnsignedInt(Cast.floatToBf16(Float.intBitsToFloat(0x3f808000))));
+        assertEquals(0x3f82, Short.toUnsignedInt(Cast.floatToBf16(Float.intBitsToFloat(0x3f818000))));
+    }
+}
