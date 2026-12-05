@@ -5,9 +5,18 @@ on:
     branches:
       - "**"
   pull_request:
+  workflow_call:
+    inputs:
+      gpu_tools_ref:
+        description: Exact DynamisGPU commit supplying the runner scripts
+        required: true
+        type: string
+permissions:
+  contents: read
 
 jobs:
   build:
+    if: inputs.gpu_tools_ref == ''
     # The portable build: every module, the mock backend and the API tests. Hardware tests report as skipped.
     name: Build (JDK 25)
     runs-on: ubuntu-latest
@@ -67,17 +76,41 @@ jobs:
     timeout-minutes: 30
     env:
       VK_INSTANCE_LAYERS: ${{ matrix.mode == 'validation' && 'VK_LAYER_KHRONOS_validation' || '' }}
-      VK_LAYER_SETTINGS_PATH: ${{ github.workspace }}/scripts/validation
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the reusable GPU runner tools
+        if: inputs.gpu_tools_ref != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ljramones/DynamicGPU
+          ref: ${{ inputs.gpu_tools_ref }}
+          path: .ci/gpu-build-tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Set runner tools and validation settings
+        shell: bash
+        env:
+          GPU_TOOLS_REF: ${{ inputs.gpu_tools_ref }}
+        run: |
+          tools="$GITHUB_WORKSPACE/scripts"
+          if [[ -n "$GPU_TOOLS_REF" ]]; then
+            tools="$GITHUB_WORKSPACE/.ci/gpu-build-tools/scripts"
+            [[ "$(git -C "$tools" rev-parse HEAD)" == "$GPU_TOOLS_REF" ]]
+          fi
+          echo "DYNAMISGPU_TOOLS=$tools" >> "$GITHUB_ENV"
+          echo "VK_LAYER_SETTINGS_PATH=$tools/validation" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
       - name: Use a fresh Maven repository for release bundles
         shell: bash
-        run: bash scripts/ci-maven.sh
+        run: bash "$DYNAMISGPU_TOOLS/ci-maven.sh"
+      - name: Install caller release bundles
+        if: inputs.gpu_tools_ref != ''
+        run: bash .github/scripts/install-bundles.sh
       - name: Install dynamis-parent 1.0.1
+        if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
@@ -87,6 +120,7 @@ jobs:
           unzip -q "$archive"
           sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
       - name: Install Vectrix 4.1.0
+        if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
@@ -96,8 +130,10 @@ jobs:
           unzip -qo "$archive"
           sh vectrix-4.1.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
+        if: inputs.gpu_tools_ref == ''
         run: scripts/ci-fastnoise.sh
       - name: Install MeshForge packing preview
+        if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
       - name: Install lavapipe and the Vulkan loader
         run: |
@@ -108,11 +144,19 @@ jobs:
           echo "VK_LOADER=$(ls /usr/lib/*-linux-gnu/libvulkan.so.1 | head -1)" >> "$GITHUB_ENV"
       - name: Show the Vulkan device
         run: vulkaninfo --summary | grep -E 'deviceName|apiVersion|driverName'
+      - name: Run caller conformance on lavapipe
+        if: inputs.gpu_tools_ref != ''
+        env:
+          GPU_MODE: ${{ matrix.mode }}
+        run: python3 "$DYNAMISGPU_TOOLS/validate-gpu-run.py" bash .github/scripts/gpu-conformance.sh lavapipe "$GPU_MODE"
       - name: Upload owned and borrowed packed meshes on lavapipe
+        if: inputs.gpu_tools_ref == ''
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Run the Vulkan hardware profile
+        if: inputs.gpu_tools_ref == ''
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" ${{ matrix.mode == 'fidelity' && '-Ddynamisgpu.routingTable=lavapipe' || '' }} test
       - name: Compact Vulkan staging correctness
+        if: inputs.gpu_tools_ref == ''
         run: >
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware
           -Ddynamisgpu.vk.loader="$VK_LOADER" -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false
@@ -140,20 +184,44 @@ jobs:
     env:
       VULKAN_SDK_VERSION: "1.4.341.0"
       VK_INSTANCE_LAYERS: ${{ matrix.mode == 'validation' && 'VK_LAYER_KHRONOS_validation' || '' }}
-      VK_LAYER_SETTINGS_PATH: ${{ github.workspace }}/scripts/validation
       MTL_SHADER_VALIDATION: ${{ matrix.mode == 'validation' && '1' || '0' }}
       MTL_DEBUG_LAYER: ${{ matrix.mode == 'validation' && '1' || '0' }}
       MTL_SHADER_VALIDATION_REPORT_TO_STDERR: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the reusable GPU runner tools
+        if: inputs.gpu_tools_ref != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ljramones/DynamicGPU
+          ref: ${{ inputs.gpu_tools_ref }}
+          path: .ci/gpu-build-tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Set runner tools and validation settings
+        shell: bash
+        env:
+          GPU_TOOLS_REF: ${{ inputs.gpu_tools_ref }}
+        run: |
+          tools="$GITHUB_WORKSPACE/scripts"
+          if [[ -n "$GPU_TOOLS_REF" ]]; then
+            tools="$GITHUB_WORKSPACE/.ci/gpu-build-tools/scripts"
+            [[ "$(git -C "$tools" rev-parse HEAD)" == "$GPU_TOOLS_REF" ]]
+          fi
+          echo "DYNAMISGPU_TOOLS=$tools" >> "$GITHUB_ENV"
+          echo "VK_LAYER_SETTINGS_PATH=$tools/validation" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "25"
       - name: Use a fresh Maven repository for release bundles
         shell: bash
-        run: bash scripts/ci-maven.sh
+        run: bash "$DYNAMISGPU_TOOLS/ci-maven.sh"
+      - name: Install caller release bundles
+        if: inputs.gpu_tools_ref != ''
+        run: bash .github/scripts/install-bundles.sh
       - name: Install dynamis-parent 1.0.1
+        if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$(mktemp -d "$RUNNER_TEMP/dynamis-parent.XXXXXXXX")"
@@ -163,6 +231,7 @@ jobs:
           unzip -q "$archive"
           sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
       - name: Install Vectrix 4.1.0
+        if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
@@ -172,15 +241,38 @@ jobs:
           unzip -qo "$archive"
           sh vectrix-4.1.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
+        if: inputs.gpu_tools_ref == ''
         run: scripts/ci-fastnoise.sh
       - name: Install MeshForge packing preview
+        if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
       - name: Show the GPU and toolchain
         run: |
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
           java -version
           mvn -v | head -1
+      - name: Run caller conformance on Metal
+        if: inputs.gpu_tools_ref != ''
+        env:
+          GPU_MODE: ${{ matrix.mode }}
+        run: |
+          python3 "$DYNAMISGPU_TOOLS/validate-gpu-run.py" python3 "$DYNAMISGPU_TOOLS/with-benchmark-lock.py" -- \
+            bash .github/scripts/gpu-conformance.sh metal "$GPU_MODE"
+      - name: Run caller conformance on MoltenVK
+        if: inputs.gpu_tools_ref != ''
+        env:
+          GPU_MODE: ${{ matrix.mode }}
+          MTL_DEBUG_LAYER: "0"
+          MTL_SHADER_VALIDATION: "0"
+        run: |
+          sdk="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
+          export VK_LAYER_PATH="$sdk/share/vulkan/explicit_layer.d"
+          export VK_DRIVER_FILES="$sdk/share/vulkan/icd.d/MoltenVK_icd.json"
+          export VK_LOADER="$sdk/lib/libvulkan.1.dylib"
+          python3 "$DYNAMISGPU_TOOLS/validate-gpu-run.py" python3 "$DYNAMISGPU_TOOLS/with-benchmark-lock.py" -- \
+            bash .github/scripts/gpu-conformance.sh moltenvk "$GPU_MODE"
       - name: Check out Sky shader sources
+        if: inputs.gpu_tools_ref == ''
         uses: actions/checkout@v4
         with:
           repository: ljramones/DynamisSky
@@ -189,6 +281,7 @@ jobs:
           sparse-checkout: dynamissky-vulkan/src/main/resources/shaders/sky
           persist-credentials: false
       - name: Check out Terrain shader sources
+        if: inputs.gpu_tools_ref == ''
         uses: actions/checkout@v4
         with:
           repository: ljramones/DynamisTerran
@@ -197,6 +290,7 @@ jobs:
           sparse-checkout: dynamisterrain-vulkan/src/main/resources/shaders/terrain
           persist-credentials: false
       - name: Check out VFX shader sources
+        if: inputs.gpu_tools_ref == ''
         uses: actions/checkout@v4
         with:
           repository: ljramones/DynamisVFX
@@ -207,6 +301,7 @@ jobs:
             dynamisvfx-vulkan/src/main/java/org/dynamisengine/vfx/vulkan/shader
           persist-credentials: false
       - name: Validate feature shaders as Vulkan SPIR-V and native Metal functions
+        if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           export PATH="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS/bin:$PATH"
@@ -220,19 +315,22 @@ jobs:
           java -cp "$classes" .conformance/vfx/scripts/ExportGraphicsShaders.java "$shader_dir" "$sources"
           python3 scripts/check-graphics-shaders.py "$sources" --metal
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
+        if: inputs.gpu_tools_ref == ''
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware ${{ matrix.mode == 'fidelity' && '-Ddynamisgpu.routingTable=metal' || '' }} test
       - name: Compact Metal staging correctness
+        if: inputs.gpu_tools_ref == ''
         run: >
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware
           -Dtest=MetalAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
       - name: Metal 2048-token attention fidelity
-        if: matrix.mode == 'fidelity'
+        if: inputs.gpu_tools_ref == '' && matrix.mode == 'fidelity'
         run: |
           python3 scripts/benchmark-host-state.py
           python3 scripts/with-benchmark-lock.py -- python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pmetal-native,metal-hardware \
             '-Dtest=MetalAttentionTest#benchmark+m4MaxPreferredAttentionPipelines' -Dsurefire.failIfNoSpecifiedTests=false -Dgemm.benchmark=true \
             -Ddynamisgpu.attention.fidelityGate=true test
       - name: MoltenVK hardware suite
+        if: inputs.gpu_tools_ref == ''
         env:
           # MoltenVK uses Vulkan synchronization validation. Native Metal runs with its own layers above.
           MTL_DEBUG_LAYER: "0"
@@ -245,6 +343,7 @@ jobs:
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-primitives -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" \
             -Dtest=VulkanAttentionTest -Dsurefire.failIfNoSpecifiedTests=false -Ddynamisgpu.test.attention.compact=true test
       - name: Upload owned and borrowed packed meshes on Metal and MoltenVK
+        if: inputs.gpu_tools_ref == ''
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
@@ -252,7 +351,7 @@ jobs:
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Pmetal-native -Dmeshforge.upload.backend=metal test
           MTL_DEBUG_LAYER=0 MTL_SHADER_VALIDATION=0 python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
       - name: MoltenVK 2048-token attention fidelity
-        if: matrix.mode == 'fidelity'
+        if: inputs.gpu_tools_ref == '' && matrix.mode == 'fidelity'
         run: |
           python3 scripts/benchmark-host-state.py
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
@@ -261,6 +360,7 @@ jobs:
             -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" '-Dtest=VulkanAttentionTest#benchmark+m4MaxPreferredAttentionPipelines' \
             -Dsurefire.failIfNoSpecifiedTests=false -Dgemm.benchmark=true -Ddynamisgpu.attention.fidelityGate=true test
       - name: MoltenVK with a dedicated transfer family (MVK_CONFIG_SPECIALIZED_QUEUE_FAMILIES)
+        if: inputs.gpu_tools_ref == ''
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
@@ -268,6 +368,7 @@ jobs:
           python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" \
             -Dtest=VulkanComputeTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Cross-backend harness, native Metal against MoltenVK
+        if: inputs.gpu_tools_ref == ''
         run: |
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
