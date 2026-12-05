@@ -203,7 +203,7 @@ public final class MeshletDispatchDemo {
                 PhysicalSelection selection = pickPhysicalDevice(instance, stack);
                 if (selection == null) {
                     VK10.vkDestroyInstance(instance, null);
-                    throw new UnsupportedOperationException("no Vulkan physical device with graphics queue + VK_EXT_mesh_shader");
+                    throw new UnsupportedOperationException("no Vulkan 1.2 device with a graphics queue, VK_EXT_mesh_shader and shaderSignedZeroInfNanPreserveFloat32");
                 }
 
                 DeviceCreationResult created = createDevice(
@@ -491,6 +491,12 @@ public final class MeshletDispatchDemo {
                 }
                 var props = org.lwjgl.vulkan.VkPhysicalDeviceProperties.calloc(stack);
                 VK10.vkGetPhysicalDeviceProperties(pd, props);
+                // The demo modules target Vulkan 1.2 and request FP32 float controls.
+                if (props.apiVersion() < VK12.VK_API_VERSION_1_2) continue;
+                var controls = org.lwjgl.vulkan.VkPhysicalDeviceFloatControlsProperties.calloc(stack).sType$Default();
+                var properties = org.lwjgl.vulkan.VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(controls.address());
+                org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceProperties2(pd, properties);
+                if (!controls.shaderSignedZeroInfNanPreserveFloat32()) continue;
                 String name = props.deviceNameString();
                 return new PhysicalSelection(pd, queueFamily, exts, name);
             }

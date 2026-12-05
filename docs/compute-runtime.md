@@ -223,6 +223,10 @@ compile, the kit tries the next fitting implementation and records one warning a
 forces an implementation with the same bounds checks. `PipelineLimits.sharedMemorySource()` distinguishes
 compiled and reflected values.
 
+Every shipped SPIR-V entry point declares `SignedZeroInfNanPreserve 32`. Vulkan checks
+`shaderSignedZeroInfNanPreserveFloat32` before pipeline creation and reports the entry point if the device lacks it.
+The shader build and manifest tests enforce this for both Slang and GLSL.
+
 Floating point follows IEEE 754 by default, so a kernel computes what its source says: no reassociation, NaN and
 infinities preserved, and a product rounded before it is added unless the source asks for a fused multiply-add. On
 Metal and MoltenVK that holds for all arithmetic. On other Vulkan drivers it holds for operations the SPIR-V marks

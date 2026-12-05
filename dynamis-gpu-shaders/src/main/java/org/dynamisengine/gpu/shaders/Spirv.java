@@ -32,25 +32,11 @@ public final class Spirv {
 
     private Spirv() { }
 
-    /** The module with NoContraction on every float add, subtract and fma that lacks it. */
+    /** Preserve FP32 signed zero, infinity and NaN on every entry point and prevent contraction of adds, subtracts and FMA. */
     public static byte[] noContraction(byte[] spv) {
-        return noContraction(spv, false);
-    }
-
-    /** As above, optionally requesting FP32 SignedZeroInfNanPreserve on every entry point. */
-    public static byte[] noContraction(byte[] spv, boolean preserveFloat32) {
-        IntBufferView w = new IntBufferView(spv);
-        if (w.words.length < 5 || w.words[0] != MAGIC) throw new IllegalArgumentException("not little-endian SPIR-V");
-        List<int[]> insts = new ArrayList<>();
-        for (int i = 5; i < w.words.length; ) {
-            int count = w.words[i] >>> 16;
-            if (count == 0 || i + count > w.words.length) throw new IllegalArgumentException("malformed SPIR-V at word " + i);
-            int[] inst = new int[count];
-            System.arraycopy(w.words, i, inst, 0, count);
-            insts.add(inst);
-            i += count;
-        }
-        if (preserveFloat32) preserveFloat32(insts);
+        var w = new IntBufferView(spv);
+        List<int[]> insts = instructions(w);
+        preserveFloat32(insts);
         Set<Integer> marked = new HashSet<>();
         Set<Integer> glsl = new HashSet<>();
         for (int[] inst : insts) {
@@ -72,6 +58,53 @@ public final class Spirv {
         List<int[]> out = new ArrayList<>(insts.subList(0, at));
         for (int t : targets) out.add(new int[] {(3 << 16) | OP_DECORATE, t, NO_CONTRACTION});
         out.addAll(insts.subList(at, insts.size()));
+        return encode(w, out);
+    }
+
+    /** Apply the same float controls to a module compiled outside Slang, preserving its arithmetic decorations. */
+    public static byte[] withFloat32Preservation(byte[] spv) {
+        var w = new IntBufferView(spv);
+        var instructions = instructions(w);
+        preserveFloat32(instructions);
+        return encode(w, instructions);
+    }
+
+    /** Reject a module if any declared entry point lacks SignedZeroInfNanPreserve for 32-bit arithmetic. */
+    public static void requireFloat32Preservation(byte[] spv) {
+        var entries = new HashSet<Integer>();
+        var preserved = new HashSet<Integer>();
+        boolean capable = false;
+        for (int[] inst : instructions(new IntBufferView(spv))) {
+            switch (inst[0] & 0xffff) {
+                case OP_CAPABILITY -> capable |= inst.length == 2 && inst[1] == PRESERVE_CAPABILITY;
+                case OP_ENTRY_POINT -> entries.add(inst[2]);
+                case OP_EXECUTION_MODE -> {
+                    if (inst.length == 4 && inst[2] == PRESERVE_MODE && inst[3] == 32) preserved.add(inst[1]);
+                }
+            }
+        }
+        if (entries.isEmpty()) throw new IllegalArgumentException("no SPIR-V entry point");
+        entries.removeAll(preserved);
+        if (!capable || !entries.isEmpty()) {
+            throw new IllegalArgumentException("missing SignedZeroInfNanPreserve 32 capability or entry-point modes " + entries);
+        }
+    }
+
+    private static List<int[]> instructions(IntBufferView w) {
+        if (w.words.length < 5 || w.words[0] != MAGIC) throw new IllegalArgumentException("not little-endian SPIR-V");
+        List<int[]> insts = new ArrayList<>();
+        for (int i = 5; i < w.words.length; ) {
+            int count = w.words[i] >>> 16;
+            if (count == 0 || i + count > w.words.length) throw new IllegalArgumentException("malformed SPIR-V at word " + i);
+            int[] inst = new int[count];
+            System.arraycopy(w.words, i, inst, 0, count);
+            insts.add(inst);
+            i += count;
+        }
+        return insts;
+    }
+
+    private static byte[] encode(IntBufferView w, List<int[]> out) {
         int total = 5;
         for (int[] inst : out) total += inst.length;
         ByteBuffer b = ByteBuffer.allocate(total * 4).order(ByteOrder.LITTLE_ENDIAN);
@@ -99,7 +132,7 @@ public final class Spirv {
                 modeEnd = i + 1;
             } else if (op == OP_EXECUTION_MODE || op == 331) { // OpExecutionModeId
                 modeEnd = i + 1;
-                if (op == OP_EXECUTION_MODE && inst[2] == PRESERVE_MODE && inst[3] == 32) preserved.add(inst[1]);
+                if (op == OP_EXECUTION_MODE && inst.length == 4 && inst[2] == PRESERVE_MODE && inst[3] == 32) preserved.add(inst[1]);
             }
         }
         if (entries.isEmpty()) throw new IllegalArgumentException("no SPIR-V entry point");

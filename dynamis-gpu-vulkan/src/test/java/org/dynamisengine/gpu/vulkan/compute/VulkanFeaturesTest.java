@@ -43,11 +43,22 @@ class VulkanFeaturesTest {
         assertThrows(ComputeException.class, () -> FULL.checkModule(bytes.array(), "strict"));
     }
 
+    @Test void requiresFloat32EvenWhenTheModuleHasNoFloatControls() {
+        var header = java.nio.ByteBuffer.allocate(20).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        header.putInt(0x07230203);
+        var error = assertThrows(ComputeException.class, () -> NONE.checkModule(header.array(), "external"));
+        assertEquals(ComputeException.Code.UNSUPPORTED, error.code());
+        assertTrue(error.getMessage().contains("shaderSignedZeroInfNanPreserveFloat32"));
+        assertTrue(error.getMessage().contains("external"));
+    }
+
     @Test void refusesModulesNeedingDisabledFeatures() throws IOException {
+        var fp32Only = new VulkanFeatures(false, false, false, false, false, false, false, false, false,
+                0, 0, 0, true, false, false, false, true, false);
         for (String k : new String[] {"fp16_arith", "int8_arith", "int16_arith", "int64_arith", "fp64_arith", "subgroup_arithmetic",
                 "subgroup_ballot", "subgroup_shuffle", "subgroup_vote", "atomic_float_add", "atomic_int64"}) {
             byte[] spv = tier(k);
-            assertEquals(ComputeException.Code.UNSUPPORTED, assertThrows(ComputeException.class, () -> NONE.checkModule(spv, k)).code(), k);
+            assertEquals(ComputeException.Code.UNSUPPORTED, assertThrows(ComputeException.class, () -> fp32Only.checkModule(spv, k)).code(), k);
             FULL.checkModule(spv, k);
         }
     }

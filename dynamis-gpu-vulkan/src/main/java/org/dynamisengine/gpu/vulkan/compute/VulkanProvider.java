@@ -47,7 +47,7 @@ public final class VulkanProvider implements GpuProvider {
             int required = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
             if (family < 0 || family >= flags.capacity() || (flags.get(family).queueFlags() & required) != required)
                 throw new IllegalArgumentException("A graphics and compute capable renderer queue is required");
-            var baseline = VulkanFeatures.baseline();
+            var baseline = VulkanFeatures.rendererBaseline(logical);
             var adapter = describe(-1, physical, family, baseline, stack);
             return register(adapter, new VulkanComputeDriver(queue, family, baseline));
         }

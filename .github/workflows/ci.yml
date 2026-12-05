@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    branches:
-      - "**"
+    branches: [main]
   pull_request:
   workflow_call:
     inputs:
@@ -166,7 +165,7 @@ jobs:
 
   apple-gpu:
     # The hardware suites on a real Apple GPU: native Metal and Vulkan through MoltenVK, on the self-hosted runner
-    # (labels metal, moltenvk; macOS arm64 with the Vulkan SDK in ~/VulkanSDK). It runs on pushes only: a pull
+    # (labels metal, moltenvk; macOS arm64 with the Vulkan SDK in ~/VulkanSDK). It runs on main and same-repository pull requests. A pull
     # request from a fork carries its own workflow and must never reach a self-hosted machine. Tests only, never
     # install, so the runner's local Maven repository keeps the released artifacts.
     strategy:
@@ -174,7 +173,7 @@ jobs:
       matrix:
         mode: [fidelity, validation]
     name: Apple GPU (Metal, MoltenVK) — ${{ matrix.mode }}
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS, ARM64, metal]
     timeout-minutes: 30
     env:
