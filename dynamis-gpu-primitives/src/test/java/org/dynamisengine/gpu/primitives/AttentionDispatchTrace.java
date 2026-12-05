@@ -17,6 +17,23 @@ final class AttentionDispatchTrace implements GpuCommandEncoder {
         return this;
     }
 
+    void fingerprint(GpuDevice device) {
+        var caps = device.capabilities();
+        System.out.printf("routing-fingerprint|%s|%d|%d|%d|%d|%d|%s%n", device.adapter().backend(),
+                device.adapter().coreCount(), caps.minSubgroupSize(), caps.maxSubgroupSize(), caps.maxGroupThreads(),
+                caps.maxGroupSharedBytes(), new java.util.TreeSet<>(caps.shaderFeatures()));
+    }
+
+    void row(String shape) {
+        assertFalse(pipelines.isEmpty(), shape);
+        pipelines.forEach((label, p) -> {
+            var d = p.descriptor();
+            System.out.printf("routing|%s|%s|%s|%s|%s%n", shape, label, d.kernel().name(), d.entryPoint(),
+                    new java.util.TreeMap<>(d.specialization()));
+        });
+        pipelines.clear();
+    }
+
     void require(String label, String bundle, String entry) {
         var pipeline = pipelines.get(label);
         assertNotNull(pipeline, () -> "Missing " + label + " among " + pipelines.keySet());

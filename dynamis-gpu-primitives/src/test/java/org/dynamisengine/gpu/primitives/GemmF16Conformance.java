@@ -617,6 +617,47 @@ abstract class GemmF16Conformance {
         }
     }
 
+    private static final int[][] BENCH_SHAPES = {{1, 4096, 4096, 1}, {16, 4096, 4096, 1}, {32, 4096, 4096, 1}, {64, 4096, 4096, 1}, {128, 128, 128, 1},
+                    {512, 512, 512, 1}, {2048, 2048, 128, 1}, {8, 8, 4096, 1}, {16, 16, 16, 4096}, {32, 32, 32, 4096}, {16, 16, 256, 512},
+                    {32, 32, 128, 1024}, {8, 32, 64, 2048}, {64, 64, 64, 512}, {48, 48, 48, 1024}, {32, 64, 64, 512}, {8, 300, 200, 1},
+                    {1, 1024, 1024, 1}, {4, 2048, 512, 1}, {16, 1024, 1024, 1}, {256, 256, 256, 1}, {96, 160, 96, 1}};
+    private static final int[][] DECODE_SHAPES = {{4096, 4096}, {11008, 4096}, {4096, 11008}};
+
+    /** The AUTO path for the benchmark corpus. Capture the compiled dispatch without timing forced alternatives. */
+    @Test void dispatchTable() {
+        Assumptions.assumeTrue(System.getProperty("dynamisgpu.routingTable") != null);
+        var trace = new AttentionDispatchTrace();
+        trace.fingerprint(device);
+        try (var auto = GemmF16.create(device)) {
+            for (int[] m : BENCH_SHAPES) {
+                traceShape(trace, auto, "shapes", m[0], m[1], m[2], m[3]);
+            }
+            for (int[] nk : DECODE_SHAPES) {
+                for (int m : new int[]{1, 2, 4, 8, 16}) traceShape(trace, auto, "decode", m, nk[0], nk[1], 1);
+            }
+            // This short independent pair exercises the calibrated dense cost.
+            traceShape(trace, auto, "pair", 8, 1024, 4096, 2);
+        }
+        var weights = new QuantizedMatrix(QuantizedMatrix.Format.Q6K, 256, 1025, 4096);
+        var shape = Shape.ofTransposedB(16, weights.rows(), weights.cols(), 1, 0);
+        try (var auto = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP16);
+             var a = buffer(shape.aBytes()); var b = buffer(weights.bytes()); var c = buffer(shape.cBytes())) {
+            auto.encode(trace, a, weights, b, c, shape);
+            trace.row("q6k 16x1025x4096 " + auto.algorithm(shape, weights));
+        }
+    }
+
+    private void traceShape(AttentionDispatchTrace trace, GemmF16 auto, String suite, int m, int n, int k, int batch) {
+        for (boolean transposed : new boolean[]{false, true}) {
+            var shape = transposed ? Shape.ofTransposedB(m, n, k, 1, 0) : Shape.of(m, n, k, 1, 0);
+            if (batch > 1) shape = shape.batched(batch);
+            try (var a = buffer(pad4(shape.aBytes())); var b = buffer(pad4(shape.bBytes())); var c = buffer(shape.cBytes())) {
+                auto.encode(trace, a, b, c, shape);
+                trace.row(suite + " " + m + "x" + n + "x" + k + "x" + batch + (transposed ? " BT " : " B ") + auto.algorithm(shape));
+            }
+        }
+    }
+
     /**
      * -Dgemm.shapes=true: every algorithm over decode, small (batched) and attention shapes, for the shape registry's
      * costs; prints each algorithm's time relative to TILED.
@@ -626,11 +667,8 @@ abstract class GemmF16Conformance {
         var kernels = new java.util.EnumMap<Algorithm, GemmF16>(Algorithm.class);
         try {
             for (var a : Algorithm.values()) if (GemmF16.supports(device, a)) kernels.put(a, GemmF16.create(device, a));
-            int[][] shapes = {{1, 4096, 4096, 1}, {16, 4096, 4096, 1}, {32, 4096, 4096, 1}, {64, 4096, 4096, 1}, {128, 128, 128, 1},
-                    {512, 512, 512, 1}, {2048, 2048, 128, 1}, {8, 8, 4096, 1}, {16, 16, 16, 4096}, {32, 32, 32, 4096}, {16, 16, 256, 512},
-                    {32, 32, 128, 1024}, {8, 32, 64, 2048}, {64, 64, 64, 512}, {48, 48, 48, 1024}, {32, 64, 64, 512}, {8, 300, 200, 1},
-                    {1, 1024, 1024, 1}, {4, 2048, 512, 1}, {16, 1024, 1024, 1}, {256, 256, 256, 1}, {96, 160, 96, 1}};
-            for (int[] m : shapes) {
+
+            for (int[] m : BENCH_SHAPES) {
                 for (boolean t : new boolean[] {false, true}) {
                     var shape = (t ? Shape.ofTransposedB(m[0], m[1], m[2], 1, 0) : Shape.of(m[0], m[1], m[2], 1, 0));
                     if (m[3] > 1) shape = shape.batched(m[3]);
@@ -682,11 +720,11 @@ abstract class GemmF16Conformance {
             copy = 2.0 * bytes / nanosPer(8, e -> e.copy(x, x2));
         }
         System.out.printf("gemm decode %s: streaming read %.0f GB/s (row sums), copy %.0f GB/s read + write%n", device.adapter().name(), stream, copy);
-        int[][] shapes = {{4096, 4096}, {11008, 4096}, {4096, 11008}};
+
         for (var algorithm : Algorithm.values()) {
             if (!GemmF16.supports(device, algorithm, benchInput())) continue;
             try (var g = GemmF16.create(device, algorithm, benchInput(), Precision.FP32)) {
-                for (int[] nk : shapes) {
+                for (int[] nk : DECODE_SHAPES) {
                     for (int m : new int[] {1, 2, 4, 8, 16}) {
                         for (var shape : new Shape[] {Shape.ofTransposedB(m, nk[0], nk[1], 1, 0), Shape.of(m, nk[0], nk[1], 1, 0)}) {
                             try (var ga = buffer(pad4(shape.aBytes(g.input()))); var gb = buffer(pad4(shape.bBytes(g.input()))); var gc = buffer(shape.cBytes()); var e0 = device.encoder()) {
