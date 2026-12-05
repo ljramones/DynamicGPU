@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GeneralKernelsTest {
     @Test void manifestResolvesBothBackendArtifactsForEveryGeneralOperation() {
         var library = GeneralKernels.LIBRARY;
-        var expected = Set.of("cast", "ew_unary", "ew_binary", "gather", "logic_binary",
+        var expected = Set.of("cast", "ew_unary", "ew_unary_exact", "reduce_lse_exact", "ew_binary", "gather", "logic_binary",
                 "logic_select", "logic_unary", "nan_check", "reduce_argmax", "reduce_lse",
                 "reduce_lse_combine", "reduce_rows", "scan_rows", "scatter_add", "scatter_count");
         assertEquals(expected, library.kernels());

@@ -36,7 +36,7 @@ import java.util.stream.Stream;
  * specialization constants only), {@code spirv.sha256} and {@code metal.sha256}.
  * <p>
  * Usage: {@code ShaderBuild --src DIR --out DIR --kernels FILE [--manifest NAME] [--include DIR]... [--hash DIR]...
- * [--slangc PATH] [--preserve-float32]}. The kernels file has one {@code name source entry [targets]} line per kernel ({@code #} starts a
+ * [--slangc PATH] [--preserve-float32]}. The kernels file has one {@code name source entry [targets [preserve-float32]]} line per kernel ({@code #} starts a
  * comment); {@code targets} is {@code spirv}, {@code metal} or {@code spirv,metal} (the default), for kernels that use
  * a type one backend lacks, such as {@code double} on Metal. A kernel without Metal has no {@code metal.sha256}.
  * Include directories are passed to slangc in order, followed by the source directory; the hash directories default
@@ -131,7 +131,7 @@ public final class ShaderBuild {
                 slangc, preserveFloat32));
     }
 
-    /** Reads a kernels file: {@code name source entry [targets]} per line. */
+    /** Reads a kernels file: {@code name source entry [targets [preserve-float32]]} per line. */
     public static List<Kernel> readKernels(Path file) throws IOException {
         List<Kernel> list = new ArrayList<>();
         for (String line : Files.readAllLines(file)) {
