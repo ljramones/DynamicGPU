@@ -15,7 +15,7 @@ import org.dynamisengine.gpu.api.layout.VertexLayout;
 import org.dynamisengine.gpu.api.resource.GpuMeshResource;
 import org.dynamisengine.gpu.api.upload.DefaultUploadManager;
 import org.dynamisengine.gpu.api.upload.GpuGeometryUploadPlan;
-import org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter;
+import org.dynamisengine.gpu.meshforge.PackedMeshUploads;
 import org.dynamisengine.gpu.api.upload.GpuUploadExecutor;
 import org.dynamisengine.gpu.api.upload.UploadManager;
 import org.dynamisengine.gpu.api.upload.UploadTicket;
@@ -56,7 +56,7 @@ public final class MeshForgeVulkanSustainedMain {
 
     VulkanLoaderBootstrap.bootstrap(debug);
     RuntimeGeometryLoader loader =
-        new RuntimeGeometryLoader(MeshLoaders.defaultsFast(), Packers.realtimeFast());
+        new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
 
     GpuGeometryUploadPlan lucyPlan = loadPlan(loader, fixtureRoot.resolve("lucy.obj"));
     GpuGeometryUploadPlan dragonPlan = loadPlan(loader, fixtureRoot.resolve("xyzrgb_dragon.obj"));
@@ -791,7 +791,7 @@ public final class MeshForgeVulkanSustainedMain {
     Path cache = java.nio.file.Files.createTempFile("dynamisgpu-sustained-", ".mfgc");
     cache.toFile().deleteOnExit();
     RuntimeGeometryLoader.Result loaded = loader.load(meshPath, cache, false);
-    return MeshForgeRuntimePlanAdapter.borrowPlan(loaded.payload());
+    return PackedMeshUploads.borrowPlan(loaded.payload());
   }
 
   private static GpuGeometryUploadPlan syntheticPlan(int totalBytes) {

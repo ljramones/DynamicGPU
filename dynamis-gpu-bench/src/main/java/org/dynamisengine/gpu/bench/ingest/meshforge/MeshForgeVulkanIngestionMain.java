@@ -40,7 +40,7 @@ public final class MeshForgeVulkanIngestionMain {
     List<String> fixtureFiles = List.of("RevitHouse.obj", "lucy.obj", "xyzrgb_dragon.obj");
 
     RuntimeGeometryLoader loader =
-        new RuntimeGeometryLoader(MeshLoaders.defaultsFast(), Packers.realtimeFast());
+        new RuntimeGeometryLoader(MeshLoaders.defaults(), Packers.realtimeFast());
     Path harnessCacheDirectory = Files.createTempDirectory("dynamisgpu-ingest-cache-");
     harnessCacheDirectory.toFile().deleteOnExit();
 

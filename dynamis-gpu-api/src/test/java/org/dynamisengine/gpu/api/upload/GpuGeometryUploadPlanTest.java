@@ -54,6 +54,20 @@ class GpuGeometryUploadPlanTest {
     assertThrows(java.nio.ReadOnlyBufferException.class, () -> plan.indexData().put((byte) 0));
   }
 
+  @Test
+  void emptyIndexBindingsCarryZeroDrawsWithoutLosingTheirType() {
+    var layout = new VertexLayout(12, List.of(new VertexAttribute(0, 0, VertexFormat.FLOAT3)));
+    for (int vertexBytes : List.of(0, 36)) {
+      var plan = new GpuGeometryUploadPlan(ByteBuffer.allocate(vertexBytes), ByteBuffer.allocate(0), layout,
+          IndexType.UINT16, List.of());
+      assertEquals(IndexType.UINT16, plan.indexType());
+      assertEquals(0, plan.indexData().remaining());
+      assertEquals(List.of(), plan.submeshes());
+    }
+    assertThrows(IllegalArgumentException.class, () -> new GpuGeometryUploadPlan(ByteBuffer.allocate(0),
+        ByteBuffer.allocate(8), layout, IndexType.UINT16, List.of(new SubmeshRange(0, 3, 0))));
+  }
+
   private static ByteBuffer byteBuffer(byte[] bytes) {
     ByteBuffer buffer = ByteBuffer.allocate(bytes.length);
     buffer.put(bytes);

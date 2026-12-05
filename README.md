@@ -93,13 +93,13 @@ for actual hardware results and remaining validation.
 ## Runtime Geometry Upload Path
 
 Add `org.dynamisengine:dynamis-gpu-meshforge` to consume MeshForge runtime geometry. The
-graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. MeshForge 1.3.0 supplies
-the packed bytes. The connector ships in the DynamisGPU bundle.
+graphics executor comes from `dynamis-gpu-metal` or `dynamis-gpu-vulkan`. The Phase 11 connector accepts an owned `PackedMesh` or a workspace-borrowed `PackedMeshView`
+from MeshForge 2.0.0-alpha.1. Applications using MeshForge 1.3.0 use DynamisGPU 1.17.x.
 
 ```java
 // executor is the renderer's GpuUploadExecutor. The renderer owns the returned GpuMeshResource.
 var payload = runtimeGeometryLoader.load(assetPath).payload();
-var plan = org.dynamisengine.gpu.meshforge.MeshForgeRuntimePlanAdapter.borrowPlan(payload);
+var plan = org.dynamisengine.gpu.meshforge.PackedMeshUploads.borrowPlan(payload);
 var meshResource = executor.upload(plan);
 ```
 

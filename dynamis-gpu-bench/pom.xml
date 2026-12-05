@@ -16,6 +16,11 @@
     <maven.deploy.skip>true</maven.deploy.skip>
   </properties>
   <dependencies>
+    <dependency>
+      <groupId>org.dynamisengine</groupId>
+      <artifactId>meshforge-runtime</artifactId>
+      <version>${meshforge.version}</version>
+    </dependency>
     <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-metal</artifactId></dependency>
     <dependency>
       <groupId>org.dynamisengine</groupId>

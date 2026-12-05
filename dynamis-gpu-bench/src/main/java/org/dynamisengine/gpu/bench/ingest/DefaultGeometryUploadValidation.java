@@ -78,7 +78,7 @@ public final class DefaultGeometryUploadValidation implements GeometryUploadVali
     if (!resource.submeshes().equals(plan.submeshes())) {
       throw new IllegalStateException("uploaded submesh ranges differ from plan");
     }
-    if (resource.vertexBuffer().sizeBytes() != plan.vertexData().remaining()) {
+    if ((resource.vertexBuffer() == null ? 0L : resource.vertexBuffer().sizeBytes()) != plan.vertexData().remaining()) {
       throw new IllegalStateException("uploaded vertex buffer size differs from plan payload");
     }
 
@@ -95,6 +95,7 @@ public final class DefaultGeometryUploadValidation implements GeometryUploadVali
     if (resource.indexType() != summary.indexType()) {
       throw new IllegalStateException("uploaded index type differs from plan");
     }
+    if (!plan.indexData().hasRemaining() && resource.indexBuffer() == null) return;
     if (resource.indexBuffer().sizeBytes() != plan.indexData().remaining()) {
       throw new IllegalStateException("uploaded index buffer size differs from plan payload");
     }

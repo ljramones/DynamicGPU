@@ -23,6 +23,7 @@ final class VulkanUploadValidator {
     clearRanges(srcRangesByBufferScratch);
     clearRanges(dstRangesByBufferScratch);
     for (PreparedPlan prepared : preparedPlans) {
+      if (prepared.vertexCopy() == null) continue;
       validateCopy(prepared.vertexCopy(), srcRangesByBufferScratch, dstRangesByBufferScratch, submissionId);
       if (prepared.indexCopy() != null) {
         validateCopy(prepared.indexCopy(), srcRangesByBufferScratch, dstRangesByBufferScratch, submissionId);
@@ -102,7 +103,7 @@ final class VulkanUploadValidator {
       CopyOp indexCopy) {
     void discard() {
       if (indexBuffer != null) indexBuffer.releaseUndelivered();
-      vertexBuffer.releaseUndelivered();
+      if (vertexBuffer != null) vertexBuffer.releaseUndelivered();
     }
   }
 

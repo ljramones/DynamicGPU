@@ -25,13 +25,17 @@ public final class GpuMeshResource implements AutoCloseable {
       VertexLayout vertexLayout,
       IndexType indexType,
       List<SubmeshRange> submeshes) {
-    this.vertexBuffer = Objects.requireNonNull(vertexBuffer, "vertexBuffer");
+    this.vertexBuffer = vertexBuffer;
     this.vertexLayout = Objects.requireNonNull(vertexLayout, "vertexLayout");
     Objects.requireNonNull(submeshes, "submeshes");
-    if (submeshes.isEmpty()) {
-      throw new IllegalArgumentException("submeshes must not be empty");
+    boolean emptyIndexed = indexType != null && indexBuffer == null && submeshes.isEmpty();
+    if (vertexBuffer == null && (indexBuffer != null || !submeshes.isEmpty())) {
+      throw new IllegalArgumentException("draws and index buffers require a vertex buffer");
     }
-    if ((indexBuffer == null) != (indexType == null)) {
+    if (submeshes.isEmpty() && vertexBuffer != null && !emptyIndexed) {
+      throw new IllegalArgumentException("a nonempty vertex stream needs a draw range or an empty index stream");
+    }
+    if (!emptyIndexed && (indexBuffer == null) != (indexType == null)) {
       throw new IllegalArgumentException("indexBuffer and indexType must both be present or both be absent");
     }
     this.indexBuffer = indexBuffer;
@@ -39,10 +43,12 @@ public final class GpuMeshResource implements AutoCloseable {
     this.submeshes = List.copyOf(submeshes);
   }
 
+  /** An empty vertex stream has no native allocation. */
   public GpuBuffer vertexBuffer() {
     return vertexBuffer;
   }
 
+  /** A mesh with zero logical indices has no native index allocation. */
   public GpuBuffer indexBuffer() {
     return indexBuffer;
   }
@@ -60,7 +66,7 @@ public final class GpuMeshResource implements AutoCloseable {
   }
 
   public boolean isIndexed() {
-    return indexBuffer != null;
+    return indexType != null;
   }
 
   public synchronized boolean isClosed() {
@@ -72,7 +78,7 @@ public final class GpuMeshResource implements AutoCloseable {
     RuntimeException failure = null;
     if (!vertexClosed) {
       try {
-        vertexBuffer.close();
+        if (vertexBuffer != null) vertexBuffer.close();
         vertexClosed = true;
       } catch (RuntimeException e) {
         failure = e;
