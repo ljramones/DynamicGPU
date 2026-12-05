@@ -2,12 +2,12 @@
 
 DynamisGPU provides devices, storage, transfers, ordered queues, shader pipelines,
 bindings, dispatch, and completion independently of geometry uploads. Use JDK 25.
-The runtime has no NeuralNetworks or Vectrix dependency. NeuralNetworks owns tensor
+Headless compute can run independently of NeuralNetworks and Vectrix. NeuralNetworks owns tensor
 metadata, automatic differentiation, ML kernels, numerical policy, and its adapter.
 
 ## Modules and provider selection
 
-- `dynamis-gpu-api`: dependency-free `api.compute` contracts and backend SPI.
+- `dynamis-gpu-api`: `api.compute` contracts and backend SPI. The optional meshlet geometry API exposes Vectrix planes.
 - `dynamis-gpu-metal`: JDK FFM bindings and a native Metal C bridge, ABI 1.
 - `dynamis-gpu-vulkan`: headless LWJGL compute alongside existing graphics services.
 - `dynamis-gpu-test`: deterministic asynchronous mock, generic shaders, and shared

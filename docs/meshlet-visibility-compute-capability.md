@@ -7,7 +7,7 @@ This pass adds the first minimal GPU visibility execution capability in DynamisG
 It consumes:
 
 - uploaded meshlet bounds resources (`GpuMeshletBoundsResource`)
-- frustum plane payload (`MeshletVisibilityFrustum`, 6 planes x 4 floats)
+- frustum plane payload (`org.dynamisengine.vectrix.geometry.FrustumPlanes`, 6 planes x 4 floats)
 - meshlet work descriptor (`MeshletVisibilityWork`)
 
 It produces:
@@ -19,7 +19,7 @@ It produces:
 ## Added Capability/Work Contracts
 
 - `MeshletVisibilityCapability`
-- `MeshletVisibilityFrustum`
+- `org.dynamisengine.vectrix.geometry.FrustumPlanes`
 - `MeshletVisibilityWork`
 - `GpuMeshletVisibilityFlagsPayload`
 - `GpuMeshletVisibilityFlagsResource`

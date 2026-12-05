@@ -1,5 +1,7 @@
 package org.dynamisengine.gpu.api.gpu;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -16,21 +18,21 @@ import org.junit.jupiter.api.Test;
 class MeshletVisibilityWorkTest {
   @Test
   void workKeepsItsPlaneSnapshotAcrossCameraEdits() {
-    float[] planes = new float[24];
-    planes[3] = 7f;
-    planes[23] = 19f;
-    var work = MeshletVisibilityWork.forAllMeshlets(createBoundsResource(1), MeshletVisibilityFrustum.of(planes));
+    var planes = new FrustumPlanes();
+    planes.w[0] = 7f;
+    planes.w[5] = 19f;
+    var work = MeshletVisibilityWork.forAllMeshlets(createBoundsResource(1), planes);
 
-    planes[3] = -8f;
-    work.frustum().planes24()[23] = -9f;
-    assertEquals(7f, work.frustum().planes24()[3]);
-    assertEquals(19f, work.frustum().planes24()[23]);
+    planes.w[0] = -8f;
+    work.frustum().w[5] = -9f;
+    assertEquals(7f, work.frustum().w[0]);
+    assertEquals(19f, work.frustum().w[5]);
   }
 
   @Test
   void forAllMeshletsUsesResourceCount() {
     GpuMeshletBoundsResource resource = createBoundsResource(2);
-    MeshletVisibilityFrustum frustum = MeshletVisibilityFrustum.of(new float[24]);
+    FrustumPlanes frustum = new FrustumPlanes();
 
     MeshletVisibilityWork work = MeshletVisibilityWork.forAllMeshlets(resource, frustum);
     assertEquals(2, work.meshletCount());
@@ -39,7 +41,7 @@ class MeshletVisibilityWorkTest {
   @Test
   void rejectsRequestedCountLargerThanResource() {
     GpuMeshletBoundsResource resource = createBoundsResource(1);
-    MeshletVisibilityFrustum frustum = MeshletVisibilityFrustum.of(new float[24]);
+    FrustumPlanes frustum = new FrustumPlanes();
 
     assertThrows(IllegalArgumentException.class, () -> new MeshletVisibilityWork(resource, 2, frustum));
   }

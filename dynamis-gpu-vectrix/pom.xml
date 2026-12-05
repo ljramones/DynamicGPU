@@ -7,13 +7,11 @@
   <parent>
     <groupId>org.dynamisengine</groupId>
     <artifactId>dynamisgpu-parent</artifactId>
-    <version>1.17.0</version>
+    <version>2.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>dynamis-gpu-vectrix</artifactId>
   <name>DynamisGPU Vectrix bridge</name>
-  <!-- GPU data written from Vectrix types: transform layouts and writers, instance submission. With
-       dynamis-gpu-primitives (vectrix-ml), one of the two DynamisGPU modules that depend on Vectrix;
-       dynamis-gpu-api stays dependency-free. -->
+  <!-- The bridge uses the render bundle for GPU encodings and transform layouts. -->
   <dependencies>
     <!-- core types (affine, core, soa) and render's GPU encodings (gpu.Half, gpu.QuatCompression) -->
     <dependency>

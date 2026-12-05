@@ -1,5 +1,8 @@
 package org.dynamisengine.gpu.vulkan.compute;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+import org.dynamisengine.vectrix.core.Matrix4f;
+
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,23 +16,14 @@ import org.dynamisengine.gpu.api.buffer.GpuMemoryLocation;
 import org.dynamisengine.gpu.api.gpu.GpuDrivenClusterVisibilityValidationHarness;
 import org.dynamisengine.gpu.api.gpu.GpuDrivenClusterVisibilityValidationResult;
 import org.dynamisengine.gpu.api.gpu.GpuDrivenClusterVisibilityValidationWork;
-import org.dynamisengine.gpu.api.gpu.MeshletVisibilityFrustum;
 import org.dynamisengine.gpu.api.resource.GpuMeshletBoundsPayload;
 import org.dynamisengine.gpu.api.resource.GpuMeshletBoundsResource;
 import org.dynamisengine.gpu.api.resource.GpuMeshletDrawMetadataPayload;
 import org.junit.jupiter.api.Test;
 
 class GpuDrivenClusterVisibilityValidationHarnessTest {
-  private static final MeshletVisibilityFrustum TEST_FRUSTUM =
-      MeshletVisibilityFrustum.of(
-          new float[] {
-            1f, 0f, 0f, 1f,
-            -1f, 0f, 0f, 1f,
-            0f, 1f, 0f, 1f,
-            0f, -1f, 0f, 1f,
-            0f, 0f, 1f, 1f,
-            0f, 0f, -1f, 1f
-          });
+  private static final FrustumPlanes TEST_FRUSTUM =
+      new FrustumPlanes().set(new Matrix4f());
 
   @Test
   void validatesEndToEndChainWithMixedVisibilityAndTiming() throws Exception {
@@ -92,9 +86,9 @@ class GpuDrivenClusterVisibilityValidationHarnessTest {
   }
 
   private static byte[] cpuExpectedVisibilityFlags(
-      GpuMeshletBoundsResource bounds, MeshletVisibilityFrustum frustum) {
+      GpuMeshletBoundsResource bounds, FrustumPlanes frustum) {
     ByteBuffer bytes = bounds.payload().boundsBytes().order(ByteOrder.LITTLE_ENDIAN);
-    float[] planes = frustum.planes24();
+    float[] planes = frustum.getVec4Array(new float[FrustumPlanes.COUNT * 4], 0);
     byte[] flags = new byte[bounds.meshletCount()];
     for (int i = 0; i < bounds.meshletCount(); i++) {
       int base = i * 6 * Float.BYTES;

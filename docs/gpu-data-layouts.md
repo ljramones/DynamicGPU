@@ -12,8 +12,9 @@ numeric encodings they use: `Half`, `PackedNorm`, `OctaNormal`, `QuatCompression
 | Write or expand packed 3x4 affines | `org.dynamisengine.gpu.vectrix.GpuTransformWriteKernels` | `dynamis-gpu-vectrix` |
 | Run the per-frame instance path | `org.dynamisengine.gpu.vectrix.InstanceSubmissionPipeline` | `dynamis-gpu-vectrix` |
 
-`dynamis-gpu-vectrix` is the only DynamisGPU module that depends on Vectrix; `dynamis-gpu-api` stays
-dependency-free.
+Meshlet visibility work takes a snapshot of Vectrix `FrustumPlanes`. Geometry callers include
+`vectrix-core` and require `org.dynamisengine.vectrix` on the module path. The API and Vulkan
+modules keep this dependency optional for headless compute callers.
 
 ## Uniform and storage block layouts
 

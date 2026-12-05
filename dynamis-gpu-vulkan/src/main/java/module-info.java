@@ -1,4 +1,5 @@
 module org.dynamisengine.gpu.vulkan {
+    requires static org.dynamisengine.vectrix;
     requires transitive org.dynamisengine.gpu.api;
     requires java.logging;
     requires org.lwjgl;

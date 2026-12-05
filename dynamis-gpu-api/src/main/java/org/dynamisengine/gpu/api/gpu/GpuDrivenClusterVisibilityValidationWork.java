@@ -1,5 +1,7 @@
 package org.dynamisengine.gpu.api.gpu;
 
+import org.dynamisengine.vectrix.geometry.FrustumPlanes;
+
 import java.util.Objects;
 import org.dynamisengine.gpu.api.resource.GpuMeshletBoundsResource;
 import org.dynamisengine.gpu.api.resource.GpuMeshletDrawMetadataPayload;
@@ -8,29 +10,16 @@ import org.dynamisengine.gpu.api.resource.GpuMeshletDrawMetadataPayload;
  * End-to-end validation work input for the GPU-driven cluster visibility chain.
  */
 public final class GpuDrivenClusterVisibilityValidationWork {
-  private final GpuMeshletBoundsResource boundsResource;
-  private final MeshletVisibilityFrustum frustum;
+  private final MeshletVisibilityWork visibilityWork;
   private final GpuMeshletDrawMetadataPayload drawMetadata;
-  private final int meshletCount;
 
   public GpuDrivenClusterVisibilityValidationWork(
       GpuMeshletBoundsResource boundsResource,
-      MeshletVisibilityFrustum frustum,
+      FrustumPlanes frustum,
       GpuMeshletDrawMetadataPayload drawMetadata,
       int meshletCount) {
-    this.boundsResource = Objects.requireNonNull(boundsResource, "boundsResource");
-    this.frustum = Objects.requireNonNull(frustum, "frustum");
+    this.visibilityWork = new MeshletVisibilityWork(boundsResource, meshletCount, frustum);
     this.drawMetadata = Objects.requireNonNull(drawMetadata, "drawMetadata");
-    if (meshletCount < 0) {
-      throw new IllegalArgumentException("meshletCount must be >= 0");
-    }
-    if (meshletCount > boundsResource.meshletCount()) {
-      throw new IllegalArgumentException(
-          "meshletCount exceeds bounds resource meshlet count: requested="
-              + meshletCount
-              + " resource="
-              + boundsResource.meshletCount());
-    }
     if (drawMetadata.meshletCount() < meshletCount) {
       throw new IllegalArgumentException(
           "draw metadata meshlet count is smaller than meshletCount: metadata="
@@ -38,12 +27,11 @@ public final class GpuDrivenClusterVisibilityValidationWork {
               + " meshletCount="
               + meshletCount);
     }
-    this.meshletCount = meshletCount;
   }
 
   public static GpuDrivenClusterVisibilityValidationWork forAllMeshlets(
       GpuMeshletBoundsResource boundsResource,
-      MeshletVisibilityFrustum frustum,
+      FrustumPlanes frustum,
       GpuMeshletDrawMetadataPayload drawMetadata) {
     Objects.requireNonNull(boundsResource, "boundsResource");
     return new GpuDrivenClusterVisibilityValidationWork(
@@ -51,11 +39,15 @@ public final class GpuDrivenClusterVisibilityValidationWork {
   }
 
   public GpuMeshletBoundsResource boundsResource() {
-    return boundsResource;
+    return visibilityWork.boundsResource();
   }
 
-  public MeshletVisibilityFrustum frustum() {
-    return frustum;
+  public FrustumPlanes frustum() {
+    return visibilityWork.frustum();
+  }
+
+  MeshletVisibilityWork visibilityWork() {
+    return visibilityWork;
   }
 
   public GpuMeshletDrawMetadataPayload drawMetadata() {
@@ -63,7 +55,7 @@ public final class GpuDrivenClusterVisibilityValidationWork {
   }
 
   public int meshletCount() {
-    return meshletCount;
+    return visibilityWork.meshletCount();
   }
 }
 

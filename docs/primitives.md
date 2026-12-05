@@ -1130,8 +1130,7 @@ Nouveau's Slang port of the `FastNoiseLite` facade, and supports every 2D and 3D
 - **3D rotations.**
 - **Domain warp:** single, progressive and independent warps, for every warp type.
 
-It is the only module that depends on `com.cognitivedynamics:fastnoiselitenouveau` (1.3.0), as `dynamis-gpu-vectrix` is
-for Vectrix. The library's own docs describe the shader: `docs/SHADERS.md` in fastnoiselitenouveau.
+It is the only module that depends on `com.cognitivedynamics:fastnoiselitenouveau` (1.3.0). The library's own docs describe the shader: `docs/SHADERS.md` in fastnoiselitenouveau.
 
 ```java
 FastNoiseLite noise = new FastNoiseLite(1337);
