@@ -993,10 +993,21 @@ abstract class AttentionConformance {
                         try (var sub = device.queue().submit(init)) { assertTrue(sub.await(WAIT)); }
                     }
                     double fwd = time(e -> a.encode(e, gq, gk, gv, go, gl, s));
-                    double bwd = time(e -> a.backward(e, gq, gk, gv, go, gl, gdo, gdq, gdk, gdv, s));
+                    Consumer<GpuCommandEncoder> backward = e -> a.backward(e, gq, gk, gv, go, gl, gdo, gdq, gdk, gdv, s);
+                    double bwd = time(backward);
                     if (s.queries() == 2048 && Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
                             && device.adapter().backend() == Backend.METAL) {
                         assertTrue(bwd * 1e3 <= 39.8, "2048-token Metal backward took " + bwd * 1e3 + " ms (limit 39.8)");
+                    }
+                    if (s.queries() == 2048 && Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
+                            && device.adapter().backend() == Backend.VULKAN) {
+                        double[] batches = {bwd, time(backward), time(backward)};
+                        java.util.Arrays.sort(batches);
+                        bwd = batches[1];
+                        System.out.printf("MoltenVK backward warmed batches (ms): %.2f, %.2f, %.2f%n",
+                                batches[0] * 1e3, bwd * 1e3, batches[2] * 1e3);
+                        assertTrue(bwd * 1e3 <= 171.0,
+                                "2048-token MoltenVK backward median took " + bwd * 1e3 + " ms (limit 171)");
                     }
                     System.out.printf("attention %s training heads=%d seq=%d dim=%d causal: forward with lse %.2f ms, backward %.2f ms (%.0f GFLOP/s dense-equivalent at 2.5x the forward's)%n",
                             device.adapter().name(), s.heads(), s.queries(), s.headDim(), fwd * 1e3, bwd * 1e3, 2.5 * s.flops() / bwd / 1e9);
