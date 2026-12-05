@@ -2,6 +2,10 @@
 
 Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
+## Release 1.17.1
+
+ShaderBuild can request FP32 preservation of signed zero, infinities, and NaNs in Vulkan kernels. The Vulkan driver checks the device property before creating a pipeline with that execution mode. [Release notes](docs/releases/1.17.1.md)
+
 ## Release 1.17.0
 
 DynamisGPU 1.17.0 ships the MeshForge 1.3.0 connector, uses Vectrix 4.1.0, and validates compute replay bounds before submission. Native Metal and Vulkan choose attention staging from each kernel's memory requirement. [Release bundle](https://github.com/ljramones/DynamicGPU/releases/tag/v1.17.0) · [Release notes and installation](docs/releases/1.17.0.md)
