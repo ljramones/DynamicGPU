@@ -1,0 +1,16 @@
+# Kernel name, Slang source, entry point, optional target restriction.
+ew_unary ew_unary.slang ew_unary
+ew_binary ew_binary.slang ew_binary
+reduce_rows reduce_rows.slang reduce_rows
+reduce_argmax reduce_argmax.slang reduce_argmax
+scan_rows scan_rows.slang scan_rows
+nan_check nan_check.slang nan_check
+reduce_lse reduce_lse.slang reduce_lse
+reduce_lse_combine reduce_lse_combine.slang reduce_lse_combine
+logic_unary logic_unary.slang logic_unary
+logic_binary logic_binary.slang logic_binary
+logic_select logic_select.slang logic_select
+cast cast.slang cast
+gather gather.slang gather
+scatter_count scatter_count.slang scatter_count
+scatter_add scatter_add.slang scatter_add

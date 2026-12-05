@@ -1,11 +1,11 @@
 # Repository guidelines
 
-DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-network) work. It provides:
+DynamisGPU is the GPU layer of the Dynamis engine. It provides:
 - a backend-neutral compute runtime (`dynamis-gpu-api`, `compute` packages);
 - backends for native Metal and Vulkan (MoltenVK on macOS, any Vulkan driver elsewhere);
 - a Slang shader toolchain;
 - capability tiers;
-- throughput primitives;
+- general compute kernels;
 - the older Vulkan-shaped graphics helpers (`api.buffer`, `api.gpu`, upload), which are to be consolidated later.
 
 **Start here:**
@@ -35,7 +35,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | `dynamis-gpu-vulkan` | `org.dynamisengine.gpu.vulkan` | `compute.VulkanProvider`, `VulkanComputeDriver`, `VulkanFeatures` (tiers, enabled features, SPIR-V capability check); legacy Vulkan helpers |
 | `dynamis-gpu-metal` | `org.dynamisengine.gpu.metal` | `MetalProvider`, `MetalDriver`, `MetalNative` (FFM binding), and the Objective-C bridge `src/main/native/dynamis_metal.m` (ABI 3) |
 | `dynamis-gpu-shaders` | `org.dynamisengine.gpu.shaders` | `ShaderBuild`: Slang to SPIR-V + Metal with the rounding rules, plus a manifest (build-time tool) |
-| `dynamis-gpu-primitives` | `org.dynamisengine.gpu.primitives` | the throughput kernels (`GemmF16`, `AttentionF16`, `Softmax`, `Norms`, the kit primitives, `Logic`, `Cast`, `Gather`, `GradientClip`, ...); list in [docs/primitives.md](docs/primitives.md) |
+| `dynamis-gpu-kernels` | `org.dynamisengine.gpu.kernels` | General elementwise operations, reductions, scan, gather, logic and cast |
 | `dynamis-gpu-vectrix` | `org.dynamisengine.gpu.vectrix` | GPU transform data written from Vectrix types |
 | `dynamis-gpu-noise` | `org.dynamisengine.gpu.noise` | `GpuNoise` (FastNoiseLite plain and domain-warped 2D and 3D grids on the GPU) and `GpuNoiseReference` (its CPU twin); the only module depending on fastnoiselitenouveau. See [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) |
 | `dynamis-gpu-test` | `org.dynamisengine.gpu.test` | the mock backend, and the conformance suites every backend inherits (`ComputeConformance`, `CapabilityTierConformance`) |
@@ -46,8 +46,7 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 - **JDK and Maven:** JDK 25 and Maven 3.9.
   - **Development machine:** macOS on arm64 with an Apple GPU (an M4 Max so far).
   - **Parent POM:** the external parent `org.dynamisengine:dynamis-parent:1.0.1` comes from Maven Central.
-  - **Vectrix:** `dynamis-gpu-vectrix` needs `vectrix-core` and `vectrix-render`, and `dynamis-gpu-primitives` needs
-    `vectrix-ml` (version `vectrix.version` in the parent POM), from the
+  - **Vectrix:** `dynamis-gpu-vectrix` needs `vectrix-core` and `vectrix-render` (version `vectrix.version` in the parent POM), from the
     [Vectrix GitHub release](https://github.com/ljramones/vectrix/releases). Vectrix 4 is not on Maven Central; its
     release is a Maven repository ZIP whose `install.sh` CI runs. `QuantizedMatrix`'s quantization math is Vectrix's
     `BlockQuant`: change it there, not here.
@@ -70,13 +69,13 @@ DynamisGPU is the GPU layer of the Dynamis engine and of its throughput (neural-
 | What | Command |
 |---|---|
 | Portable build (mock backend; hardware tests skip) | `mvn clean verify` |
-| Native Metal hardware suites | `mvn -pl dynamis-gpu-metal,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test` |
-| MoltenVK hardware suites | `SDK=~/VulkanSDK/1.4.341.0/macOS; VK_DRIVER_FILES=$SDK/share/vulkan/icd.d/MoltenVK_icd.json mvn -pl dynamis-gpu-vulkan,dynamis-gpu-primitives,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader=$SDK/lib/libvulkan.1.dylib test` |
+| Native Metal hardware suites | `mvn -pl dynamis-gpu-metal,dynamis-gpu-kernels,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test` |
+| MoltenVK hardware suites | `SDK=~/VulkanSDK/1.4.341.0/macOS; VK_DRIVER_FILES=$SDK/share/vulkan/icd.d/MoltenVK_icd.json mvn -pl dynamis-gpu-vulkan,dynamis-gpu-kernels,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader=$SDK/lib/libvulkan.1.dylib test` |
 | GPU noise only (Metal; MoltenVK as above with `VulkanGpuNoiseTest`) | `mvn -pl dynamis-gpu-metal,dynamis-gpu-noise -am -Pmetal-native,metal-hardware -Dtest=MetalGpuNoiseTest -Dsurefire.failIfNoSpecifiedTests=false test` |
 | GPU noise benchmark (GPU and CPU baselines; see [docs/benchmarks-noise.md](docs/benchmarks-noise.md)) | add `-Dnoise.benchmark=true` to a noise hardware run, with `-Dtest='MetalGpuNoiseBenchmarkTest'`, `'VulkanGpuNoiseBenchmarkTest'` or `'CpuNoiseBenchmarkTest'`; CSVs land in `dynamis-gpu-noise/target/noise-benchmark` |
 | Mesa lavapipe (Linux, CPU Vulkan; what CI runs) | `sh scripts/test-lavapipe.sh` (Docker) |
 | One test class | add `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` |
-| Benchmarks | add `-Dgemm.benchmark=true` (GEMM, attention), `-Dcompute.benchmark=true` (allocation, dispatch overhead, replay) or `-Dkit.benchmark=true` (training and kit kernels: `MetalKitBenchmarkTest`, `VulkanKitBenchmarkTest`) to a hardware run; results print to the test report XML. The full set and its 1.14.1 results: `docs/benchmarks-1.14.1.md` |
+| Benchmarks | Add `-Dcompute.benchmark=true` for allocation, dispatch overhead and replay. NNJava owns the ML benchmarks. |
 | Rebuild the Slang kernels (after editing any `.slang`) | `sh scripts/build-slang-kernels.sh`, then commit the regenerated resources |
 | Regenerate the `ShaderLayout` glslang golden | `python3 scripts/gen-shader-layout-golden.py dynamis-gpu-api/src/test/resources/gpu/shader-layout-golden.txt` |
 
