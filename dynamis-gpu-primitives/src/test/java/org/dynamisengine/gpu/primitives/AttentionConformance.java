@@ -962,6 +962,34 @@ abstract class AttentionConformance {
         assertThrows(IllegalArgumentException.class, () -> new Shape(1, 1, 1, 1, Float.NaN, false));
     }
 
+    @Test void dispatchTable() throws java.io.IOException {
+        Assumptions.assumeTrue(System.getProperty("dynamisgpu.routingTable") != null);
+        var trace = new AttentionDispatchTrace();
+        var s = Shape.of(32, 2048, 2048, 128).asCausal();
+        long gradBytes = (long) s.heads() * s.queries() * s.headDim() * Float.BYTES;
+        try (var a = attention(Precision.FP16);
+             var q = buffer(s.qBytes()); var k = buffer(s.kBytes()); var v = buffer(s.vBytes());
+             var o = buffer(s.oBytes(Precision.FP16)); var lse = buffer((long) s.heads() * s.queries() * Float.BYTES);
+             var dO = buffer(gradBytes); var dQ = buffer(gradBytes); var dK = buffer(gradBytes); var dV = buffer(gradBytes)) {
+            a.encode(trace, q, k, v, o, s);
+            a.backward(trace, q, k, v, o, lse, dO, dQ, dK, dV, s);
+            trace.row("attention staging 2048");
+        }
+        int maxKeys = 4225;
+        try (var a = attention(Precision.FP16);
+             var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 8, 128, 64, Math.ceilDiv(maxKeys, 64)));
+             var sequence = cache.newSequence(); var setup = device.encoder();
+             var q = buffer(32 * 128 * 2); var o = buffer(32 * 128 * 2)) {
+            cache.reserve(setup, sequence, maxKeys);
+            for (int keys : new int[]{32, 512, 4096, 4097, 4224, 4225}) {
+                var shape = new Shape(32, 1, keys, 128, (float) (1.0 / Math.sqrt(128)), true, 8, keys);
+                a.encode(trace, q, cache, 0, sequence, o, shape);
+                trace.row("attention paged " + keys);
+            }
+        }
+        trace.assertBaseline(true);
+    }
+
     @Test void m4MaxPreferredAttentionPipelines() {
         Assumptions.assumeTrue(Boolean.getBoolean("dynamisgpu.attention.fidelityGate"), "M4 Max fidelity job");
         assertTrue(device.adapter().name().contains("M4 Max"), device.adapter().name());

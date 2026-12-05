@@ -122,8 +122,8 @@ public final class AttentionF16 implements AutoCloseable {
     private AttentionF16(GpuDevice device, GemmF16 scores, Softmax softmax, GemmF16 values) {
         this.device = device; this.scores = scores; this.softmax = softmax; this.values = values;
         var caps = device.capabilities();
-        longMetalDecode = device.adapter().backend() == Backend.METAL && "Apple M4 Max".equals(device.adapter().name())
-                && device.adapter().coreCount() == 40 && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
+        longMetalDecode = PrimitiveRoute.forDevice(device).contains(PrimitiveRoute.EXACT_PAGED_DECODE)
+                && device.adapter().backend() == Backend.METAL && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
                 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
                 && caps.maxGroupThreads() >= 128 && caps.maxGroupSize().x() >= 128
                 && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC);

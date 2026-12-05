@@ -65,7 +65,8 @@ public final class QuantizedGemm implements AutoCloseable {
     /** Pipelines by algorithm, format, block size and (SKINNY) rows tier, compiled on first use. */
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
-    private final boolean m4Max;
+    private final Set<PrimitiveRoute> routes;
+    private final boolean fusedQ4k;
     private final boolean packedSingle;
     private final Input input;
     private final Precision output;
@@ -74,9 +75,11 @@ public final class QuantizedGemm implements AutoCloseable {
 
     private QuantizedGemm(GpuDevice device, List<Algorithm> algorithms, boolean fixedDispatches, Input input, Precision output) {
         this.device = device; this.algorithms = algorithms; this.dispatch = algorithms.size() > 1; this.input = input; this.output = output;
-        this.m4Max = "Apple M4 Max".equals(device.adapter().name());
+        this.routes = PrimitiveRoute.forDevice(device);
         var caps = device.capabilities();
-        this.packedSingle = fixedDispatches && m4Max && device.adapter().backend() == Backend.METAL && device.adapter().coreCount() == 40
+        this.fusedQ4k = routes.contains(PrimitiveRoute.FUSED_Q4K) && input == Input.FP16 && output == Precision.FP16
+                && algorithms.contains(Algorithm.SKINNY) && fusedUpGateFits(caps);
+        this.packedSingle = fixedDispatches && routes.contains(PrimitiveRoute.PACKED_PROJECTIONS)
                 && input == Input.FP16 && output == Precision.FP16
                 && caps.minSubgroupSize() == LANES && caps.maxSubgroupSize() == LANES
                 && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_SHUFFLE)
@@ -170,7 +173,7 @@ public final class QuantizedGemm implements AutoCloseable {
 
     /** The ordinary AUTO row cutoff for this device and precision pair. */
     private int skinnyMaxM(QuantizedMatrix.Format format, Shape s) {
-        if (m4Max && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
+        if (routes.contains(PrimitiveRoute.Q6K_ROWS) && format == QuantizedMatrix.Format.Q6K && s.k() >= 4096 && s.k() <= 8192) {
             return m4MaxQ6kRows(input, output, device.adapter().backend(), s);
         }
         return skinnyMaxM(format, s.n());
@@ -312,9 +315,8 @@ public final class QuantizedGemm implements AutoCloseable {
      */
     public GpuCommandEncoder encodeFusedQ4kUpGate(GpuCommandEncoder encoder, GpuBuffer input, QuantizedMatrix up,
             GpuBuffer upPacked, QuantizedMatrix gate, GpuBuffer gatePacked, GpuBuffer output) {
-        if (this.input != Input.FP16 || this.output != Precision.FP16 || !algorithms.contains(Algorithm.SKINNY)
-                || device.adapter().backend() != Backend.METAL || !"Apple M4 Max".equals(device.adapter().name()))
-            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "fused Q4_K up/gate needs native M4 Max Metal and FP16 SKINNY");
+        if (!supportsFusedQ4kUpGate())
+            throw new ComputeException(ComputeException.Code.UNSUPPORTED, "fused Q4_K up/gate requires an opted-in profile and compatible FP16 SKINNY pipeline");
         if (!FUSED_FFN_WEIGHTS.equals(up) || !FUSED_FFN_WEIGHTS.equals(gate))
             throw new IllegalArgumentException("both FFN weights must be Q4_K, 14336 rows by 4096 columns");
         Checks.range(input, 0, up.cols(), this.input.bytes(), "input");
@@ -326,6 +328,18 @@ public final class QuantizedGemm implements AutoCloseable {
         var pipeline = pipelines.computeIfAbsent(FUSED_FFN_KERNEL, name -> device.pipeline(fusedUpGateDescriptor()));
         return encoder.dispatch(pipeline, Map.of(0, input, 1, upPacked, 2, gatePacked, 3, output),
                 NO_PARAMETERS, FUSED_FFN_GROUPS, "qgemm.skinny.q4k.fused-up-gate");
+    }
+
+    /** Whether this instance can run the profiled single-token fused projection. */
+    public boolean supportsFusedQ4kUpGate() { return fusedQ4k; }
+
+    static boolean fusedUpGateFits(GpuCapabilities caps) {
+        // Each of the 256 lanes stores a float2 in shared memory. All four slots are storage buffers.
+        return caps.dataTypes().containsAll(types(Input.FP16, Precision.FP16))
+                && caps.maxGroupThreads() >= 256 && caps.maxGroupSize().x() >= 256
+                && caps.maxGroupSharedBytes() >= 256L * 2 * Float.BYTES
+                && caps.maxGroupCount().x() >= FUSED_FFN_GROUPS.x() && caps.maxBufferBindings() >= 4
+                && caps.maxBufferBytes() >= FUSED_FFN_WEIGHTS.bytes() && caps.maxStorageRange() >= FUSED_FFN_WEIGHTS.bytes();
     }
 
     static PipelineDescriptor fusedUpGateDescriptor() {

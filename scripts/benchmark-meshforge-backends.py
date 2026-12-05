@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Time MeshForge activation with no graphics device, native Metal and Vulkan on the same host."""
 import argparse
+from benchmark_lock import benchmark_lock
 import csv
 import gzip
 from collections import Counter
@@ -21,6 +22,11 @@ def main():
     parser.add_argument("fixtures", type=Path)
     parser.add_argument("output", type=Path, help="CSV or CSV.gz file for the paired samples")
     args = parser.parse_args()
+    with benchmark_lock():
+        return measure(args, parser)
+
+
+def measure(args, parser):
     fixtures = args.fixtures.resolve()
     assets = sorted(p.name for p in fixtures.glob("*.obj"))
     reports = ROOT / "dynamis-gpu-bench/target/surefire-reports"
