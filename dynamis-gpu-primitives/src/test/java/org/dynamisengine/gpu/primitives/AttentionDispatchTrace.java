@@ -1,0 +1,43 @@
+package org.dynamisengine.gpu.primitives;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.dynamisengine.gpu.api.compute.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Captures the compiled pipelines handed to dispatch by the public attention encoder. */
+final class AttentionDispatchTrace implements GpuCommandEncoder {
+    private final Map<String, GpuComputePipeline> pipelines = new LinkedHashMap<>();
+
+    @Override
+    public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
+                                      byte[] parameters, Dimensions groups, String label) {
+        assertNull(pipelines.putIfAbsent(label, pipeline), "Duplicate dispatch: " + label);
+        return this;
+    }
+
+    void require(String label, String bundle, String entry) {
+        var pipeline = pipelines.get(label);
+        assertNotNull(pipeline, () -> "Missing " + label + " among " + pipelines.keySet());
+        var descriptor = pipeline.descriptor();
+        long bytes = pipeline.limits().groupSharedBytes();
+        long limit = pipeline.device().capabilities().maxGroupSharedBytes();
+        System.out.printf("M4 Max %s %s: %s/%s, shared %d of %d bytes (%s)%n",
+                pipeline.device().adapter().backend(), label, descriptor.kernel().name(), descriptor.entryPoint(),
+                bytes, limit, pipeline.limits().sharedMemorySource());
+        assertEquals("dynamisgpu.primitives." + bundle, descriptor.kernel().name(), label);
+        assertEquals(entry, descriptor.entryPoint(), label);
+        assertTrue(bytes > 0 && bytes <= limit, () -> label + " requires " + bytes + " of " + limit + " bytes");
+    }
+
+    @Override public GpuCommandEncoder dispatch(GpuComputePipeline p, Map<Integer, ? extends GpuBuffer> b,
+                                                byte[] params, Dimensions groups) {
+        throw new AssertionError("Expected a labelled attention dispatch");
+    }
+    @Override public GpuCommandEncoder upload(GpuBuffer dst, byte[] data) { throw new UnsupportedOperationException(); }
+    @Override public GpuReadback download(GpuBuffer src) { throw new UnsupportedOperationException(); }
+    @Override public GpuCommandEncoder copy(GpuBuffer src, GpuBuffer dst) { throw new UnsupportedOperationException(); }
+    @Override public GpuCommandEncoder fill(GpuBuffer dst, int pattern) { throw new UnsupportedOperationException(); }
+    @Override public void close() {}
+}

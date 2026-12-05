@@ -1006,10 +1006,37 @@ Native Metal and Vulkan select fast or compact staging per kernel. Native Metal 
 Vulkan checks specialized SPIR-V before creation and uses the executable statistic when the driver exposes it.
 The correctness suite runs preferred and compact staging in both validation and fidelity CI.
 
-Apple M4 Max GPU times, 32 query heads, head dimension 128, causal, validation off. The 2,048-token fidelity
-gates are 39.8 ms for Metal backward, 9.6 ms for MoltenVK fused forward and 171 ms for MoltenVK backward.
-The MoltenVK backward gate takes the median of three batches under the benchmark lock. Each batch uses the
-existing best-of-four warmed GPU submission measurement.
+The M4 Max fidelity job checks the pipelines dispatched for 32 heads, 2,048 causal tokens and head dimension 128
+with FP16 output and validation disabled. It checks the compiled bundle and entry point for the fused forward
+pass and both backward stages (KV and Q). The trace also records the shared-memory requirement against the
+32,768-byte device limit. In bytes, forward/KV/Q measured 23,808/30,848/26,624 on Metal and
+24,896/22,912/22,912 on MoltenVK. Forcing compact staging fails all three identity checks on each backend.
+
+| M4 Max path | Preferred time across sessions (ms) | Forced compact, three fresh JVMs (ms) | Fidelity check |
+|---|---:|---:|---|
+| Metal fused forward | 5.08–5.09 in the paired runs | 4.60, 4.60, 4.61 | Preferred pipeline |
+| Metal backward | 37.49–39.63 | 65.88, 66.24, 66.15 | Preferred KV/Q and ≤52 ms |
+| MoltenVK fused forward | 9.36–9.56 | 14.62, 14.81, 14.74 | Preferred pipeline and ≤12 ms |
+| MoltenVK backward | 158.83–185.80 | 168.60, 168.38, 168.58 | Preferred KV/Q; log the median of three warmed batches |
+
+For the two timing limits, the midpoint between the slowest preferred run and fastest forced-compact run
+is 52.76 ms on Metal backward and 12.09 ms on MoltenVK forward. MoltenVK backward's compact samples fall
+inside its preferred envelope. Metal forward's compact samples were faster in this calibration.
+
+The preferred envelope includes 13 CI sessions across multiple commits with the same attention kernels.
+Three examples, in Metal backward / MoltenVK forward / MoltenVK backward order, were 37.99 / 9.56 / 158.83,
+39.63 / 9.52 / 159.79 and 38.04 / 9.42 / 183.09 ms. A matched run on unchanged main reached 185.80 ms.
+[First session](https://github.com/ljramones/DynamicGPU/actions/runs/47454037698) ·
+[Second session](https://github.com/ljramones/DynamicGPU/actions/runs/47463495087) ·
+[Third session](https://github.com/ljramones/DynamicGPU/actions/runs/47473648699/attempts/2) ·
+[Matched control](https://github.com/ljramones/DynamicGPU/pull/17#issuecomment-7430882539)
+
+Calibration used the same M4 Max, benchmark lock, input and warmed best-of-four GPU submission measurement
+as CI. Each backend ran in a fresh JVM in compact/preferred/compact/preferred/compact order, alternating the
+backend order between rounds. For compact runs, use the matching hardware profile and the existing
+`MetalAttentionTest#benchmark` or `VulkanAttentionTest#benchmark` with `-Dgemm.benchmark=true` and
+`-Ddynamisgpu.test.attention.compact=true`. Both the compact benchmark and the preferred fidelity job report a three-batch MoltenVK backward median. Each CI timing step logs load averages,
+the top five CPU processes and Docker VM state.
 
 | Tokens | Restored Metal fused forward | Restored Metal backward |
 |---:|---:|---:|
@@ -1030,7 +1057,7 @@ backend and benchmark sources match tag `v1.16.0`. B was the `v1.17.0` merge at 
 | Pre-G1 | 160.93, 162.74, 163.82, 162.58 | 162.66 ms |
 | 1.17.0 | 162.47, 161.87, 162.75, 164.68 | 162.61 ms |
 
-The gate allows about 5% above the matched medians. The historical 1.14.1 result was 154.97 ms and the
+The historical 1.14.1 result was 154.97 ms and the
 1.17.0 merge CI run measured 182.25 ms. The matched revisions differed by 0.05 ms. [1.14.1 benchmark](benchmarks-1.14.1.md) · [1.17.0 merge CI](https://github.com/ljramones/DynamicGPU/actions/runs/47447585451)
 
 ## Tensor programs (1.14.0)
