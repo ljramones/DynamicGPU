@@ -375,12 +375,15 @@ public final class ComputeDevice implements GpuDevice {
             return bytes;
         }
     }
+    private record CheckedDispatch(int command, GpuRecording.SubmissionCheck check) {}
+
     private final class Encoder implements GpuCommandEncoder {
         final List<Operation> commands = new ArrayList<>();
         /** The resources each command uses, parallel to {@code commands} (for recordings, which rebind). */
         final List<List<Resource>> commandResources = new ArrayList<>();
         final Set<Resource> used = Collections.newSetFromMap(new IdentityHashMap<>());
         final List<ErrorCheck> errorChecks = new ArrayList<>();
+        final List<CheckedDispatch> recordingChecks = new ArrayList<>();
         private Buffer batchStorage;
         private GpuReadback batchReadback;
         private int nextSlot, batchStride, batchCapacity;
@@ -477,6 +480,13 @@ public final class ComputeDevice implements GpuDevice {
         }
         @Override public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings, byte[] parameters, Dimensions groups) {
             return dispatch(pipeline, bindings, parameters, groups, "");
+        }
+        @Override public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
+                byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
+            Objects.requireNonNull(check, "submission check");
+            dispatch(pipeline, bindings, parameters, groups, label);
+            recordingChecks.add(new CheckedDispatch(commands.size() - 1, check));
+            return this;
         }
         @Override public GpuCommandEncoder dispatchIndirect(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings, byte[] parameters, GpuBuffer args, long offset) {
             valid();
@@ -686,12 +696,17 @@ public final class ComputeDevice implements GpuDevice {
             for (var rs : commandResources) for (var r : rs) counts.merge(r, 1, Integer::sum);
             for (var r : e.used) if (!counts.containsKey(r)) r.release(); // never the case; keeps the books exact
             dispatchIndex = java.util.stream.IntStream.range(0, commands.size()).filter(i -> commands.get(i) instanceof Dispatch).toArray();
+            for (var check : e.recordingChecks) addCheck(check.command(), check.check());
             Prepared p;
             try { p = driver.prepareOperations(List.copyOf(commands), e.profile); }
             catch (RuntimeException ex) { counts.keySet().forEach(Resource::release); throw ex; }
             prepared = p; handles.add(this);
         }
-        void valid() { check(); if (closed) throw new ComputeException(CLOSED, "Recording is closed"); }
+        void valid() {
+            check();
+            if (closed) throw new ComputeException(CLOSED, "Recording is closed");
+            require(!checking, "Cannot change or resubmit a recording during a submission check");
+        }
         /** Waits for the run in flight, so the recording can change. */
         void idle() {
             if (running != null && running.state == GpuSubmission.Status.PENDING && !running.await(Duration.ofSeconds(30)))
@@ -720,6 +735,63 @@ public final class ComputeDevice implements GpuDevice {
                         b.region().offset(), b.region().bytes()));
             }
             return new ReplayBounds.Arguments(d.parameters(), d.groups(), regions, d.indirect() != null);
+        }
+
+        private final List<Guard> guards = new ArrayList<>();
+        private boolean checking;
+
+        private final class Guard {
+            final int index;
+            final SubmissionCheck check;
+            final ReplayBounds.Arguments captured;
+            Operation last;
+            ReplayBounds.Arguments current;
+
+            Guard(int index, SubmissionCheck check) {
+                this.index = index;
+                this.check = check;
+                last = commands.get(index);
+                current = arguments(index);
+                captured = original.getOrDefault(index, current);
+            }
+
+            boolean accepts() {
+                var command = commands.get(index);
+                if (command != last) {
+                    current = arguments(index);
+                    last = command;
+                }
+                return check.valid(captured, current);
+            }
+        }
+
+        void addCheck(int index, SubmissionCheck check) {
+            guards.add(new Guard(index, Objects.requireNonNull(check, "submission check")));
+        }
+
+        @Override public GpuRecording checkOnSubmit(int dispatch, SubmissionCheck check) {
+            valid();
+            addCheck(index(dispatch), check);
+            return this;
+        }
+
+        void validateChecks() {
+            if (guards.isEmpty()) return;
+            checking = true;
+            try {
+                for (int i = 0; i < guards.size(); i++) {
+                    var guard = guards.get(i);
+                    boolean accepted;
+                    try {
+                        accepted = guard.accepts();
+                    } catch (RuntimeException ex) {
+                        throw new ComputeException(STALE_RECORDING, "Submission check failed for command " + guard.index, ex);
+                    }
+                    if (!accepted) throw new ComputeException(STALE_RECORDING, "Submission check rejected command " + guard.index);
+                }
+            } finally {
+                checking = false;
+            }
         }
 
         void beforeEdit(int i) {
@@ -781,14 +853,14 @@ public final class ComputeDevice implements GpuDevice {
         }
         @Override public void close() {
             thread(); if (closed) return;
-            idle(); closed = true; handles.remove(this);
+            valid(); idle(); closed = true; guards.clear(); handles.remove(this);
             try { prepared.close(); } finally { counts.keySet().forEach(Resource::release); counts.clear(); }
         }
     }
     private GpuSubmission submit(GpuRecording recording) {
         check(); progress(); if (queueFailure != null) throw queueFailure;
         require(recording instanceof ComputeDevice.Recording r0 && handles.contains(recording), "Foreign or closed recording");
-        Recording r = (Recording) recording; r.valid(); r.idle(); r.validateEdits();
+        Recording r = (Recording) recording; r.valid(); r.idle(); r.validateChecks(); r.validateEdits();
         var inUse = List.copyOf(r.counts.keySet());
         for (var res : inUse) require(!res.mapped, "A buffer of the recording is mapped; close the mapping before submitting");
         for (var res : inUse) res.recorded++;

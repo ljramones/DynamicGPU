@@ -613,3 +613,13 @@ Use `GpuDevice.createImage(ImageDescriptor)` for a single-mip 2D or 3D image. De
 A Vulkan renderer that created its own device can call `VulkanProvider.attachRenderer(graphicsComputeQueue, queueFamily)` once on its owner thread. Pass that returned device to every client. The wrapper borrows the host device and queue and uses core Vulkan features. Closing it drains its work and releases its own pool. The host closes its Vulkan device separately. Use the same queue for external draws and synchronize access on its owner thread.
 
 For external commands, retain the images, samplers and pooled buffer ranges in a `GpuResourceLease` before unloading the tile or LUT set. Close the lease on the owner thread after the host's draw fence signals. Include the offset returned by `nativeBuffer` when binding a pooled buffer. Shut down clients after their final external draws complete and before closing the shared device.
+
+
+### Recording submission checks
+
+A resource owner can attach a `GpuRecording.SubmissionCheck` when encoding a dispatch or use
+`recording.checkOnSubmit(dispatchOrdinal, check)` after capture. Before each recording submission
+the queue calls the check with the original and final parameter words, binding regions and grid.
+This includes the first submission and repeats without edits. Returning false raises
+`ComputeException.Code.STALE_RECORDING` before commands reach the driver. The caller can close
+the recording and capture again. Checks run on the device owner thread and must be read-only.
