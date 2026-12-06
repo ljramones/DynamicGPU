@@ -2,6 +2,14 @@ package org.dynamisengine.gpu.api.compute;
 import java.util.Map;
 /** Single-use encoder. All operations declare accesses; backends insert visibility barriers. */
 public interface GpuCommandEncoder extends AutoCloseable {
+    /** Encode a dispatch with a check inherited by any recording made from this encoder.
+     * One-shot encoder submissions execute the original commands in order. An implementation
+     * that cannot retain the check must reject the call before encoding the dispatch. */
+    default GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
+            byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
+        throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Recording submission checks are unsupported");
+    }
+
     GpuCommandEncoder upload(GpuBuffer destination, byte[] data);
     GpuReadback download(GpuBuffer source);
     default GpuCommandEncoder copyToImage(GpuBuffer source, GpuImage destination, ImageRegion region) { throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Image resources unsupported on this device"); }

@@ -324,6 +324,44 @@ public abstract class ComputeConformance {
         var b = ByteBuffer.allocate(4 * n).order(ByteOrder.nativeOrder()); for (int i = 0; i < n; i++) b.putFloat((float) v.applyAsDouble(i)); return b.array();
     }
 
+    @Test void submissionChecksObserveFinalArgumentsOnEveryReplay() {
+        int n = 64;
+        var live = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        try (var a = buffer(n * 4, Placement.PRIVATE); var b = buffer(n * 4, Placement.PRIVATE);
+             var c = buffer(n * 4, Placement.PRIVATE); var d = buffer(n * 4, Placement.PRIVATE);
+             var p = pipeline(n); var e = device.encoder()) {
+            var groups = new Dimensions(1, 1, 1);
+            e.fill(a, 0).fill(b, 0);
+            e.dispatch(p, Map.of(0, a, 1, b, 2, c), scalar(n), groups, "checked",
+                    (before, after) -> live.get() && before.binding(0).equals(after.binding(0)));
+            e.dispatch(p, Map.of(0, a, 1, b, 2, d), scalar(n), groups);
+            try (var rec = e.record()) {
+                rec.checkOnSubmit(1, (before, after) -> {
+                    calls.incrementAndGet();
+                    return before.u32(0) == n && after.u32(0) == n;
+                });
+                await(device.queue().submit(rec));
+                await(device.queue().submit(rec));
+                assertEquals(2, calls.get());
+                var stats = device.queue().stats();
+                live.set(false);
+                assertEquals(ComputeException.Code.STALE_RECORDING,
+                        assertThrows(ComputeException.class, () -> device.queue().submit(rec)).code());
+                live.set(true);
+                rec.bind(0, 0, d);
+                assertEquals(ComputeException.Code.STALE_RECORDING,
+                        assertThrows(ComputeException.class, () -> device.queue().submit(rec)).code());
+                rec.bind(0, 0, a).parameters(1, scalar(n - 1));
+                assertEquals(ComputeException.Code.STALE_RECORDING,
+                        assertThrows(ComputeException.class, () -> device.queue().submit(rec)).code());
+                assertEquals(stats, device.queue().stats());
+                rec.parameters(1, scalar(n));
+                await(device.queue().submit(rec));
+            }
+        }
+    }
+
     /**
      * A recording replays: the host rewrites an input between runs; parameters, bindings and group counts change; a
      * closed input handle stays alive while the recording holds it.
@@ -859,6 +897,38 @@ public abstract class ComputeConformance {
                     System.out.printf("replay benchmark on %s, %d dispatches: encode+submit+wait %d us, replay+wait %d us (replay submit %d us)%n",
                             device.adapter().name(), dispatches, encoded / 1000, replayed / 1000, submitTime / iterations / 1000);
                 }
+            }
+        }
+    }
+
+    /** Median paired host-submit times for one unchanged dispatch, with alternating run order. */
+    @Test void unchangedSubmissionCheckBenchmark() {
+        Assumptions.assumeTrue(Boolean.getBoolean("compute.benchmark"), "set -Dcompute.benchmark=true");
+        int n = 64;
+        try (var a = buffer(n * 4, Placement.PRIVATE); var b = buffer(n * 4, Placement.PRIVATE);
+             var c = buffer(n * 4, Placement.PRIVATE); var pipeline = pipeline(n);
+             var first = device.encoder(); var second = device.encoder()) {
+            var bindings = Map.of(0, a, 1, b, 2, c);
+            var groups = new Dimensions(1, 1, 1);
+            first.dispatch(pipeline, bindings, scalar(n), groups);
+            second.dispatch(pipeline, bindings, scalar(n), groups, "checked",
+                    (original, current) -> original.binding(0).equals(current.binding(0)) && current.u32(0) == n);
+            try (var plain = first.record(); var checked = second.record()) {
+                var times = new long[2][900];
+                for (int i = 0; i < 1000; i++) {
+                    for (int j = 0; j < 2; j++) {
+                        int k = (i + j) & 1;
+                        long start = System.nanoTime();
+                        var done = device.queue().submit(k == 0 ? plain : checked);
+                        long elapsed = System.nanoTime() - start;
+                        await(done);
+                        if (i >= 100) times[k][i - 100] = elapsed;
+                    }
+                }
+                java.util.Arrays.sort(times[0]);
+                java.util.Arrays.sort(times[1]);
+                System.out.printf("unchanged host submission (%s): plain %d ns, checked %d ns%n",
+                        device.adapter().backend(), times[0][450], times[1][450]);
             }
         }
     }

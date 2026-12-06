@@ -1,5 +1,7 @@
 package org.dynamisengine.gpu.api.compute;
 
+import org.dynamisengine.gpu.api.compute.kit.ReplayBounds;
+
 /**
  * A command list recorded once and submitted many times ({@link GpuQueue#submit(GpuRecording)}), for work that
  * repeats with small changes, such as an LLM decode step or a per-frame compute pass. It is made by
@@ -21,7 +23,7 @@ package org.dynamisengine.gpu.api.compute;
  * The queue validates the final parameter block, buffer regions and group counts together before submitting an
  * edited recording. Kernels declare shape fields and their validator with
  * {@link org.dynamisengine.gpu.api.compute.kit.ParameterLayout#replayBounds}. A shape, binding or grid edit
- * requires a validator. Unchanged replays skip validation. Indirect dispatches keep their captured shape and
+ * requires a validator. Unchanged replays skip shape validation. Registered submission checks still run. Indirect dispatches keep their captured shape and
  * bindings because their actual group counts live in GPU memory.
  * <p>
  * Backends can keep their native state across runs: Vulkan keeps the command buffer, descriptor sets and staging,
@@ -30,6 +32,20 @@ package org.dynamisengine.gpu.api.compute;
  * @since 1.5.0
  */
 public interface GpuRecording extends AutoCloseable {
+    /** Read-only check of the captured and final dispatch arguments. Return false when a new recording is needed.
+     * Called on the queue's owner thread. Checks must not mutate the recording or submit work. */
+    @FunctionalInterface
+    interface SubmissionCheck {
+        boolean valid(ReplayBounds.Arguments captured, ReplayBounds.Arguments current);
+    }
+
+    /** Add a check for a dispatch ordinal. All registered checks run before every submission, including
+     * the first and unchanged replays. A failed check raises {@link ComputeException.Code#STALE_RECORDING}.
+     * The queue and recording remain usable. */
+    default GpuRecording checkOnSubmit(int dispatch, SubmissionCheck check) {
+        throw new ComputeException(ComputeException.Code.UNSUPPORTED, "Recording submission checks are unsupported");
+    }
+
     /** The number of dispatches recorded. */
     int dispatches();
     /** Replaces dispatch {@code dispatch}'s parameter block for later runs. */
