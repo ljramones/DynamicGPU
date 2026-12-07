@@ -17,6 +17,19 @@ public final class GpuMipGenerator implements AutoCloseable {
     public static final AccuracyContract CONTRACT = new AccuracyContract("LDR mip generation", List.of("LDR texels"),
             "signed Q24 products in int64", "linear RGBA32_Q24", AccuracyContract.Order.FIXED,
             AccuracyContract.Bound.exact(), "MipGenerator.generate");
+    /** Fixed-order conversion of a Q24 level to packed eight-bit codes. */
+    public static final AccuracyContract QUANTIZE_CONTRACT = quantizationContract("Quantize.to8");
+    /** Fixed-order RGBA8 conversion with alpha thresholded before rounding. */
+    public static final AccuracyContract CUTOUT_CONTRACT = quantizationContract("Quantize.toCutoutRgba8");
+
+    private static AccuracyContract quantizationContract(String reference) {
+        return new AccuracyContract("Mip quantization", List.of("RGBA32_Q24"), "integer", "8-bit components",
+                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), reference);
+    }
+
+    /** Requested processing range. Binary32 source storage can carry LDR samples. */
+    public enum DynamicRange { LDR, HDR }
+
     private static final KernelLibrary LIB = KernelLibrary.load(GpuMipGenerator.class, "kernels", "kernels.properties",
             "dynamisgpu.texture.");
     private final GpuDevice device;
@@ -27,7 +40,8 @@ public final class GpuMipGenerator implements AutoCloseable {
     private final Map<String, GpuComputePipeline> pipelines = new HashMap<>();
     private final Map<String, ParameterLayout> layouts = new HashMap<>();
     private final boolean weighted;
-    private GpuBuffer taps, transfer, intermediate, state, partial;
+    private boolean closed;
+    private GpuBuffer taps, transfer, thresholds, intermediate, state, partial;
 
     private GpuMipGenerator(GpuDevice device, MipPlan plan) {
         this.device = device;
@@ -39,9 +53,17 @@ public final class GpuMipGenerator implements AutoCloseable {
     /** Builds the released CPU plan, uploads its tables, and allocates device levels for LDR processing. */
     public static GpuMipGenerator create(GpuDevice device, int width, int height, PixelFormat format,
             ColorSpace space, MipSettings settings) {
+        return create(device, width, height, format, space, settings, DynamicRange.LDR);
+    }
+
+    /** Creates a generator for an explicit processing range. HDR awaits DynamisTexture M3. */
+    public static GpuMipGenerator create(GpuDevice device, int width, int height, PixelFormat format,
+            ColorSpace space, MipSettings settings, DynamicRange range) {
+        if (Objects.requireNonNull(range) == DynamicRange.HDR)
+            throw new UnsupportedOperationException("HDR mip generation is reserved for DynamisTexture M3");
         if (!device.capabilities().dataTypes().contains(GpuCapabilities.INT64))
             throw new ComputeException(ComputeException.Code.UNSUPPORTED, "LDR mip generation requires INT64");
-        Checks.u32((long) width * height, "pixel count");
+        if (width > 0 && height > 0 && !format.isSigned()) Checks.u32((long) width * height, "pixel count");
         var result = new GpuMipGenerator(device, MipGenerator.plan(width, height, format, space, settings));
         try {
             result.allocate();
@@ -56,7 +78,14 @@ public final class GpuMipGenerator implements AutoCloseable {
     public MipPlan plan() { return plan; }
 
     /** Borrows the given level's tightly packed linear RGBA32_Q24 storage until this generator closes. */
-    public GpuBuffer level(int index) { return levels.get(index); }
+    public GpuBuffer level(int index) {
+        requireOpen();
+        return levels.get(index);
+    }
+
+    private void requireOpen() {
+        if (closed) throw new IllegalStateException("mip generator is closed");
+    }
 
     private GpuBuffer own(GpuBuffer buffer) { owned.add(buffer); return buffer; }
 
@@ -75,6 +104,7 @@ public final class GpuMipGenerator implements AutoCloseable {
         taps = table(MemorySegment.ofArray(tables.taps.array()));
         transfer = table(MipTables.littleEndian(plan.format().bytesPerChannel() == 1 ?
                 plan.srgb8ToLinear() : plan.srgb16ToLinear()));
+        thresholds = table(MipTables.littleEndian(plan.srgb8Thresholds()));
         for (var shape : plan.levels()) {
             levels.add(own(MipBuffers.shared(device, pixels(shape) * 16, BufferUsage.MAP_READ)));
         }
@@ -113,6 +143,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Records the whole chain from a tightly packed, word-padded device source in the plan's format. */
     public GpuCommandEncoder encodeGenerate(GpuCommandEncoder e, GpuBuffer source) {
+        requireOpen();
         var base = plan.levels().getFirst();
         long n = pixels(base);
         Checks.range(source, 0, Math.ceilDiv(n * plan.format().bytesPerPixel(), 4L), 4, "source");
@@ -162,6 +193,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Uploads an image, including a strided view, and returns a caller-owned packed device buffer. */
     public GpuBuffer upload(Image image) {
+        requireOpen();
         var base = plan.levels().getFirst();
         if (image.width() != base.width() || image.height() != base.height() || image.format() != plan.format()
                 || image.colorSpace() != plan.colorSpace()) throw new IllegalArgumentException("image differs from mip plan");
@@ -177,6 +209,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Reads the current device levels after the caller has awaited the producing submission. */
     public MipChain readback(SegmentAllocator allocator) {
+        requireOpen();
         var images = new ArrayList<Image>();
         for (int i = 0; i < levels.size(); i++) {
             var shape = plan.levels().get(i);
@@ -195,7 +228,84 @@ public final class GpuMipGenerator implements AutoCloseable {
         return readback(allocator);
     }
 
+    /** Records packing one generated level to a word-padded buffer. Bytes past the image stay untouched. */
+    public GpuCommandEncoder encodeQuantize(GpuCommandEncoder e, int index, PixelFormat layout, ColorSpace target,
+            GpuBuffer out) {
+        validateTarget(layout, target);
+        return pack(e, index, layout, target, -1, out);
+    }
+
+    /** Records RGBA8 packing with a Q24 binary-alpha threshold. */
+    public GpuCommandEncoder encodeQuantizeCutout(GpuCommandEncoder e, int index, ColorSpace target,
+            int threshold, GpuBuffer out) {
+        validateCutout(target, threshold);
+        return pack(e, index, PixelFormat.RGBA8_UNORM, target, threshold, out);
+    }
+
+    private static void validateTarget(PixelFormat layout, ColorSpace target) {
+        if (layout != PixelFormat.RGBA8_UNORM && layout != PixelFormat.R8_UNORM && layout != PixelFormat.RG8_UNORM
+                && layout != PixelFormat.R8_SNORM && layout != PixelFormat.RG8_SNORM)
+            throw new IllegalArgumentException("unsupported quantization target: " + layout);
+        if (layout != PixelFormat.RGBA8_UNORM && target != ColorSpace.LINEAR)
+            throw new IllegalArgumentException(layout + " requires linear transfer");
+        if (target == null) throw new IllegalArgumentException("target is required");
+    }
+
+    private static void validateCutout(ColorSpace target, int threshold) {
+        if (threshold < 0 || threshold > MipPlan.WEIGHT_ONE)
+            throw new IllegalArgumentException("threshold outside Q24 unit interval");
+        validateTarget(PixelFormat.RGBA8_UNORM, target);
+    }
+
+    private GpuCommandEncoder pack(GpuCommandEncoder e, int index, PixelFormat layout, ColorSpace target,
+            int threshold, GpuBuffer out) {
+        long n = pixels(plan.levels().get(index));
+        long words = Math.ceilDiv(n * layout.channels(), 4);
+        Checks.range(out, 0, words, 4, "quantized output");
+        var args = params("mip_quantize").u32("pixels", n).u32("channels", layout.channels())
+                .bool("snorm", layout.isSigned()).bool("srgb", target == ColorSpace.SRGB)
+                .bool("cutout", threshold >= 0).u32("threshold", Math.max(0, threshold));
+        dispatch(e, "mip_quantize", grid(words), args, Access.READ_WRITE, level(index), thresholds, out);
+        return e;
+    }
+
+    /** Quantizes the current device levels and returns their tightly packed images in the supplied allocator. */
+    public MipChain quantize(PixelFormat layout, ColorSpace target, SegmentAllocator allocator) {
+        validateTarget(layout, target);
+        return readPacked(layout, target, -1, allocator);
+    }
+
+    /** Quantizes all current levels with the given Q24 alpha threshold. */
+    public MipChain quantizeCutout(ColorSpace target, int threshold, SegmentAllocator allocator) {
+        validateCutout(target, threshold);
+        return readPacked(PixelFormat.RGBA8_UNORM, target, threshold, allocator);
+    }
+
+    private MipChain readPacked(PixelFormat layout, ColorSpace target, int threshold, SegmentAllocator allocator) {
+        requireOpen();
+        var packed = new ArrayList<GpuBuffer>();
+        try (var e = device.encoder()) {
+            for (int i = 0; i < levels.size(); i++) {
+                long size = pixels(plan.levels().get(i)) * layout.channels();
+                var b = MipBuffers.shared(device, size, BufferUsage.MAP_READ);
+                packed.add(b);
+                pack(e, i, layout, target, threshold, b);
+            }
+            MipBuffers.submit(device, e);
+            var images = new ArrayList<Image>();
+            for (int i = 0; i < packed.size(); i++) {
+                var shape = plan.levels().get(i);
+                images.add(MipBuffers.read(packed.get(i), shape.width(), shape.height(), layout, target, allocator));
+            }
+            return new MipChain(images, allocator);
+        } finally {
+            packed.forEach(GpuBuffer::close);
+        }
+    }
+
     @Override public void close() {
+        if (closed) return;
+        closed = true;
         pipelines.values().forEach(GpuComputePipeline::close);
         owned.reversed().forEach(GpuBuffer::close);
     }

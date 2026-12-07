@@ -16,6 +16,7 @@
     <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-texture</artifactId><version>${dynamistexture.version}</version></dependency>
     <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-metal</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-vulkan</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-test</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>
 </project>
