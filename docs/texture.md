@@ -95,6 +95,12 @@ planner's `IllegalArgumentException`. Binary32 input follows the CPU's LDR clamp
 Requesting `DynamicRange.HDR` raises `UnsupportedOperationException`. A device without INT64 receives
 `ComputeException(UNSUPPORTED)` before any allocation. BC7 uses INT32 independently of this requirement.
 
+The specification says Q24 inputs retain their codes. The released mip API accepts out-of-range
+signed components in an `Image`. On a 1×1 linear RGBA32_Q24 source with components
+`(-1, 0, 0, 0)`, `MipGenerator.baseLevel` in 0.2.0 and 0.2.1 returns `(0, 0, 0, 0)`.
+The connector follows the CPU clamp to the unit interval. The specification could make that
+out-of-range rule explicit.
+
 Native Metal, MoltenVK and lavapipe matched the CPU oracle for 36 source interpretations,
 84 shape/filter/edge/weight combinations, and 20 coverage and normal cases. The square-root probe
 checked 24,754 radicands. Each of the three local drivers compared 5,100,273,360 bytes on the

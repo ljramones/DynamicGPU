@@ -184,6 +184,20 @@ abstract class MipConformance {
         }
     }
 
+    @Test void negativeQ24SourceMatchesReleasedClamp() {
+        var input = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putInt(-1).array();
+        var image = new Image(1,1,PixelFormat.RGBA32_Q24,ColorSpace.LINEAR,16,MemorySegment.ofArray(input));
+        try (var arena = Arena.ofConfined();
+             var gpu = GpuMipGenerator.create(device,1,1,image.format(),image.colorSpace(),MipSettings.defaults())) {
+            var expected = MipGenerator.baseLevel(image,MipSettings.defaults(),arena);
+            assertArrayEquals(new byte[16],expected.pixels().toArray(ValueLayout.JAVA_BYTE));
+            compare("negative Q24 source",0,expected,gpu.generate(image,arena).levels().getFirst());
+            cases=1;
+            levels=1;
+            bytes=16;
+        }
+    }
+
     @Test void benchmarkProbesMatchIntegerReferences() {
         var lib = KernelLibrary.load(getClass(),"probes","kernels.properties","dynamisgpu.texture.test.");
         int width = 256, vectorsPerGroup = 32;
