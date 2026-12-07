@@ -26,3 +26,7 @@ noise="$repo/dynamis-gpu-noise/src/main/slang"
 java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
   --src "$noise" --kernels "$noise/kernels.list" \
   --out "$repo/dynamis-gpu-noise/src/main/resources/org/dynamisengine/gpu/noise/kernels"
+texture="$repo/dynamis-gpu-texture/src/main/slang"
+java -cp dynamis-gpu-shaders/target/classes org.dynamisengine.gpu.shaders.ShaderBuild \
+  --src "$texture" --kernels "$texture/kernels.list" \
+  --out "$repo/dynamis-gpu-texture/src/main/resources/org/dynamisengine/gpu/texture/kernels"

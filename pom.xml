@@ -31,6 +31,7 @@
     <module>dynamis-gpu-shaders</module>
     <module>dynamis-gpu-vectrix</module>
     <module>dynamis-gpu-kernels</module>
+    <module>dynamis-gpu-texture</module>
     <module>dynamis-gpu-noise</module>
     <module>dynamis-gpu-vulkan</module>
     <module>dynamis-gpu-metal</module>
@@ -52,6 +53,7 @@
     <compute.vulkan.required>false</compute.vulkan.required>
     <!-- The Vectrix adapter uses the released core and render modules. -->
     <vectrix.version>4.1.0</vectrix.version>
+    <dynamistexture.version>0.2.0</dynamistexture.version>
     <meshforge.version>2.0.0-alpha.2</meshforge.version>
     <!-- FastNoiseLite Nouveau (GitHub, not Maven Central): dynamis-gpu-noise runs its Slang port on the GPU -->
     <fastnoiselitenouveau.version>1.3.0</fastnoiselitenouveau.version>

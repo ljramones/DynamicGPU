@@ -23,6 +23,9 @@ for pom in sorted(root.glob("dynamis-gpu-*/pom.xml")):
         dependencies.append((pom, f"{group}:{artifact}", group == "com.cognitivedynamics",
                              group in ("org.dynamisengine", "${project.groupId}") and artifact.startswith("meshforge")))
     for file, name, noise, mesh in dependencies:
+        if name in {"org.dynamisengine.texture", "org.dynamisengine:dynamis-texture", "${project.groupId}:dynamis-texture"} and module not in {
+                "dynamis-gpu-texture", "dynamis-gpu-bench", "dynamis-gpu-test"}:
+            violations.append(f"{file.relative_to(root)}: forbidden dependency {name}")
         if noise and module != "dynamis-gpu-noise" or mesh and module not in {
                 "dynamis-gpu-meshforge", "dynamis-gpu-bench", "dynamis-gpu-test"}:
             violations.append(f"{file.relative_to(root)}: forbidden dependency {name}")

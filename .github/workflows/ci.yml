@@ -61,6 +61,8 @@ jobs:
         run: scripts/ci-fastnoise.sh
       - name: Install MeshForge packing preview
         run: scripts/ci-meshforge.sh
+      - name: Install DynamisTexture 0.2.0
+        run: scripts/ci-dynamis-texture.sh
       - name: Verify
         run: mvn -B verify
 
@@ -136,6 +138,9 @@ jobs:
       - name: Install MeshForge packing preview
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
+      - name: Install DynamisTexture 0.2.0
+        if: inputs.gpu_tools_ref == ''
+        run: scripts/ci-dynamis-texture.sh
       - name: Install lavapipe and the Vulkan loader
         run: |
           sudo apt-get update -qq
@@ -155,7 +160,7 @@ jobs:
         run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-bench -am -Dtest=PackedMeshUploadHardwareTest -Dsurefire.failIfNoSpecifiedTests=false -Dmeshforge.upload.backend=vulkan -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Run the Vulkan hardware profile
         if: inputs.gpu_tools_ref == ''
-        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-kernels -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
+        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-kernels,dynamis-gpu-texture -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$VK_LOADER" test
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -241,6 +246,9 @@ jobs:
       - name: Install MeshForge packing preview
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
+      - name: Install DynamisTexture 0.2.0
+        if: inputs.gpu_tools_ref == ''
+        run: scripts/ci-dynamis-texture.sh
       - name: Show the GPU and toolchain
         run: |
           system_profiler SPDisplaysDataType | grep -E 'Chipset Model|Metal' | head -3
@@ -311,7 +319,7 @@ jobs:
           python3 scripts/check-graphics-shaders.py "$sources" --metal
       - name: Native Metal hardware suite, and rebuilding the Slang kernels (the runner has slangc)
         if: inputs.gpu_tools_ref == ''
-        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-kernels,dynamis-gpu-noise -am -Pmetal-native,metal-hardware test
+        run: python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-shaders,dynamis-gpu-metal,dynamis-gpu-kernels,dynamis-gpu-noise,dynamis-gpu-texture -am -Pmetal-native,metal-hardware test
       - name: MoltenVK hardware suite
         if: inputs.gpu_tools_ref == ''
         env:
@@ -322,7 +330,7 @@ jobs:
           SDK="$HOME/VulkanSDK/$VULKAN_SDK_VERSION/macOS"
           export VK_LAYER_PATH="$SDK/share/vulkan/explicit_layer.d"
           export VK_DRIVER_FILES="$SDK/share/vulkan/icd.d/MoltenVK_icd.json"
-          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-kernels,dynamis-gpu-noise -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
+          python3 scripts/validate-gpu-run.py mvn -B -pl dynamis-gpu-vulkan,dynamis-gpu-kernels,dynamis-gpu-noise,dynamis-gpu-texture -am -Pvulkan-hardware -Ddynamisgpu.vk.loader="$SDK/lib/libvulkan.1.dylib" test
       - name: Upload owned and borrowed packed meshes on Metal and MoltenVK
         if: inputs.gpu_tools_ref == ''
         run: |
