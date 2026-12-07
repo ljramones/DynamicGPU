@@ -36,7 +36,7 @@ The following observations use DynamisGPU main at `67b190e`.
 | Build wiring | The general kernel module is now `dynamis-gpu-kernels`. An adapter owns its Slang list, SPIR-V, MSL and manifest. Register it in the root reactor, full shader build, reproducibility test, dependency guard and CI. |
 | Bindings | Compute dispatch binds buffers by slot. `ImageDescriptor` describes one mip and one layer. BC7 needs two storage slots and a 16-byte parameter block. |
 | Accuracy | `api.compute.kit.AccuracyContract` carries order, bound and reference. `GpuTexture.BC7_CONTRACT` names `BlockDecoder.decode` with `Order.FIXED` and `Bound.exact()`. |
-| Capabilities | `INT64` is a data type. `ATOMIC_INT64` is a separate feature. BC7 requires only `INT32`. GPU-2's Q24 arithmetic will require `INT64`. |
+| Capabilities | `INT64` is a data type. `ATOMIC_INT64` is a separate feature. BC7 requires only `INT32`. GPU-2's Q24 arithmetic requires `INT64`. |
 | CI lanes | Linux runs lavapipe. The self-hosted M4 Max runs native Metal and MoltenVK. Each has fidelity and validation coverage. CI runs on main pushes and PRs, with Apple hardware restricted to same-repository PRs and pushes. |
 | Tests | Hardware subclasses select a provider through `compute.metal.required` or `compute.vulkan.required`. The mock implements only `vector_add`. The texture suite compares against the released CPU library on each real driver. |
 | Benchmarks | Use the machine-wide benchmark lock and submission GPU timestamps. The measurement convention is a warm-up and five rounds of at least 20 ms, reported by median. The brief's `GemmF16Conformance.decodeBandwidth` is absent from this reactor. The historical M4 Max streaming-read measurement remains in the [1.14.1 report](benchmarks-1.14.1.md). |
@@ -53,5 +53,53 @@ passed the element checks. [Baseline main CI, including fidelity and validation]
 | MoltenVK, Apple M4 Max | INT64 | Passed | Passed |
 | Mesa lavapipe, Linux | INT64 | Passed | Passed |
 
-The CPU specification for the next chunk defines Q24 level storage, the order of filtering and
-rounding, integer normalization, coverage and quantization. [DynamisTexture v0.2.0 mip arithmetic](https://github.com/ljramones/DynamisTexture/blob/v0.2.0/docs/mip-arithmetic.md)
+## Generating and quantizing mip levels
+
+`GpuMipGenerator.create(device, width, height, format, space, settings)` builds the released
+`MipGenerator.plan`, uploads its integer tables, and allocates reusable device storage. Pass
+DynamisTexture's `MipSettings` to select BOX or KAISER, CLAMP/WRAP/MIRROR edges, alpha weighting,
+normal-map handling, and an optional coverage threshold. Use the generator on the device owner thread.
+Each generation overwrites its previous levels.
+
+```java
+try (var gpu = GpuMipGenerator.create(device, image.width(), image.height(),
+        image.format(), image.colorSpace(), settings)) {
+    MipChain working = gpu.generate(image, allocator);
+    MipChain packed = gpu.quantize(PixelFormat.RGBA8_UNORM, ColorSpace.SRGB, allocator);
+}
+```
+
+For a device-resident chain, call `encodeGenerate(encoder, source)`. Bind one tightly packed input
+level padded to a multiple of four bytes. `upload(image)` returns a caller-owned source buffer and
+packs strided host images. Each borrowed `level(i)` holds a tightly packed array of linear RGBA32_Q24
+texels in little-endian RGBA order, 16 bytes per texel. After submission completes, `readback(allocator)`
+copies those levels to a DynamisTexture `MipChain`.
+
+`encodeQuantize(encoder, levelIndex, layout, targetSpace, output)` writes one packed level.
+`encodeQuantizeCutout` takes a Q24 alpha threshold. Both can follow generation in the same encoder.
+Allocate four-byte-aligned storage large enough for the final partial word. Bytes beyond the last
+component retain their original values. `quantize` and `quantizeCutout` return complete host chains.
+The caller owns the host allocator and any buffers it supplies. Keep the generator alive while using
+borrowed levels.
+
+| Operation | Device rule | Exact CPU reference |
+|---|---|---|
+| Base conversion | LDR integer codes, binary32 bit patterns or Q24. Apply the plan's sRGB lookup or interpolation to colour. Normal maps bypass transfer and normalize the vector. | `MipGenerator.baseLevel` |
+| Filtering | One lane per output texel in groups of 64, with signed int64 accumulation. Horizontal intermediates use four Q24 words for straight colour and alpha, plus four words for weighted colour when enabled. Each axis rounds independently. | `MipGenerator.generate` |
+| Normals and coverage | Integer floor square root and rounded component division. Coverage uses a base count, group subtotals, two endpoint probes and 24 midpoint probes. Alpha correction runs after every raw level has been filtered. | `MipGenerator.generate` |
+| Quantization | Linear or sRGB RGBA8, linear R8 or RG8, and signed R8 or RG8. A lane owns a complete output word. | `Quantize.to8` |
+| Cutout | Compare the working alpha with the Q24 threshold before packing binary alpha. | `Quantize.toCutoutRgba8` |
+
+Every operation has fixed order and an exact byte bound. Signed source formats raise the released
+planner's `IllegalArgumentException`. Binary32 input follows the CPU's LDR clamp and NaN rules.
+Requesting `DynamicRange.HDR` raises `UnsupportedOperationException`. A device without INT64 receives
+`ComputeException(UNSUPPORTED)` before any allocation. BC7 uses INT32 independently of this requirement.
+
+Native Metal, MoltenVK and lavapipe matched the CPU oracle for 36 source interpretations,
+84 shape/filter/edge/weight combinations, and 20 coverage and normal cases. The square-root probe
+checked 24,754 radicands. Each of the three local drivers compared 5,100,273,360 bytes on the
+twelve-image corpus. [GPU conformance workflow](https://github.com/ljramones/DynamicGPU/actions/runs/47869800061)
+
+[Integer arithmetic specification](https://github.com/ljramones/DynamisTexture/blob/v0.2.0/docs/mip-arithmetic.md) ·
+[Corpus counts and reproduction](benchmarks/texture-mips-2026-12-07.md) ·
+[M4 Max timing and streaming-read comparison](benchmarks/texture-speed-2026-12-07.md)

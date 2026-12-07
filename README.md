@@ -33,6 +33,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
   submission). Meshlet visibility accepts Vectrix frustum planes. See [GPU data layouts](docs/gpu-data-layouts.md), which
   also covers `ShaderLayout` and vertex inputs in `dynamis-gpu-api`
 - `dynamis-gpu-kernels` implements general data-parallel algorithms. [Kernel reference](docs/primitives.md)
+- `dynamis-gpu-texture` decodes BC7 and generates and quantizes exact LDR mip chains. [Texture connector](docs/texture.md)
 - `dynamis-gpu-noise`: FastNoiseLite noise grids on the GPU (`GpuNoise`: plain and domain-warped 2D and 3D fills), from
   fastnoiselitenouveau's Slang port; the only module that depends on fastnoiselitenouveau. See
   [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) and the measurements in
