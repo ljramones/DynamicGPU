@@ -184,6 +184,59 @@ abstract class MipConformance {
         }
     }
 
+    @Test void negativeQ24SourceMatchesReleasedClamp() {
+        var input = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN).putInt(-1).array();
+        var image = new Image(1,1,PixelFormat.RGBA32_Q24,ColorSpace.LINEAR,16,MemorySegment.ofArray(input));
+        try (var arena = Arena.ofConfined();
+             var gpu = GpuMipGenerator.create(device,1,1,image.format(),image.colorSpace(),MipSettings.defaults())) {
+            var expected = MipGenerator.baseLevel(image,MipSettings.defaults(),arena);
+            assertArrayEquals(new byte[16],expected.pixels().toArray(ValueLayout.JAVA_BYTE));
+            compare("negative Q24 source",0,expected,gpu.generate(image,arena).levels().getFirst());
+            cases=1;
+            levels=1;
+            bytes=16;
+        }
+    }
+
+    @Test void benchmarkProbesMatchIntegerReferences() {
+        var lib = KernelLibrary.load(getClass(),"probes","kernels.properties","dynamisgpu.texture.test.");
+        int width = 256, vectorsPerGroup = 32;
+        var inputBytes = ByteBuffer.allocate(4*width).order(ByteOrder.LITTLE_ENDIAN);
+        var random = new Random(42);
+        for (int i = 0; i < width; i++) inputBytes.putInt(random.nextInt());
+        var segment = MemorySegment.ofArray(inputBytes.array());
+        var image = new Image(width,1,PixelFormat.RGBA8_UNORM,ColorSpace.SRGB,4L*width,segment);
+        var plan = MipGenerator.plan(width,1,image.format(),image.colorSpace(),MipSettings.defaults());
+        var types = Set.of(GpuCapabilities.INT32);
+        try (var arena = Arena.ofConfined(); var input = MipBuffers.shared(device,segment.byteSize(),BufferUsage.MAP_WRITE);
+             var sums = MipBuffers.shared(device,8,BufferUsage.MAP_READ);
+             var pixels = MipBuffers.shared(device,16L*width,BufferUsage.MAP_READ);
+             var table = MipBuffers.shared(device,1024,BufferUsage.MAP_WRITE);
+             var stream = device.pipeline(lib.pipeline("stream_probe",List.of(Access.READ,Access.WRITE),types,Set.of()));
+             var base = device.pipeline(lib.pipeline("rgba8_base_probe",List.of(Access.READ,Access.READ,Access.WRITE),types,Set.of()));
+             var e = device.encoder()) {
+            MipBuffers.transfer(input,0,segment,Access.WRITE);
+            MipBuffers.transfer(table,0,MipTables.littleEndian(plan.srgb8ToLinear()),Access.WRITE);
+            e.dispatch(stream,Map.of(0,input,1,sums),
+                    ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(vectorsPerGroup).array(),new Dimensions(2,1,1));
+            e.dispatch(base,Map.of(0,input,1,table,2,pixels),
+                    ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(width).array(),new Dimensions(4,1,1));
+            MipBuffers.submit(device,e);
+            try (var read = sums.map(Access.READ)) {
+                for (int group=0; group<2; group++) {
+                    int sum=0;
+                    for (int i=0; i<4*vectorsPerGroup; i++)
+                        sum += inputBytes.getInt(4*(group*4*vectorsPerGroup+i));
+                    assertEquals(sum,read.bytes().order(ByteOrder.LITTLE_ENDIAN).getInt(4*group));
+                }
+            }
+            compare("packed RGBA8 timing control",0,MipGenerator.baseLevel(image,plan.settings(),arena),
+                    MipBuffers.read(pixels,width,1,PixelFormat.RGBA32_Q24,ColorSpace.LINEAR,arena));
+            cases=2;
+            bytes=8+16L*width;
+        }
+    }
+
     @Test void squareRootsAtPerfectSquareBoundaries() {
         long maxRoot = 3037000499L;
         var roots = new TreeSet<Long>(List.of(0L, 1L, maxRoot-1, maxRoot));

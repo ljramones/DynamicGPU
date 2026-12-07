@@ -1,1 +1,3 @@
 root_probe root_probe.slang root_probe
+stream_probe stream_probe.slang stream_probe
+rgba8_base_probe rgba8_base_probe.slang rgba8_base_probe

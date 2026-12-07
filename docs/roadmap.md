@@ -587,6 +587,8 @@ An independent review of this roadmap raised seven points, all adopted.
 | Accumulation policy as contract | 1.7 (`AccuracyContract`), 1.8 (per form) |
 | Coexistence with game compute | 1.6 (indirect dispatch, native handles, external command buffers, shared fences) |
 
+The DynamisTexture connector implements GPU-1 BC7 decoding and GPU-2 integer mip generation and quantization. [API and conformance](texture.md)
+
 ## Rules that hold throughout
 
 - **Counters and queries:** every counter or query meant for cost or admission decisions is readable on the host

@@ -37,6 +37,7 @@ DynamisGPU is the GPU layer of the Dynamis engine. It provides:
 | `dynamis-gpu-shaders` | `org.dynamisengine.gpu.shaders` | `ShaderBuild`: Slang to SPIR-V + Metal with the rounding rules, plus a manifest (build-time tool) |
 | `dynamis-gpu-kernels` | `org.dynamisengine.gpu.kernels` | General elementwise operations, reductions, scan, gather, logic and cast |
 | `dynamis-gpu-vectrix` | `org.dynamisengine.gpu.vectrix` | GPU transform data written from Vectrix types |
+| `dynamis-gpu-texture` | `org.dynamisengine.gpu.texture` | Exact BC7 decode, Q24 mip generation and eight-bit quantization against DynamisTexture. [Texture connector](docs/texture.md) |
 | `dynamis-gpu-noise` | `org.dynamisengine.gpu.noise` | `GpuNoise` (FastNoiseLite plain and domain-warped 2D and 3D grids on the GPU) and `GpuNoiseReference` (its CPU twin); the only module depending on fastnoiselitenouveau. See [GPU noise](docs/primitives.md#gpu-noise-dynamis-gpu-noise) |
 | `dynamis-gpu-test` | `org.dynamisengine.gpu.test` | the mock backend, and the conformance suites every backend inherits (`ComputeConformance`, `CapabilityTierConformance`) |
 | `dynamis-gpu-bench` | | JMH benchmarks of the legacy upload paths |
