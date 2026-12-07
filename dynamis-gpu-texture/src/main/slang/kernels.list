@@ -5,3 +5,4 @@ mip_vertical mip_filter.slang mip_vertical
 mip_coverage_count mip_coverage_count.slang mip_coverage_count
 mip_coverage_select mip_coverage_select.slang mip_coverage_select
 mip_coverage_apply mip_coverage_apply.slang mip_coverage_apply
+mip_quantize mip_quantize.slang mip_quantize
