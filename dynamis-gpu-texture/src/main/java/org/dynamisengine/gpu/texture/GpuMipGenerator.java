@@ -40,6 +40,7 @@ public final class GpuMipGenerator implements AutoCloseable {
     private final Map<String, GpuComputePipeline> pipelines = new HashMap<>();
     private final Map<String, ParameterLayout> layouts = new HashMap<>();
     private final boolean weighted;
+    private boolean closed;
     private GpuBuffer taps, transfer, thresholds, intermediate, state, partial;
 
     private GpuMipGenerator(GpuDevice device, MipPlan plan) {
@@ -62,7 +63,7 @@ public final class GpuMipGenerator implements AutoCloseable {
             throw new UnsupportedOperationException("HDR mip generation is reserved for DynamisTexture M3");
         if (!device.capabilities().dataTypes().contains(GpuCapabilities.INT64))
             throw new ComputeException(ComputeException.Code.UNSUPPORTED, "LDR mip generation requires INT64");
-        Checks.u32((long) width * height, "pixel count");
+        if (width > 0 && height > 0 && !format.isSigned()) Checks.u32((long) width * height, "pixel count");
         var result = new GpuMipGenerator(device, MipGenerator.plan(width, height, format, space, settings));
         try {
             result.allocate();
@@ -77,7 +78,14 @@ public final class GpuMipGenerator implements AutoCloseable {
     public MipPlan plan() { return plan; }
 
     /** Borrows the given level's tightly packed linear RGBA32_Q24 storage until this generator closes. */
-    public GpuBuffer level(int index) { return levels.get(index); }
+    public GpuBuffer level(int index) {
+        requireOpen();
+        return levels.get(index);
+    }
+
+    private void requireOpen() {
+        if (closed) throw new IllegalStateException("mip generator is closed");
+    }
 
     private GpuBuffer own(GpuBuffer buffer) { owned.add(buffer); return buffer; }
 
@@ -135,6 +143,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Records the whole chain from a tightly packed, word-padded device source in the plan's format. */
     public GpuCommandEncoder encodeGenerate(GpuCommandEncoder e, GpuBuffer source) {
+        requireOpen();
         var base = plan.levels().getFirst();
         long n = pixels(base);
         Checks.range(source, 0, Math.ceilDiv(n * plan.format().bytesPerPixel(), 4L), 4, "source");
@@ -184,6 +193,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Uploads an image, including a strided view, and returns a caller-owned packed device buffer. */
     public GpuBuffer upload(Image image) {
+        requireOpen();
         var base = plan.levels().getFirst();
         if (image.width() != base.width() || image.height() != base.height() || image.format() != plan.format()
                 || image.colorSpace() != plan.colorSpace()) throw new IllegalArgumentException("image differs from mip plan");
@@ -199,6 +209,7 @@ public final class GpuMipGenerator implements AutoCloseable {
 
     /** Reads the current device levels after the caller has awaited the producing submission. */
     public MipChain readback(SegmentAllocator allocator) {
+        requireOpen();
         var images = new ArrayList<Image>();
         for (int i = 0; i < levels.size(); i++) {
             var shape = plan.levels().get(i);
@@ -271,6 +282,7 @@ public final class GpuMipGenerator implements AutoCloseable {
     }
 
     private MipChain readPacked(PixelFormat layout, ColorSpace target, int threshold, SegmentAllocator allocator) {
+        requireOpen();
         var packed = new ArrayList<GpuBuffer>();
         try (var e = device.encoder()) {
             for (int i = 0; i < levels.size(); i++) {
@@ -292,6 +304,8 @@ public final class GpuMipGenerator implements AutoCloseable {
     }
 
     @Override public void close() {
+        if (closed) return;
+        closed = true;
         pipelines.values().forEach(GpuComputePipeline::close);
         owned.reversed().forEach(GpuBuffer::close);
     }
