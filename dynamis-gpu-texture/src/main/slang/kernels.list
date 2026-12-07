@@ -1,1 +1,7 @@
 texture_bc7_decode texture_bc7_decode.slang texture_bc7_decode
+mip_base mip_base.slang mip_base
+mip_horizontal mip_filter.slang mip_horizontal
+mip_vertical mip_filter.slang mip_vertical
+mip_coverage_count mip_coverage_count.slang mip_coverage_count
+mip_coverage_select mip_coverage_select.slang mip_coverage_select
+mip_coverage_apply mip_coverage_apply.slang mip_coverage_apply
