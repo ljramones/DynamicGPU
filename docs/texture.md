@@ -1,7 +1,7 @@
 # DynamisTexture GPU connector
 
 `dynamis-gpu-texture` decodes one BC7 UNORM or BC7 sRGB level to RGBA8. The reference is
-`BlockDecoder.decode` from DynamisTexture 0.2.0. The contract is fixed order and exact bytes.
+`BlockDecoder.decode` from DynamisTexture 0.2.1. The contract is fixed order and exact bytes.
 The kernel interpolates stored component codes with 32-bit integer arithmetic. A reserved block
 decodes to transparent black. [BC7 format specification](https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.html#BPTC)
 

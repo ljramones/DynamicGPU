@@ -61,7 +61,7 @@ jobs:
         run: scripts/ci-fastnoise.sh
       - name: Install MeshForge packing preview
         run: scripts/ci-meshforge.sh
-      - name: Install DynamisTexture 0.2.0
+      - name: Install DynamisTexture 0.2.1
         run: scripts/ci-dynamis-texture.sh
       - name: Verify
         run: mvn -B verify
@@ -138,7 +138,7 @@ jobs:
       - name: Install MeshForge packing preview
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
-      - name: Install DynamisTexture 0.2.0
+      - name: Install DynamisTexture 0.2.1
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-dynamis-texture.sh
       - name: Install lavapipe and the Vulkan loader
@@ -246,7 +246,7 @@ jobs:
       - name: Install MeshForge packing preview
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-meshforge.sh
-      - name: Install DynamisTexture 0.2.0
+      - name: Install DynamisTexture 0.2.1
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-dynamis-texture.sh
       - name: Show the GPU and toolchain
