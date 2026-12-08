@@ -2,6 +2,10 @@
 
 Headless compute for native Metal and Vulkan, plus native Metal and Vulkan geometry upload services for Dynamis Engine. Requires JDK 25.
 
+## Release 2.0.0
+
+The general GPU runtime: compute API, native Metal and Vulkan providers, shader build and general kernels, on Vectrix 5.0.0. Compute only: the graphics connectors are not published in 2.0.0. The ML kernels moved to [DynamisMLKernels](https://github.com/ljramones/DynamisMLKernels). [Release notes](docs/releases/2.0.0.md)
+
 ## Release 1.17.1
 
 ShaderBuild can request FP32 preservation of signed zero, infinities, and NaNs in Vulkan kernels. The Vulkan driver checks the device property before creating a pipeline with that execution mode. [Release notes](docs/releases/1.17.1.md)

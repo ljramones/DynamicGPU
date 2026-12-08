@@ -48,15 +48,15 @@ jobs:
           echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
           unzip -q "$archive"
           sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
-      - name: Install Vectrix 4.1.0
+      - name: Install Vectrix 5.0.0
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          archive=vectrix-4.1.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
-          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          archive=vectrix-5.0.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v5.0.0/$archive"
+          echo "b68f1539d3c6d378c284ad8fdbdb80ebe1d355f149e194656d60b039878902c2  $archive" | shasum -a 256 -c -
           unzip -qo "$archive"
-          sh vectrix-4.1.0/install.sh
+          sh vectrix-5.0.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         run: scripts/ci-fastnoise.sh
       - name: Install MeshForge packing preview
@@ -122,16 +122,16 @@ jobs:
           echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
           unzip -q "$archive"
           sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
-      - name: Install Vectrix 4.1.0
+      - name: Install Vectrix 5.0.0
         if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          archive=vectrix-4.1.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
-          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          archive=vectrix-5.0.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v5.0.0/$archive"
+          echo "b68f1539d3c6d378c284ad8fdbdb80ebe1d355f149e194656d60b039878902c2  $archive" | shasum -a 256 -c -
           unzip -qo "$archive"
-          sh vectrix-4.1.0/install.sh
+          sh vectrix-5.0.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-fastnoise.sh
@@ -230,16 +230,16 @@ jobs:
           echo "255cb2855ca4829ac965c10b99d61c046fd1b9b4b0f46ddaaade1c54ed761bff  $archive" | shasum -a 256 -c -
           unzip -q "$archive"
           sh dynamis-parent-1.0.1/install.sh "-Dmaven.repo.local=$MAVEN_REPOSITORY"
-      - name: Install Vectrix 4.1.0
+      - name: Install Vectrix 5.0.0
         if: inputs.gpu_tools_ref == ''
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
-          archive=vectrix-4.1.0-maven.zip
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v4.1.0/$archive"
-          echo "ec7321e0e8c98859a84167aec7307f6880d1246f1b096841cee627be6c47abc8  $archive" | shasum -a 256 -c -
+          archive=vectrix-5.0.0-maven.zip
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/ljramones/vectrix/releases/download/v5.0.0/$archive"
+          echo "b68f1539d3c6d378c284ad8fdbdb80ebe1d355f149e194656d60b039878902c2  $archive" | shasum -a 256 -c -
           unzip -qo "$archive"
-          sh vectrix-4.1.0/install.sh
+          sh vectrix-5.0.0/install.sh
       - name: Install FastNoiseLite Nouveau 1.3.0
         if: inputs.gpu_tools_ref == ''
         run: scripts/ci-fastnoise.sh

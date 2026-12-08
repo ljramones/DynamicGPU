@@ -14,7 +14,7 @@
 
   <groupId>org.dynamisengine</groupId>
   <artifactId>dynamisgpu-parent</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
+  <version>2.0.0</version>
   <packaging>pom</packaging>
   <name>DynamisGPU Parent</name>
   <description>Headless Metal and Vulkan compute and GPU resource services for Dynamis Engine.</description>
@@ -42,7 +42,7 @@
 
   <properties>
     <java.version>25</java.version>
-    <project.build.outputTimestamp>2026-12-04T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-08T00:00:00Z</project.build.outputTimestamp>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <lwjgl.version>3.4.1</lwjgl.version>
@@ -52,7 +52,7 @@
     <compute.metal.required>false</compute.metal.required>
     <compute.vulkan.required>false</compute.vulkan.required>
     <!-- The Vectrix adapter uses the released core and render modules. -->
-    <vectrix.version>4.1.0</vectrix.version>
+    <vectrix.version>5.0.0</vectrix.version>
     <dynamistexture.version>0.2.1</dynamistexture.version>
     <meshforge.version>2.0.0-alpha.2</meshforge.version>
     <!-- FastNoiseLite Nouveau (GitHub, not Maven Central): dynamis-gpu-noise runs its Slang port on the GPU -->

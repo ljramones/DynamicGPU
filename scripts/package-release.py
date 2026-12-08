@@ -16,7 +16,7 @@ project = ET.parse(Path(__file__).resolve().parents[1] / "pom.xml").getroot()
 release_time = datetime.datetime.fromisoformat(project.find("{*}properties/{*}project.build.outputTimestamp").text)
 entry_time = release_time.utctimetuple()[:6]
 artifacts = ["dynamisgpu-parent", "dynamis-gpu-api", "dynamis-gpu-test",
-             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-kernels", "dynamis-gpu-noise", "dynamis-gpu-meshforge"]
+             "dynamis-gpu-vulkan", "dynamis-gpu-metal", "dynamis-gpu-shaders", "dynamis-gpu-vectrix", "dynamis-gpu-kernels", "dynamis-gpu-noise"]
 for artifact in artifacts:
     folder = repository / "org/dynamisengine" / artifact / version
     required = [folder / f"{artifact}-{version}.pom"]
@@ -55,13 +55,10 @@ org.dynamisengine:dynamis-gpu-vulkan:{version}.
 The dynamis-gpu-test artifact contains optional mocks and conformance tests.
 The dynamis-gpu-shaders artifact is the build-time Slang shader tool (ShaderBuild).
 Meshlet visibility needs vectrix-core at runtime. The dynamis-gpu-vectrix artifact writes GPU data from Vectrix types. It depends on
-org.dynamisengine:vectrix-core and vectrix-render 4.1.0. Vectrix is distributed through its GitHub release
-(https://github.com/ljramones/vectrix/releases/tag/v4.1.0), not Maven Central: install its
-vectrix-4.1.0-maven.zip first.
+org.dynamisengine:vectrix-core and vectrix-render 5.0.0. Vectrix is distributed through its GitHub release
+(https://github.com/ljramones/vectrix/releases/tag/v5.0.0), not Maven Central: install its
+vectrix-5.0.0-maven.zip first.
 The dynamis-gpu-kernels artifact provides general elementwise, reduction, scan, gather and conversion kernels.
-Install the MeshForge 2.0.0-alpha.1 bundle from https://github.com/ljramones/MeshForge/releases/tag/v2.0.0-alpha.1 when using the geometry connector.
-The optional dynamis-gpu-meshforge connector consumes the published PackedMesh and PackedMeshView APIs
-and prepares vertex and index data for the graphics upload executors in dynamis-gpu-metal and dynamis-gpu-vulkan.
 The dynamis-gpu-noise artifact runs 2D and 3D FastNoiseLite fields on a GPU.
 For this module install com.cognitivedynamics:fastnoiselitenouveau:1.3.0 from
 https://github.com/ljramones/fastnoiselitenouveau/releases/tag/v1.3.0.
@@ -115,8 +112,12 @@ with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
 
     entry("README.txt", readme)
     entry("install.sh", install, 0o755)
+    published = {repository / "org/dynamisengine" / artifact for artifact in artifacts}
     for file in sorted(repository.rglob("*")):
         if not file.is_file():
+            continue
+        # Only the listed artifacts are released; other reactor modules (the graphics connectors) stay unpublished.
+        if not any(folder in file.parents for folder in published):
             continue
         name = "repository/" + file.relative_to(repository).as_posix()
         if file.name == "maven-metadata.xml":

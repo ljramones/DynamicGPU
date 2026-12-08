@@ -48,7 +48,7 @@ DynamisGPU is the GPU layer of the Dynamis engine. It provides:
   - **Development machine:** macOS on arm64 with an Apple GPU (an M4 Max so far).
   - **Parent POM:** the external parent `org.dynamisengine:dynamis-parent:1.0.1` comes from Maven Central.
   - **Vectrix:** `dynamis-gpu-vectrix` needs `vectrix-core` and `vectrix-render` (version `vectrix.version` in the parent POM), from the
-    [Vectrix GitHub release](https://github.com/ljramones/vectrix/releases). Vectrix 4 is not on Maven Central; its
+    [Vectrix GitHub release](https://github.com/ljramones/vectrix/releases). Vectrix 5 is not on Maven Central; its
     release is a Maven repository ZIP whose `install.sh` CI runs. `QuantizedMatrix`'s quantization math is Vectrix's
     `BlockQuant`: change it there, not here.
 - **FastNoiseLite Nouveau:** `dynamis-gpu-noise` needs `com.cognitivedynamics:fastnoiselitenouveau`
