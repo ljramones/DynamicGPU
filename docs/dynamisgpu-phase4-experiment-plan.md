@@ -158,7 +158,7 @@ Command pattern:
 ```bash
 mvn -q -pl dynamis-gpu-bench exec:java \
   -Dexec.mainClass=org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain \
-  -Dexec.args="--phase4-4a1 --max-inflight=<N> /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline" \
+  -Dexec.args="--phase4-4a1 --max-inflight=<N> $HOME/Dynamis/MeshForge/fixtures/baseline" \
   -Dexec.classpathScope=runtime
 ```
 
@@ -184,7 +184,7 @@ Command:
 ```bash
 mvn -q -pl dynamis-gpu-bench exec:java \
   -Dexec.mainClass=org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain \
-  -Dexec.args="--phase4-4a1 --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline" \
+  -Dexec.args="--phase4-4a1 --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 $HOME/Dynamis/MeshForge/fixtures/baseline" \
   -Dexec.classpathScope=runtime
 ```
 
