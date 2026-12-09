@@ -1,6 +1,6 @@
 # Step 19 · Long-context attention on the 40-core M4 Max
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 **Decision.** Adopt the exact 256-key full-partition specialization in the qualified Metal decode path. The 512-key route won three of eight pairs on the original prompt and missed the timing gate. It remains experimental.
 
@@ -43,7 +43,7 @@ A negative last-column value means the arm exceeded 90% of its contemporaneous n
 | 32K original, one resident graph | exact | +0.715 | 10/12 | +0.791 / +0.639 | Diagnostic |
 | 32K original, one resident graph | wide | -0.129 | 7/12 | -0.211 / -0.047 | Diagnostic |
 
-The ordinary-package gate required at least seven wins in eight response pairs on **each** 32K prompt and positive mean savings in both fresh process sets. At 4K the permitted slowdown was 1% pooled and 2% in either fresh set. The separate single-graph experiment reused the same allocations, page pool and model while changing only the route. Its complete-response comparisons are diagnostic. See the frozen protocol for the balanced orders and 4K repeat provision. [Complete-model protocol](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/model/protocol.md)
+The ordinary-package gate required at least seven wins in eight response pairs on **each** 32K prompt and positive mean savings in both fresh process sets. At 4K the permitted slowdown was 1% pooled and 2% in either fresh set. The separate single-graph experiment reused the same allocations, page pool and model while changing only the route. Its complete-response comparisons are diagnostic. See the frozen protocol for the balanced orders and 4K repeat provision. [Complete-model protocol](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/model/protocol.md)
 
 ## Numerical qualification
 
@@ -62,9 +62,9 @@ The ordinary-package gate required at least seven wins in eight response pairs o
 | 32K original, one resident graph | exact | 129 | 129/129 | 129 | 0.00001 |
 | 32K original, one resident graph | wide | 1 | 129/129 | 129 | 0.00001 |
 
-Each input sequence was teacher-forced. The evidence pins the checkpoint by SHA-256. Every position produced 128,256 FP32 logits. Gates required finite values, RMS error ≤0.15, maximum absolute error ≤1, KL ≤0.01 and reciprocal top-one-in-five. Exact also required bitwise equality to stock. The ledger records each stock/native discrepancy and each candidate/native discrepancy separately. [Per-position agreement and close-margin ledgers](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step19/model/results/independent32)
+Each input sequence was teacher-forced. The evidence pins the checkpoint by SHA-256. Every position produced 128,256 FP32 logits. Gates required finite values, RMS error ≤0.15, maximum absolute error ≤1, KL ≤0.01 and reciprocal top-one-in-five. Exact also required bitwise equality to stock. The ledger records each stock/native discrepancy and each candidate/native discrepancy separately. [Per-position agreement and close-margin ledgers](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step19/model/results/independent32)
 
-The independent fixture used a text passage frozen before candidate measurement. Its 128-token continuation has at most five consecutive token IDs in common with its prefix. llama.cpp predicted 65 of those tokens. Three native positions had top-two margins below 0.1. The original prompt repeated the continuation in its prefix. [Fixture and independent native oracle](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/fixture/findings.md)
+The independent fixture used a text passage frozen before candidate measurement. Its 128-token continuation has at most five consecutive token IDs in common with its prefix. llama.cpp predicted 65 of those tokens. Three native positions had top-two margins below 0.1. The original prompt repeated the continuation in its prefix. [Fixture and independent native oracle](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/fixture/findings.md)
 
 | Position | Comparison | Native margin | Same top one | KL (nats) |
 |---|---|---|---|---|
@@ -138,4 +138,4 @@ The final exact package used commit `fcc9bd60`. Ordinary package verification ch
 
 Qualify the next 128-token window beyond visible key 32,896, then a second occupied depth on opposite sides of a 256-key boundary. Keep the real-checkpoint logits, fragmented-page control and the same paired caller timings. This would establish whether the exact fast path can serve a wider range. The 4K result is a separate performance question.
 
-The exclusive GPU lock serialized the native fixture capture, isolated tests, model timings, traces, replay checks and conformance suites. The compact packet contains the per-position metrics, output hashes, paired timings, fixture provenance, source patches and checked exit statuses. The local raw archive contains the full logits and conformance logs. [Evidence manifest](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/SHA256SUMS)
+The exclusive GPU lock serialized the native fixture capture, isolated tests, model timings, traces, replay checks and conformance suites. The compact packet contains the per-position metrics, output hashes, paired timings, fixture provenance, source patches and checked exit statuses. The local raw archive contains the full logits and conformance logs. [Evidence manifest](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step19/SHA256SUMS)

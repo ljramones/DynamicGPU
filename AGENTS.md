@@ -359,4 +359,4 @@ A new hardware test module must be added to the `-pl` lists of the hardware jobs
 
 ## Archived benchmark evidence
 
-The 1.15 step reports live in [benchmark history](docs/history/). To run commands that read `docs/evidence/`, verify the ZIP against `SHA256SUMS` and extract it at the repository root. [Evidence release](https://github.com/ljramones/DynamicGPU/releases/tag/evidence-1.15)
+The 1.15 step reports live in [benchmark history](docs/history/). To run commands that read `docs/evidence/`, verify the ZIP against `SHA256SUMS` and extract it at the repository root. [Evidence release](https://github.com/ljramones/DynamisGPU/releases/tag/evidence-1.15)

@@ -5,7 +5,7 @@
   `TransformerBlockConformance`, and `GpuBenchmark.paired`/`Stats`.
 - **Machine:** Apple M4 Max, macOS 27.0.1, Temurin 25.0.4. Native Metal, and MoltenVK 1.4.1 through the Vulkan SDK
   1.4.341 loader.
-- **Data:** [evidence/benchmarks-1.15-phase0/](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-phase0), CSV files:
+- **Data:** [evidence/benchmarks-1.15-phase0/](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-phase0), CSV files:
   - `probe.csv`: 996 rows, GEMM and quantized cases;
   - `block.csv`: whole forward passes;
   - `block-selected.csv`: what AUTO picked for each projection;

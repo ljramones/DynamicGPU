@@ -85,7 +85,7 @@ jobs:
         if: inputs.gpu_tools_ref != ''
         uses: actions/checkout@v4
         with:
-          repository: ljramones/DynamicGPU
+          repository: ljramones/DynamisGPU
           ref: ${{ inputs.gpu_tools_ref }}
           path: .ci/gpu-build-tools
           sparse-checkout: scripts
@@ -193,7 +193,7 @@ jobs:
         if: inputs.gpu_tools_ref != ''
         uses: actions/checkout@v4
         with:
-          repository: ljramones/DynamicGPU
+          repository: ljramones/DynamisGPU
           ref: ${{ inputs.gpu_tools_ref }}
           path: .ci/gpu-build-tools
           sparse-checkout: scripts

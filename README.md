@@ -12,7 +12,7 @@ ShaderBuild can request FP32 preservation of signed zero, infinities, and NaNs i
 
 ## Release 1.17.0
 
-DynamisGPU 1.17.0 ships the MeshForge 1.3.0 connector, uses Vectrix 4.1.0, and validates compute replay bounds before submission. Native Metal and Vulkan choose attention staging from each kernel's memory requirement. [Release bundle](https://github.com/ljramones/DynamicGPU/releases/tag/v1.17.0) · [Release notes and installation](docs/releases/1.17.0.md)
+DynamisGPU 1.17.0 ships the MeshForge 1.3.0 connector, uses Vectrix 4.1.0, and validates compute replay bounds before submission. Native Metal and Vulkan choose attention staging from each kernel's memory requirement. [Release bundle](https://github.com/ljramones/DynamisGPU/releases/tag/v1.17.0) · [Release notes and installation](docs/releases/1.17.0.md)
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 - **Portable build.**

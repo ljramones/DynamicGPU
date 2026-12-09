@@ -1,10 +1,10 @@
 # Step 21 · Exact attention at 4K and continuous 32K decode
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 **Decision.** The selected M4 Max runtime is `102dea77`. Use the existing exact 256-key shader at 4,097–4,224 visible keys. Use exact 256-key partitions through 33,280 visible keys after a 32,768-token prefix. The qualified 24,575–24,702 interval carries forward. The scope is the 40-core M4 Max, the existing FP16 paged causal GQA configuration and the tested Llama 3.1 8B Instruct Q4_K_M checkpoint.
 
-The matched jobs used resident weights, all 32 physical layers, identical token IDs, advancing KV state and all 128,256 FP32 logits per call. Each timed trajectory immediately followed a full warm trajectory on the same route. Prefix preparation, instrumentation, file output and checking page IDs took place outside timing. [Predeclared run](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/plan.md)
+The matched jobs used resident weights, all 32 physical layers, identical token IDs, advancing KV state and all 128,256 FP32 logits per call. Each timed trajectory immediately followed a full warm trajectory on the same route. Prefix preparation, instrumentation, file output and checking page IDs took place outside timing. [Predeclared run](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/plan.md)
 
 ## 4K through the normal Java caller
 
@@ -12,7 +12,7 @@ The matched jobs used resident weights, all 32 physical layers, identical token 
 |---|---|---|---|---|---|---|---|---|---|
 | Exact, four heads | 61.63 | 61.85 | 74.92 | 82.6% | +0.057 | +7.4 | 7/8 | +0.042 / +0.073 | Pass |
 
-The 4K-only gate required at least seven of eight faster complete responses and positive mean savings in both JVMs. Physical page order and full logits had to match. The independent matched native control provides a throughput reference for each run. [4K-only and mixed-depth evidence](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/short/findings.md)
+The 4K-only gate required at least seven of eight faster complete responses and positive mean savings in both JVMs. Physical page order and full logits had to match. The independent matched native control provides a throughput reference for each run. [4K-only and mixed-depth evidence](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/short/findings.md)
 
 The clean mixed-depth confirmation used four matched public responses per depth, in six separately resident Java/native arms. The 32K continuation contains 128 calls; stock and candidate take Step 20’s existing 32K route over this entire control.
 
@@ -36,7 +36,7 @@ The exact 4K route cleared its initial and packaged gates. The conditional two-h
 
 ## 32K in one resident model
 
-Both prompts used one model, one session and both warmed pipelines per JVM. Each prompt ran four blocks in each of two fresh JVMs. Each block contained one real pair and one blinded stock/stock pair in balanced order. The primary endpoint was unadjusted time over calls 129–512. Both settings used the existing exact shader for calls 1–128. Each observation below is a paired response; individual tokens are not independent trials. [Frozen 32K protocol and blinded pair schedule](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/long/protocol.md)
+Both prompts used one model, one session and both warmed pipelines per JVM. Each prompt ran four blocks in each of two fresh JVMs. Each block contained one real pair and one blinded stock/stock pair in balanced order. The primary endpoint was unadjusted time over calls 129–512. Both settings used the existing exact shader for calls 1–128. Each observation below is a paired response; individual tokens are not independent trials. [Frozen 32K protocol and blinded pair schedule](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/long/protocol.md)
 
 | Prompt | Calls | Stock ms/token | Extended ms/token | ms/token saved | Pair wins | Mean by JVM | Sham median absolute ms | Real minus sham ms |
 |---|---|---|---|---|---|---|---|---|
@@ -74,9 +74,9 @@ Fresh, separately packaged 32K confirmations
 | Original | 2052 | 2052 | Pass |
 | Independent | 2052 | 2052 | Pass |
 
-Each 512-token trajectory added eight 64-token physical pages. The harness checked the ordered page maps outside timing, including each append in untimed captures. At 32K, all candidates were scored against the frozen stock vectors; both stock and the frozen native comparison include the previously documented near tie at position 33,048. [Independent reconstruction of timing and output ledgers](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/long/findings.md)
+Each 512-token trajectory added eight 64-token physical pages. The harness checked the ordered page maps outside timing, including each append in untimed captures. At 32K, all candidates were scored against the frozen stock vectors; both stock and the frozen native comparison include the previously documented near tie at position 33,048. [Independent reconstruction of timing and output ledgers](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/long/findings.md)
 
-The Metal bridge in untimed runs checked the compiled entry point, command label, parameter block, grid, thread count and every output hash. Mode 0 is the deployed rule, 1 enables exact at 4K, 2 enables exact in late 32K, 4 selects the two-head experiment, and −1 uses an unmodified clean package. Rows in execution order within a fixture also show the switch back to stock. [Native instrumentation and checks](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/dispatch/run.py)
+The Metal bridge in untimed runs checked the compiled entry point, command label, parameter block, grid, thread count and every output hash. Mode 0 is the deployed rule, 1 enables exact at 4K, 2 enables exact in late 32K, 4 selects the two-head experiment, and −1 uses an unmodified clean package. Rows in execution order within a fixture also show the switch back to stock. [Native instrumentation and checks](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/dispatch/run.py)
 
 | Fixture | Package | Mode | Full vectors | Ordinary | Exact | Two-head | Combine |
 |---|---|---|---|---|---|---|---|
@@ -121,7 +121,7 @@ A future 4K kernel trial can compare two workgroups per KV head directly against
 
 ## Reproduction and interpretation
 
-The compact evidence includes token-level durations, pair schedules, environment and package seals, diagnostics and SHA-256 manifests. The full local archive retains vectors, physical-page records, transcripts and package artifacts. [Complete evidence manifest](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/SHA256SUMS) · [Hardware job timeline](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/runs/job-timeline.csv)
+The compact evidence includes token-level durations, pair schedules, environment and package seals, diagnostics and SHA-256 manifests. The full local archive retains vectors, physical-page records, transcripts and package artifacts. [Complete evidence manifest](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/SHA256SUMS) · [Hardware job timeline](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step21/runs/job-timeline.csv)
 
 The first candidate-only mock test used the wrong expected split at 4,096 keys. The expectation was corrected to 32 partitions of 128 before GPU timing began. The old mock log and final passing checks are preserved.
 

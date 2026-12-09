@@ -1,6 +1,6 @@
 # Step 18 · Decode from an occupied KV cache on the M4 Max
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 The baseline is NNJava 2de5ae1 with DynamisGPU’s fixed-dispatch down kernels at 45e1bbe. All whole-model timings use Llama 3.1 8B Instruct Q4_K_M, 32 distinct layers and the real vocabulary head on the 40-core M4 Max with 128 GB unified memory, macOS 27.0.1 and Temurin JDK 25.0.4. Each response advances 128 teacher-forced positions and returns 128,256 FP32 logits per call. The timing ledgers use caller wall time, including completion and readback.
 

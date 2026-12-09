@@ -1,6 +1,6 @@
 # Step 17 · What reaches the NNJava caller at an occupied 4K context
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 40-core Apple M4 Max, native Metal, Llama 3.1 8B Instruct Q4_K_M. Measurements use resident weights, 4,096 prefix tokens and 128 advancing single-token decode calls, each returning 128,256 FP32 logits. The prompt, checkpoint and native executable are pinned in each comparison’s provenance ledger.
 
@@ -195,4 +195,4 @@ On the initial Metal build, `packedDownMatchesFixedOrderWithResidual` completed 
 
 For 4K decode, use the down only route as the timing baseline for the next trial. At its measured GPU load, reaching 90% of the matched llama.cpp throughput takes a further 2.556 ms/token. Collect the remaining per-role GPU work in each engine around ordinary complete responses before choosing another shader. For long contexts, the unanswered measurement is 128 advancing calls from an occupied 32K cache with the final packages and the same native control. Measure prefix preparation separately when reporting the latency of a fresh request.
 
-The paired trajectories, selected kernel results and test summaries are stored alongside this report. [Step 17 evidence](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step17)
+The paired trajectories, selected kernel results and test summaries are stored alongside this report. [Step 17 evidence](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step17)

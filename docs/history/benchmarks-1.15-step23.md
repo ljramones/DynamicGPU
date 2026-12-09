@@ -1,6 +1,6 @@
 # Step 23 · Batched private questions and the first architecture experiments
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 Advance the four-user packed append to NNJava integration. It saved 0.44–0.56 seconds to first logits on two 32K documents and preserved all 192 checked vocabulary vectors bit for bit. LoomPythia earned the first architecture prototype with 29/32 and 22/24 complete two-hop pairs. LoopFormer’s pass count helped on easier inputs. The causal MoLT schedule worked on a small locally trained model and still needs representative trained weights for a larger inference decision.
 
@@ -22,7 +22,7 @@ Question ingestion used four checked submissions in the serial arm and one in th
 
 For the fixed 0/50/100/150 ms arrival pattern, the first user's median first-logit time was 2041 ms serial and 1614 ms packed. Whole-group time averaged 3652 and 3265 ms. The serial arm could start work at the first arrival. The packed arm waited for the fourth. All four results were delivered together in both arms. A streaming service that independently releases replies needs its own queueing measurement.
 
-Advance packed ingestion to a guarded NNJava multi-session route. On the two simultaneous fixtures, mean time to first logits fell by 556 and 438 ms. GPU execution accounted for about 99% of the ingestion saving in each. Both routes retrieved seven of the eight requested codewords at rank one. The remaining codeword ranked 20th even with a single user. A product implementation should preserve each caller’s precision policy, including when the total across independently short questions reaches the 512-row reconstruction threshold. Measure per-user delivery under ordinary queue traffic before setting a batching deadline. [Private-question report and source](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/private/findings.md)
+Advance packed ingestion to a guarded NNJava multi-session route. On the two simultaneous fixtures, mean time to first logits fell by 556 and 438 ms. GPU execution accounted for about 99% of the ingestion saving in each. Both routes retrieved seven of the eight requested codewords at rank one. The remaining codeword ranked 20th even with a single user. A product implementation should preserve each caller’s precision policy, including when the total across independently short questions reaches the 512-row reconstruction threshold. Measure per-user delivery under ordinary queue traffic before setting a batching deadline. [Private-question report and source](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/private/findings.md)
 
 ## Current released-checkpoint evidence
 
@@ -39,7 +39,7 @@ All models scored the same 128 frozen prompts on PyTorch MPS. A pair counts only
 | loop4 | 16/64 | 0/32 | 16/64 | 0/32 |
 | loop8 | 16/64 | 0/32 | 16/64 | 0/32 |
 
-[Raw-logit rescoring](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/screen/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/screen/contrasts.csv)
+[Raw-logit rescoring](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/screen/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/screen/contrasts.csv)
 
 ### Independent pavilion and visitor probe
 
@@ -49,7 +49,7 @@ All models scored the same 128 frozen prompts on PyTorch MPS. A pair counts only
 | loom | 48/48 | 24/24 | 44/48 | 22/24 |
 | mhc | 39/48 | 19/24 | 24/48 | 5/24 |
 
-[Raw-logit rescoring](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/held/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/held/contrasts.csv)
+[Raw-logit rescoring](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/held/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/held/contrasts.csv)
 
 After the original LoopFormer result, we froze an easier 64-item fixture to distinguish copying the most recent color from binding a color to one of two named objects. The one-hop task needs one literal lookup. The trial uses the same trained checkpoint and four candidate colors.
 
@@ -61,9 +61,9 @@ After the original LoopFormer result, we froze an easier 64-item fixture to dist
 | loop4 | 30/32 | 15/16 | 21/32 | 7/16 |
 | loop8 | 31/32 | 15/16 | 18/32 | 6/16 |
 
-[Raw-logit rescoring](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/graded/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/graded/contrasts.csv)
+[Raw-logit rescoring](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/graded/scores.csv) · [Corrected and spoiled items and pairs](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/audit/graded/contrasts.csv)
 
-The original packet’s independent oracle recovered every label. A constant color scored 32/128 items and no complete pair. The additional signed two-gold contrast in the audit measures whether swapping facts moved their relative logits in the correct direction. It cannot recover credit for an incorrect answer. A different architecture score may reflect differences in training. [Pinned snapshots, environment, scored predictions and model comparisons](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/architectures/findings.md)
+The original packet’s independent oracle recovered every label. A constant color scored 32/128 items and no complete pair. The additional signed two-gold contrast in the audit measures whether swapping facts moved their relative logits in the correct direction. It cannot recover credit for an incorrect answer. A different architecture score may reflect differences in training. [Pinned snapshots, environment, scored predictions and model comparisons](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/architectures/findings.md)
 
 ### Which architecture to pursue
 
@@ -87,10 +87,10 @@ The minimal U-MoLT code is public. The authors’ Table 6 trained state dictiona
 | hybrid2 | 2.5708 | 13.0769 | 2008/7168 | 0.740 |
 | fixed1 | 2.5739 | 13.1168 | 2002/7168 | 0.674 |
 
-The hybrid schedule saved 31.1% of mean timed CPU work in a complete window and won 16/16 paired wall-time comparisons. Its top prediction changed on 46 bytes, correcting 2 errors and spoiling 9 correct predictions. The causal tests included perturbations at the current and future position, same-boundary reference unrolls deep enough to stabilize the suffix, and comparisons against fixed-1 and fixed-2 executions. The locally trained control used 47,504 parameters, 320 updates, and eight disjoint held-out windows. Its PPL is per byte. [Implementation, causal checks, source availability and training evidence](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/molt/findings.md)
+The hybrid schedule saved 31.1% of mean timed CPU work in a complete window and won 16/16 paired wall-time comparisons. Its top prediction changed on 46 bytes, correcting 2 errors and spoiling 9 correct predictions. The causal tests included perturbations at the current and future position, same-boundary reference unrolls deep enough to stabilize the suffix, and comparisons against fixed-1 and fixed-2 executions. The locally trained control used 47,504 parameters, 320 updates, and eight disjoint held-out windows. Its PPL is per byte. [Implementation, causal checks, source availability and training evidence](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/molt/findings.md)
 
 The separately trained conventional causal decoder had 47,328 unique parameters, received the same 163,840 training targets and evaluated the same 7,168 held-out bytes. Its byte perplexity was 13.4343, with 1,899 correct next bytes and 0.622 s/window in its own CPU process. The comparison matches data, updates and nearly matches parameter count. Training compute differs. The ordinary decoder was faster than hybrid on this implementation. The U-MoLT schedules scored lower perplexity than the ordinary control.
 
 ## Scope of the decision
 
-The M4 benchmark changes only a research adapter. The production integration and its API qualification remain future work. The architecture timings in this study apply only to the specified local control. The raw captures and weights remain on the machine. The small review ZIP contains the inputs, executable harness sources, compact timing and quality evidence, and checksums. [Run plan](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/campaign/plan.md) · [Shared lock receipt](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/campaign/lock.json)
+The M4 benchmark changes only a research adapter. The production integration and its API qualification remain future work. The architecture timings in this study apply only to the specified local control. The raw captures and weights remain on the machine. The small review ZIP contains the inputs, executable harness sources, compact timing and quality evidence, and checksums. [Run plan](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/campaign/plan.md) · [Shared lock receipt](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step23/campaign/lock.json)
