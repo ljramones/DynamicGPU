@@ -117,7 +117,7 @@ Command:
 ```bash
 mvn -q -pl dynamis-gpu-bench exec:java \
   -Dexec.mainClass=org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain \
-  -Dexec.args="--phase4-4b-push-pull --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline" \
+  -Dexec.args="--phase4-4b-push-pull --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 $HOME/Dynamis/MeshForge/fixtures/baseline" \
   -Dexec.classpathScope=runtime
 ```
 

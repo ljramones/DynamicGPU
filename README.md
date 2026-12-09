@@ -190,7 +190,7 @@ Run Phase 4 overlap experiment 4A.1 with configurable in-flight depth:
 ```bash
 mvn -q -pl dynamis-gpu-bench exec:java \
   -Dexec.mainClass=org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain \
-  -Dexec.args="--phase4-4a1 --max-inflight=2 /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline" \
+  -Dexec.args="--phase4-4a1 --max-inflight=2 $HOME/Dynamis/MeshForge/fixtures/baseline" \
   -Dexec.classpathScope=runtime
 ```
 
@@ -199,7 +199,7 @@ Run Phase 5 manager validation (direct pull vs UploadManager):
 ```bash
 mvn -q -pl dynamis-gpu-bench exec:java \
   -Dexec.mainClass=org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain \
-  -Dexec.args="--phase5-manager-compare --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline" \
+  -Dexec.args="--phase5-manager-compare --max-inflight=2 --arrival-pattern=staggered --arrival-jitter-ms=1 $HOME/Dynamis/MeshForge/fixtures/baseline" \
   -Dexec.classpathScope=runtime
 ```
 

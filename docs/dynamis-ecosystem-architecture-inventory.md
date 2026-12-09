@@ -8,7 +8,7 @@ This is a **mapping/review pass**, not a refactor decision document.
 
 Evidence used in this pass:
 
-- Repository/module layout under `/Users/larrymitchell/Dynamis`
+- Repository/module layout under `~/Dynamis`
 - Root `README.md` and root `pom.xml` module declarations where present
 - Existing lower-stack boundary work for `vectrix`, `MeshForge`, `DynamisGPU`
 

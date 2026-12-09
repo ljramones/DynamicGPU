@@ -31,7 +31,7 @@ Use a separate Java process (`exec:exec`) so JVM startup flags reliably apply.
 mvn -q -pl dynamis-gpu-bench exec:exec \
   -Dexec.executable=java \
   -Dexec.classpathScope=runtime \
-  -Dexec.args='-XX:StartFlightRecording=filename=/tmp/dgpu-phase3-sustained.jfr,settings=profile,dumponexit=true -cp %classpath org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain /Users/larrymitchell/Dynamis/MeshForge/fixtures/baseline'
+  -Dexec.args="-XX:StartFlightRecording=filename=/tmp/dgpu-phase3-sustained.jfr,settings=profile,dumponexit=true -cp %classpath org.dynamisengine.gpu.bench.ingest.meshforge.MeshForgeVulkanSustainedMain $HOME/Dynamis/MeshForge/fixtures/baseline"
 ```
 
 Inspect the recording:

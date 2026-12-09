@@ -2,7 +2,7 @@
 
 Status: **planned**. Vectrix 2.4.0 defines the contracts below; vectrix never calls a GPU API.
 
-The ownership rule is `/Users/larrymitchell/Dynamis/docs/architecture/math-gpu-ownership.md`, section 3: vectrix
+The ownership rule is `~/Dynamis/docs/architecture/math-gpu-ownership.md`, section 3: vectrix
 owns the layout math and encodings, and DynamisGPU binds them.
 
 **Verified on 2026-11-22 against:**
