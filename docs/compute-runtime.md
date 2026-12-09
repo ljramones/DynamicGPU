@@ -36,10 +36,12 @@ mvn -pl dynamis-gpu-vulkan -am -Pvulkan-hardware test
 ```
 
 On macOS install the Apple command-line tools. The native profile builds the bridge
-with `xcrun clang`, Foundation and Metal, minimum deployment target macOS 13.0, for
+with `xcrun clang`, Foundation and Metal, minimum deployment target macOS 15.0, for
 the host's arm64 or x86_64 architecture. It embeds
 `native/macos-<arch>/libdynamis_metal.dylib` in the Metal JAR. Loading checks ABI 1;
-Java copies the embedded library to a temporary file before loading. Override with
+Java copies the embedded library to a temporary file before loading. macOS 15 is the minimum: it is the first release whose Metal compiler can switch off
+floating-point contraction, which the exact contracts need. Loading refuses an earlier macOS with a typed
+`UNAVAILABLE` error, and there is no degraded mode. Override with
 `-Ddynamisgpu.metal.library=/absolute/path/libdynamis_metal.dylib` if needed.
 
 When Xcode's Metal tools are installed, the same build compiles the test MSL to AIR
