@@ -23,9 +23,26 @@ final class MetalNative {
         if (singleton == null) singleton = new MetalNative();
         return singleton;
     }
+    /** macOS 15 is the minimum: the first release whose Metal compiler can switch off floating-point contraction. */
+    static final int MINIMUM_MACOS = 15;
+
+    /** Refuses, with a typed error, any macOS below {@link #MINIMUM_MACOS}; there is no degraded mode. */
+    static void requireMinimumMacOs(String version) {
+        int major;
+        try {
+            major = Integer.parseInt(version.split("\\.")[0]);
+        } catch (RuntimeException e) {
+            throw new ComputeException(ComputeException.Code.UNAVAILABLE, "Native Metal requires macOS " + MINIMUM_MACOS + " or later; cannot read os.version '" + version + "'");
+        }
+        if (major < MINIMUM_MACOS)
+            throw new ComputeException(ComputeException.Code.UNAVAILABLE, "Native Metal requires macOS " + MINIMUM_MACOS
+                    + " or later (found " + version + "): earlier releases cannot switch off floating-point contraction");
+    }
+
     private MetalNative() {
         if (!System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("mac"))
-            throw new ComputeException(ComputeException.Code.UNAVAILABLE, "Native Metal requires macOS 13+ on arm64 or x86_64");
+            throw new ComputeException(ComputeException.Code.UNAVAILABLE, "Native Metal requires macOS 15 or later on arm64 or x86_64");
+        requireMinimumMacOs(System.getProperty("os.version"));
         try {
             String configured = System.getProperty("dynamisgpu.metal.library"); Path path;
             if (configured != null) path = Path.of(configured).toAbsolutePath();

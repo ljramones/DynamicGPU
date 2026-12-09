@@ -154,7 +154,7 @@ M4 Max) and one model (Llama-3-8B). And the repository carries a lot of weight t
     - **macOS 13 and 14:** there the bridge compiles MSL with `fastMathEnabled = NO` but without
       `#pragma METAL fp contract(off)` (`dynamis_metal.m:117-121`). Metal then fuses `a*b + c`, which breaks the exact
       contracts. The bridge is still built for, and documented as supporting, macOS 13+, which no available machine can
-      test.
+      test. *Resolved 2026-12-09: macOS 15 is the minimum; the fallback is removed and loading refuses earlier macOS.*
 11. **Low: Metal leaks.** *Re-verified.*
     - **Fence waits:** `ComputeDevice.Fence.await` waits in 10 ms slices (`ComputeDevice.java:172`), and each slice
       registers a new `MTLSharedEvent` listener block (`dynamis_metal.m:82`). A long or unsignalled wait accumulates
