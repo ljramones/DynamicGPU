@@ -18,11 +18,11 @@
   <packaging>pom</packaging>
   <name>DynamisGPU Parent</name>
   <description>Headless Metal and Vulkan compute and GPU resource services for Dynamis Engine.</description>
-  <url>https://github.com/ljramones/DynamicGPU</url>
+  <url>https://github.com/ljramones/DynamisGPU</url>
   <scm>
-    <connection>scm:git:https://github.com/ljramones/DynamicGPU.git</connection>
-    <developerConnection>scm:git:ssh://git@github.com/ljramones/DynamicGPU.git</developerConnection>
-    <url>https://github.com/ljramones/DynamicGPU</url>
+    <connection>scm:git:https://github.com/ljramones/DynamisGPU.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/ljramones/DynamisGPU.git</developerConnection>
+    <url>https://github.com/ljramones/DynamisGPU</url>
     <tag>HEAD</tag>
   </scm>
 

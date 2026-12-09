@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 Step 4 independent review
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 Reviewed `perf/1.15` at `078ebed` on 2026-11-26. This handoff uses the committed M4 Max timings and the source that produced them. The Step 4 report records successful portable, native Metal, MoltenVK and lavapipe validation. This review recalculated the figures from the archived CSVs. [Step 4 report][report] · [Previous recommendations][prior]
 
@@ -67,14 +67,14 @@ The Step 4 Metal single-product gate measures FP16 activations, FP32 C, transpos
 [report]: benchmarks-1.15-step4.md
 [prior]: benchmarks-1.15-step3-review.md
 [phase]: ../benchmarks-1.15-phase0.md
-[ab]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/kernel-ab-final.csv
-[held]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/kernel-ab-heldout.csv
-[sel]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/selector-final.csv
-[oldsel]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/selector-alternating.csv
-[gate]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/prefill-gate.csv
-[stackcsv]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare.csv
-[earlier]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare-earlier-run.csv
-[step3block]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/block-compare.csv
+[ab]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/kernel-ab-final.csv
+[held]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/kernel-ab-heldout.csv
+[sel]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/selector-final.csv
+[oldsel]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/selector-alternating.csv
+[gate]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/prefill-gate.csv
+[stackcsv]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare.csv
+[earlier]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare-earlier-run.csv
+[step3block]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/block-compare.csv
 [stack]: ../../dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/TransformerBlockConformance.java
 [probe]: ../../dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PerfProbeConformance.java
 [conformance]: ../../dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/GemmF16Conformance.java

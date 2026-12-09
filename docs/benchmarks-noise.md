@@ -6,7 +6,7 @@ The largest Metal speedup was **30.2×** for a 4096² domain-warped, four-octave
 
 Each case uses the same FastNoiseLite Nouveau 1.3.0 settings and grid on the CPU and both GPU backends.
 The CPU comparison selects the fastest of scalar, SIMD and 16-core parallel fills for that case.
-[Speedup chart for every grid (PDF)](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
+[Speedup chart for every grid (PDF)](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/readback-speedup.pdf) · [GPU noise API and accuracy](primitives.md#gpu-noise-dynamis-gpu-noise)
 
 ## Analytic value and gradients
 
@@ -21,7 +21,7 @@ Median GPU time in **microseconds** on an Apple M4 Max, December 2, 2026. The 51
 | OpenSimplex2 FBm, 4 octaves | 512² | 31.25 | 31.20 | 75.43 | 66.06 |
 | OpenSimplex2 FBm, 4 octaves | 64³ | 56.66 | 49.79 | 133.85 | 123.64 |
 
-Perlin used less GPU time in all four comparisons. For four-octave FBm the Metal tile times were within 0.1 µs, and two passes used less GPU time in the other three comparisons. Submission and completion change the comparison. The 512² Metal Perlin workload took 158 µs wall time for the fused path and 132 µs for two passes. On Temurin 25.0.4, the 16-worker Java analytic baseline took 290 µs for that tile and 2,894 µs for the 64³ FBm volume. Java timings include writing the packed host array. The CSVs include each GPU's completed device-resident wall times and both single-thread and parallel Java measurements. [Java CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/cpu.csv) · [Metal CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/metal.csv) · [MoltenVK CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/vulkan.csv)
+Perlin used less GPU time in all four comparisons. For four-octave FBm the Metal tile times were within 0.1 µs, and two passes used less GPU time in the other three comparisons. Submission and completion change the comparison. The 512² Metal Perlin workload took 158 µs wall time for the fused path and 132 µs for two passes. On Temurin 25.0.4, the 16-worker Java analytic baseline took 290 µs for that tile and 2,894 µs for the 64³ FBm volume. Java timings include writing the packed host array. The CSVs include each GPU's completed device-resident wall times and both single-thread and parallel Java measurements. [Java CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/cpu.csv) · [Metal CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/metal.csv) · [MoltenVK CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-analytic/vulkan.csv)
 
 To reproduce, use the commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#analyticGradients`, `MetalGpuNoiseBenchmarkTest#analyticGradients` or `VulkanGpuNoiseBenchmarkTest#analyticGradients`. Run each segment separately under `scripts/with-benchmark-lock.py`. [API and precision](primitives.md#analytic-value-and-gradients)
 
@@ -38,7 +38,7 @@ Median milliseconds for windows of 262,144 points on the Apple M4 Max with Temur
 
 Both GPU columns return the complete field in a reused Java array. A reused window already has its coordinates, pipeline and readback buffer. One-shot timing starts before window preparation and ends after readback and resource cleanup in a warmed JVM. For 64³ four-octave simplex, repeated readback was 5.9× faster on Metal and 3.7× faster on MoltenVK than the parallel Java fill. Java was faster for a single freshly prepared window in all four workloads.
 
-The 64³ simplex coordinate table took 1.620 ms to prepare on Metal and 1.380 ms on MoltenVK. Perlin used independent axis tables, totaling 1.5 KiB for the same volume. GPU-only timing, completed device-resident fills, Java single-thread times and all preparation times are in the raw CSVs. [CPU](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/cpu.csv) · [Metal](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/metal.csv) · [MoltenVK](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/vulkan.csv)
+The 64³ simplex coordinate table took 1.620 ms to prepare on Metal and 1.380 ms on MoltenVK. Perlin used independent axis tables, totaling 1.5 KiB for the same volume. GPU-only timing, completed device-resident fills, Java single-thread times and all preparation times are in the raw CSVs. [CPU](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/cpu.csv) · [Metal](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/metal.csv) · [MoltenVK](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-world/vulkan.csv)
 
 To reproduce, use the hardware and CPU commands below with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#largeWorld`, `MetalGpuNoiseBenchmarkTest#largeWorld` or `VulkanGpuNoiseBenchmarkTest#largeWorld`. Run the three segments separately under `scripts/with-benchmark-lock.py`. [World grid API and precision](primitives.md#large-world-terrain-grids)
 
@@ -55,7 +55,7 @@ Median milliseconds per complete frame on the Apple M4 Max, Temurin 25.0.4, Dece
 
 For a 128³ frame, Metal readback was 8.4× faster than the parallel CPU fill for Perlin and 33.8× faster for four-octave simplex FBm. MoltenVK readback was 4.4× and 15.1× faster respectively. Pipeline compilation and initial buffer allocation occur during warmup.
 
-To reproduce, select `CpuNoiseBenchmarkTest#animatedSlices`, `MetalGpuNoiseBenchmarkTest#animatedSlices` or `VulkanGpuNoiseBenchmarkTest#animatedSlices` with `-Dnoise.benchmark=true` using the commands below. Run each segment separately under `scripts/with-benchmark-lock.py`. Raw GPU data includes kernel-only times. [CPU timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/cpu.csv) · [Metal timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/metal.csv) · [MoltenVK timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/vulkan.csv)
+To reproduce, select `CpuNoiseBenchmarkTest#animatedSlices`, `MetalGpuNoiseBenchmarkTest#animatedSlices` or `VulkanGpuNoiseBenchmarkTest#animatedSlices` with `-Dnoise.benchmark=true` using the commands below. Run each segment separately under `scripts/with-benchmark-lock.py`. Raw GPU data includes kernel-only times. [CPU timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/cpu.csv) · [Metal timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/metal.csv) · [MoltenVK timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-4d/vulkan.csv)
 
 ## Compiled noise graphs
 
@@ -70,7 +70,7 @@ Measured on December 2, 2026 with the M4 Max and Temurin 25.0.4. The workload co
 
 All figures are median milliseconds per completed grid with graph compilation and initial upload outside timing. Resident timings include encoding, submission and waiting on a private output buffer. Readback measures a separate run that writes a reusable shared buffer and copies it to a Java array. The two timings can cross on small grids. At 128³, readback on Metal was 6.4× faster than the parallel CPU pass and readback on MoltenVK was 3.5× faster.
 
-To reproduce, use the hardware and CPU benchmark commands below on the graph branch with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#compiledGraph`, `MetalGpuNoiseBenchmarkTest#compiledGraph` or `VulkanGpuNoiseBenchmarkTest#compiledGraph`. Run each suite separately under `scripts/with-benchmark-lock.py`. The raw GPU files also include kernel-only medians. [CPU timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/cpu.csv) · [Metal timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/metal.csv) · [MoltenVK timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/vulkan.csv)
+To reproduce, use the hardware and CPU benchmark commands below on the graph branch with `-Dnoise.benchmark=true` and select `CpuNoiseBenchmarkTest#compiledGraph`, `MetalGpuNoiseBenchmarkTest#compiledGraph` or `VulkanGpuNoiseBenchmarkTest#compiledGraph`. Run each suite separately under `scripts/with-benchmark-lock.py`. The raw GPU files also include kernel-only medians. [CPU timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/cpu.csv) · [Metal timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/metal.csv) · [MoltenVK timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-graphs/vulkan.csv)
 
 ## Gradients and normals of sampled grids
 
@@ -89,7 +89,7 @@ Measured on the M4 Max with Temurin 25.0.4 on December 2, 2026. Each pass starts
 
 On the 128³ volume, the GPU-resident normal pass finished in under 0.3 ms on either backend. Downloading the 24 MiB XYZ result made the parallel CPU pass faster for a Java consumer. Both GPU runs excluded the initial scalar upload. A GPU producer can record the two passes on the same encoder. [Buffer API](primitives.md#gradients-and-normals-from-device-buffers)
 
-The raw CSVs include single-thread CPU times and GPU kernel-only timings. CPU warmup lasted at least 0.5 s and ten passes per mode. GPU kernel times use five timed batches and wall times use at least seven timed submissions after warmup. [CPU timing data](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/cpu.csv) · [Metal timing data](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/metal.csv) · [MoltenVK timing data](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/vulkan.csv)
+The raw CSVs include single-thread CPU times and GPU kernel-only timings. CPU warmup lasted at least 0.5 s and ten passes per mode. GPU kernel times use five timed batches and wall times use at least seven timed submissions after warmup. [CPU timing data](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/cpu.csv) · [Metal timing data](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/metal.csv) · [MoltenVK timing data](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-grid-derivatives/vulkan.csv)
 
 To rerun the GPU segment, use the hardware commands below on the derivative branch with `-Dnoise.benchmark=true` and select `-Dtest=MetalGpuNoiseBenchmarkTest#gridDerivatives` or `-Dtest=VulkanGpuNoiseBenchmarkTest#gridDerivatives`. The CPU harness is `com.cognitivedynamics.noisegen.benchmark.GridDerivativeBenchmark` in the FastNoiseLite test classes.
 
@@ -107,7 +107,7 @@ The new kernel warps and samples each 3D point in one dispatch. These medians we
 
 The CPU column includes the per-point warp and sample using the float coordinate vector in FastNoiseLite Nouveau 1.3.0. The GPU includes FP32 coordinate math and uses the same settings. At 16³, CPU won on end-to-end time. From 32³ through 256³, both GPU backends won on the measured sizes. The *kernel* columns exclude submission and transfer time.
 
-For a focused rerun on this branch, add `-Dnoise.benchmark.warpedOnly=true` to the three benchmark commands below. The raw timings also include all seven 2D sizes and the GPU-resident submission times. [CPU CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/cpu.csv) · [Metal CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/gpu-METAL.csv) · [MoltenVK CSV](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/gpu-VULKAN.csv)
+For a focused rerun on this branch, add `-Dnoise.benchmark.warpedOnly=true` to the three benchmark commands below. The raw timings also include all seven 2D sizes and the GPU-resident submission times. [CPU CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/cpu.csv) · [Metal CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/gpu-METAL.csv) · [MoltenVK CSV](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-warped-grids/gpu-VULKAN.csv)
 
 ## Machine and software
 
@@ -190,7 +190,7 @@ The original `feat/gpu-noise` measurements used FastNoiseLite Nouveau 1.3.0 on t
 The table gives the median percentage change in elapsed time across the 15 largest grids, weighting each
 configuration and dimension equally. Negative values indicate shorter times. The release figures come from one
 repeat that started on battery. The earlier power source is unknown.
-[Earlier measurements](https://github.com/ljramones/DynamicGPU/blob/v1.15.0/docs/benchmarks-noise.md#all-measurements) · [Per-grid comparison (CSV)](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/comparison.csv)
+[Earlier measurements](https://github.com/ljramones/DynamisGPU/blob/v1.15.0/docs/benchmarks-noise.md#all-measurements) · [Per-grid comparison (CSV)](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/comparison.csv)
 
 | Measurement | Median change in time |
 |---|---:|
@@ -249,7 +249,7 @@ tested size for that configuration. The 2D sweep jumps from 256² to 1024².
 
 Median microseconds per fill. The last two columns give throughput in millions of samples per second.
 The source CSVs record nanoseconds per complete fill.
-[CPU](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/cpu.csv) · [Metal](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/gpu-METAL.csv) · [MoltenVK](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/gpu-VULKAN.csv)
+[CPU](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/cpu.csv) · [Metal](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/gpu-METAL.csv) · [MoltenVK](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/gpu-VULKAN.csv)
 
 ### OpenSimplex2
 
@@ -396,7 +396,7 @@ The source CSVs record nanoseconds per complete fill.
 Specialization sped up Cellular and four-octave FBm in both dimensions on both backends. On Metal, the generic
 Value kernel was faster at 2048² (110.1 µs versus 113.2 µs). On MoltenVK, specializing 3D Value reduced 128³
 kernel time from 107.4 µs to 74.3 µs.
-[Metal specialization timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/ablation-METAL.csv) · [MoltenVK specialization timings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/ablation-VULKAN.csv)
+[Metal specialization timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/ablation-METAL.csv) · [MoltenVK specialization timings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-noise-1.15.0/ablation-VULKAN.csv)
 
 The specialized kernels compile one pipeline per noise type and fractal type (`GpuNoise`'s default). The generic
 kernel reads both from the parameter block (`GpuNoise.specialize = false`, package-private, for this comparison

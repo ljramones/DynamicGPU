@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 Step 3 findings and recommendations
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 **Handoff for Claude Code, 2026-11-26.** Reviewed `perf/1.15` at `c320c15` against the checked-in benchmark CSVs and source. The hardware results below come from the recorded M4 Max runs. This review adds calculations and proposed experiments. [Step 3 report][step3] · [Phase 0 report][phase0]
 
@@ -89,13 +89,13 @@ For the next review, record the commit, environment and benchmark invocation alo
 
 [step3]: benchmarks-1.15-step3.md
 [phase0]: ../benchmarks-1.15-phase0.md
-[selector]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/selector-alternating.csv
-[block]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/block-compare.csv
-[edgecsv]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/prefill-gate-boundary.csv
-[formats]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/prefill-gate-q4m-q5k.csv
-[phasecsv]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block.csv
-[stages]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block-stages.csv
-[sustain]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/sustained.csv
+[selector]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/selector-alternating.csv
+[block]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/block-compare.csv
+[edgecsv]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/prefill-gate-boundary.csv
+[formats]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step3/prefill-gate-q4m-q5k.csv
+[phasecsv]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block.csv
+[stages]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block-stages.csv
+[sustain]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/sustained.csv
 [agents]: ../../AGENTS.md
 [gemm]: ../../dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/GemmF16.java
 [qgemm]: ../../dynamis-gpu-primitives/src/main/java/org/dynamisengine/gpu/primitives/QuantizedGemm.java

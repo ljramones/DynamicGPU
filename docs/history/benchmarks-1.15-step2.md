@@ -1,13 +1,13 @@
 # DynamisGPU 1.15: selector fix and the quantized-prefill experiment
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 - **Date:** 2026-11-25
 - **Branch:** `perf/1.15`:
   - the selector fix is `f3d6440`;
   - the prefill experiment is test code only, committed with this file.
 - **Machine:** Apple M4 Max, as in [benchmarks-1.15-phase0.md](../benchmarks-1.15-phase0.md).
-- **Data:** [evidence/benchmarks-1.15-step2/](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step2):
+- **Data:** [evidence/benchmarks-1.15-step2/](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step2):
   - `selector-after-fix.csv`: 116 selector and sweep cases per backend, AUTO against every forced kernel;
   - `quant-switch-m8-16.csv`: Q4K, Q5K and Q6K, SKINNY against TILED at m = 8 to 16;
   - `prefill-dequant.csv`: 240 rows, the unpack-and-GEMM sequence against quantized TILED;

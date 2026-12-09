@@ -26,13 +26,13 @@ baseline, borrowed, snapshot, snapshot, borrowed, baseline order under the host 
 Both fixtures had a 16-byte vertex stride and one draw. Lucy used 16-bit indices and RevitHouse
 used 32-bit indices. All variants produced identical layout metadata and input
 SHA-256 values. Each upload checked the resulting GPU buffer sizes, layout, index type and ranges.
-A separate Vulkan readback checked every staged byte for heap and direct buffer views with nonzero source offsets, including an aligned arena suballocation. The timings cover warm, blocking uploads on this device. [Raw samples](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/samples.csv)
+A separate Vulkan readback checked every staged byte for heap and direct buffer views with nonzero source offsets, including an aligned arena suballocation. The timings cover warm, blocking uploads on this device. [Raw samples](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/samples.csv)
 
 ## Native Metal, Vulkan and standalone activation
 
-The December 3 cross-backend run covered nine MeshForge fixtures. For each fixture the CPU endpoint is a ready host payload. The native Metal and Vulkan endpoints include completed private-buffer uploads. Both consume the same adapter's borrowed or snapshotted plan. Each source/ownership/backend configuration ran in two fresh JVMs, with 30 timed samples per fork for geometry cache hits and nine for forced OBJ rebuilds. Packed lengths and SHA-256 hashes matched in all 3,510 samples. [Median and p95 by stage](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-backends-summary.csv) · [Raw samples](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-backends.csv.gz)
+The December 3 cross-backend run covered nine MeshForge fixtures. For each fixture the CPU endpoint is a ready host payload. The native Metal and Vulkan endpoints include completed private-buffer uploads. Both consume the same adapter's borrowed or snapshotted plan. Each source/ownership/backend configuration ran in two fresh JVMs, with 30 timed samples per fork for geometry cache hits and nine for forced OBJ rebuilds. Packed lengths and SHA-256 hashes matched in all 3,510 samples. [Median and p95 by stage](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-backends-summary.csv) · [Raw samples](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-backends.csv.gz)
 
-With both optimizations enabled, median RevitHouse cache-hit activation took 4.884 ms on CPU, 5.731 ms on Vulkan and 5.728 ms on Metal. The borrowed upload stages took 1.374 ms on Vulkan and 1.370 ms on Metal. The matrix covers nine meshes and 3,510 samples. [Production stage medians and p95](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-retired-backends-summary.csv) · [Production raw samples](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-retired-backends.csv.gz)
+With both optimizations enabled, median RevitHouse cache-hit activation took 4.884 ms on CPU, 5.731 ms on Vulkan and 5.728 ms on Metal. The borrowed upload stages took 1.374 ms on Vulkan and 1.370 ms on Metal. The matrix covers nine meshes and 3,510 samples. [Production stage medians and p95](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-retired-backends-summary.csv) · [Production raw samples](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-retired-backends.csv.gz)
 
 ### Destination reuse on Metal
 
@@ -52,7 +52,7 @@ For the direct comparison, the benchmark prepared the same bytes once and interl
 | Dragon | 0.268 | 0.270 | 0.320 | 0 → 0 |
 | RevitHouse | 1.302 | 0.833 | 0.906 | 120 → 0 |
 
-The smaller meshes fit in the normal Metal allocator pool. RevitHouse's 19.9 MB vertex buffer exceeds its 16 MiB threshold. Hardware tests verified separate contents for simultaneous live meshes, reuse for a smaller mesh, and release after executor shutdown. [Production benchmark](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/MetalDestinationControl.java) · [Raw measurements](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-production-destinations.csv.gz) · [Original allocation experiment](https://github.com/ljramones/DynamicGPU/blob/ee1e458/docs/meshforge-upload.md#destination-reuse-control)
+The smaller meshes fit in the normal Metal allocator pool. RevitHouse's 19.9 MB vertex buffer exceeds its 16 MiB threshold. Hardware tests verified separate contents for simultaneous live meshes, reuse for a smaller mesh, and release after executor shutdown. [Production benchmark](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/MetalDestinationControl.java) · [Raw measurements](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-production-destinations.csv.gz) · [Original allocation experiment](https://github.com/ljramones/DynamisGPU/blob/ee1e458/docs/meshforge-upload.md#destination-reuse-control)
 
 ### MGI and direct packing on the M4 Max
 
@@ -94,7 +94,7 @@ python3 scripts/with-benchmark-lock.py -- java -Xms1g -Xmx2g --enable-preview \
   "$fixtures/lucy.obj" "$fixtures/xyzrgb_dragon.obj" "$fixtures/RevitHouse.obj"
 ```
 
-The Vulkan ingestion runs completed for all three supported modes and all three of their fixtures. The repeated, batched and scheduling suites produced 40 scenario results. The optional meshlet rendering smoke test reported no `VK_EXT_mesh_shader` on this MoltenVK device. Its entry points now live in `dynamis-gpu-bench`. [Vulkan ingestion and scheduling measurements](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-vulkan-scenarios.txt)
+The Vulkan ingestion runs completed for all three supported modes and all three of their fixtures. The repeated, batched and scheduling suites produced 40 scenario results. The optional meshlet rendering smoke test reported no `VK_EXT_mesh_shader` on this MoltenVK device. Its entry points now live in `dynamis-gpu-bench`. [Vulkan ingestion and scheduling measurements](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/m4max-vulkan-scenarios.txt)
 
 ## Reproduce
 
@@ -118,7 +118,7 @@ PYTHON
 Set `probe` to the supplied Java source, `fixtures` to the MeshForge fixtures directory,
 and `variant` to `baseline`, `snapshot`, or `borrowed` for the corresponding checkout.
 On macOS set `VULKAN_SDK` and `VK_DRIVER_FILES` to the SDK and its MoltenVK ICD manifest.
-[Comparison harness](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/UploadComparison.java)
+[Comparison harness](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/meshforge-upload/UploadComparison.java)
 
 ```sh
 python3 scripts/with-benchmark-lock.py -- java -Xms1g -Xmx1g --enable-preview \

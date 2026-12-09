@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 step 5: short-prompt routing, sustained throughput, and the 32K decode cost
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 - **Date:** 2026-11-26
 - **Branch:** `perf/1.15` at `078ebed`, plus the test-only harness additions listed in §9 (uncommitted while measuring; committed locally afterwards, not pushed). No library
@@ -9,7 +9,7 @@ Raw evidence links open the matching member at the archive tag. To rerun command
 - **Machine:** Apple M4 Max, macOS 27.0.1, JDK 25.0.4, Maven 3.10.2, on AC power. Backends: Metal, and MoltenVK
   through Vulkan SDK 1.4.341.0.
 - **Plan:** [benchmarks-1.15-step5-test-plan.md](benchmarks-1.15-step5-test-plan.md)
-- **Data:** [evidence/benchmarks-1.15-step5/](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step5). The raw XML and Maven logs are in the
+- **Data:** [evidence/benchmarks-1.15-step5/](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step5). The raw XML and Maven logs are in the
   run directories (§10).
 
 Labels: **Measured** means in the evidence; **Derived** means computed from it; **Proposal** is not implemented.

@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 step 6: dense selector repair, quantized SKINNY composites, an hour on AC, and decode attribution
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 - **Date:** 2026-11-26/27 (UTC). GPU stages ran 23:26 to 04:50 UTC (5 h 24 min, 23:26:15–04:50:25, one GPU job at a time); the offline §1 rescoring and the
   grid freeze came first (grids frozen 23:23:57 UTC).
@@ -20,7 +20,7 @@ Raw evidence links open the matching member at the archive tag. To rerun command
   lock. The battery was at 80% and charging when segment 1 (the soak) started and "AC attached; not charging" from
   segment 2. Backends: Metal and MoltenVK (Vulkan SDK 1.4.341.0).
 - **Plan:** [benchmarks-1.15-step6-test-plan.md](benchmarks-1.15-step6-test-plan.md).
-  **Data:** [evidence/benchmarks-1.15-step6/](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step6) (README there). Full attempts, Maven
+  **Data:** [evidence/benchmarks-1.15-step6/](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step6) (README there). Full attempts, Maven
   logs and Surefire XML: `DynamisGPU-step6-runs/run-20261126/` beside the checkout, indexed by stage and attempt in
   `raw/index.csv`.
 

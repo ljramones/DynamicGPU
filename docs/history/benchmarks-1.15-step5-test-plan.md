@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 Step 5 unattended M4 Max test plan
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 **For Claude Code.** Run this plan from the local DynamisGPU checkout, starting with `perf/1.15` at `078ebed` or its verified successor. Larry will leave the Mac idle. Own the run through the written findings. Make routine test-harness changes, resolve recoverable failures, and proceed with independent stages if one is blocked. This is a measurement assignment. Use benchmark-only candidate routing and preserve the existing public precision defaults. Leave production changes, merging and publishing for Larry’s decision.
 
@@ -78,8 +78,8 @@ Implement an opt-in **test entry** for the table below. At `078ebed`, `perf.only
 
 [review]: benchmarks-1.15-step4-review.md
 [s4]: benchmarks-1.15-step4.md
-[block]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare.csv
-[decode]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block.csv
+[block]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step4/block-compare.csv
+[decode]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-phase0/block.csv
 [phase0]: ../benchmarks-1.15-phase0.md
 [agents]: ../../AGENTS.md
 [probe]: ../../dynamis-gpu-primitives/src/test/java/org/dynamisengine/gpu/primitives/PerfProbeConformance.java

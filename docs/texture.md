@@ -45,7 +45,7 @@ The following observations use DynamisGPU main at `67b190e`.
 
 `CapabilityTierConformance.int64ArithmeticWraps` checks the wrapped 64-bit multiply, add, shift
 and XOR results. The hardware suite logs below each contain `tier INT64: ran int64_arith` and
-passed the element checks. [Baseline main CI, including fidelity and validation](https://github.com/ljramones/DynamicGPU/actions/runs/47685224824)
+passed the element checks. [Baseline main CI, including fidelity and validation](https://github.com/ljramones/DynamisGPU/actions/runs/47685224824)
 
 | Driver | Reported data type | Fidelity | Validation |
 |---|---|---|---|
@@ -104,7 +104,7 @@ out-of-range rule explicit.
 Native Metal, MoltenVK and lavapipe matched the CPU oracle for 36 source interpretations,
 84 shape/filter/edge/weight combinations, and 20 coverage and normal cases. The square-root probe
 checked 24,754 radicands. Each of the three local drivers compared 5,100,273,360 bytes on the
-twelve-image corpus. [GPU conformance workflow](https://github.com/ljramones/DynamicGPU/actions/runs/47869800061)
+twelve-image corpus. [GPU conformance workflow](https://github.com/ljramones/DynamisGPU/actions/runs/47869800061)
 
 [Integer arithmetic specification](https://github.com/ljramones/DynamisTexture/blob/v0.2.0/docs/mip-arithmetic.md) ·
 [Corpus counts and reproduction](benchmarks/texture-mips-2026-12-07.md) ·

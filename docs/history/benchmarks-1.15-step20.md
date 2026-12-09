@@ -1,6 +1,6 @@
 # Step 20 · Sustained decode on the M4 Max
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 **Decision.** On the qualified 40-core M4 Max, enable exact attention at 24,575–24,702 visible keys. The selected runtime is commit `e07420a8`. The original shader, FP16 KV representation and precision contract are identical to Step 19.
 
@@ -16,7 +16,7 @@ The same resident Llama 3.1 8B Instruct Q4_K_M checkpoint produced all 128,256 F
 | 32K independent | 512 | 31.43 | 32.41 | 36.39 | 89.1% | 0.322 | +494 | 2/8 |
 | 24K independent | 128 | 35.12 | 35.98 | 40.12 | 89.7% | 0.095 | +87 | 2/8 |
 
-Both NNJava packages use exact attention on the first 128 calls at 32K. All later windows compare the experimental selector with the deployed ordinary attention path. Each workload was timed in eight matched blocks across two fresh sets of three resident processes. Every measured response immediately followed a same-arm warm response. [Frozen complete-model protocol](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/protocol.md)
+Both NNJava packages use exact attention on the first 128 calls at 32K. All later windows compare the experimental selector with the deployed ordinary attention path. Each workload was timed in eight matched blocks across two fresh sets of three resident processes. Every measured response immediately followed a same-arm warm response. [Frozen complete-model protocol](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/protocol.md)
 
 | Fixture | Calls | Step 19 ms/token | Extended ms/token | Native ms/token | Paired ms saved/token | Wins | Means by fresh set |
 |---|---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ The combined 32K rule required independent confirmation on both prompts. On the 
 | 32K independent | 513 | 0 | 0 | 513/513 | 512/513 | 0.001017 | 0.00198 |
 | 24K independent | 129 | 0 | 0 | 129/129 | 129/129 | 0.000355 | 0.00700 |
 
-The independent 512-token continuation shares a longest span of six tokens with its occupied prefix. The original 512-token continuation already occurs in full at offset 1,837. At independent position 33,048, native ranked token 439 first by a margin of 0.00501. Stock and candidate both ranked token 832 first. KL was 0.000390 and the frozen native agreement criteria passed. Every candidate capture used the frozen sequence. The normal API returned all logits, and the compact evidence contains per-position hashes, native KL, RMS error, largest absolute error and top-token decisions. [Fixture token ledgers](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/fixtures)
+The independent 512-token continuation shares a longest span of six tokens with its occupied prefix. The original 512-token continuation already occurs in full at offset 1,837. At independent position 33,048, native ranked token 439 first by a margin of 0.00501. Stock and candidate both ranked token 832 first. KL was 0.000390 and the frozen native agreement criteria passed. Every candidate capture used the frozen sequence. The normal API returned all logits, and the compact evidence contains per-position hashes, native KL, RMS error, largest absolute error and top-token decisions. [Fixture token ledgers](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/fixtures)
 
 An instrumented Metal bridge tagged the compiled function when its pipeline was created. On each live dispatch it checked the bound pipeline, command label, FP16 geometry, visible key count, split parameters and workgroup grid. Each output hash had to match the ordinary packaged capture. Auditing ran outside timing.
 
@@ -129,7 +129,7 @@ The narrower package was traced separately after its own timing confirmation and
 | 32K independent | 513 | 4096 | 12288 |
 | 24K independent | 129 | 4096 | 0 |
 
-The isolated check compared 10,551,296 FP16 outputs per package with an independent FP64 reference and stock, using linear and fragmented physical pages across two seeds. The replay test covered 56 public recording comparisons and 6 raw dispatch parameter mutations. [Isolated and replay evidence](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/kernels/results)
+The isolated check compared 10,551,296 FP16 outputs per package with an independent FP64 reference and stock, using linear and fragmented physical pages across two seeds. The replay test covered 56 public recording comparisons and 6 raw dispatch parameter mutations. [Isolated and replay evidence](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/kernels/results)
 
 ## 4K-only and mixed-depth schedules
 
@@ -141,7 +141,7 @@ Both schedules used the deployed Step 19 package and matched full-vocabulary 128
 | mixed | 4096 | 52.24 | 59.61 | 87.6% | 2.368 | 0.504 |
 | mixed | 32768 | 31.16 | 34.69 | 89.8% | 3.272 | 0.069 |
 
-The sparse role profiles and their ordinary timing brackets are reported separately. Only comparable groups with sufficient sampling can support a candidate for a future 4K trial. [4K timings, profiles and role-level findings](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/depth/findings.md)
+The sparse role profiles and their ordinary timing brackets are reported separately. Only comparable groups with sufficient sampling can support a candidate for a future 4K trial. [4K timings, profiles and role-level findings](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/depth/findings.md)
 
 | 4K mathematical group | NNJava GPU ms/token | llama.cpp GPU ms/token | NNJava excess ms/token | Comparable scope |
 |---|---|---|---|---|
@@ -162,9 +162,9 @@ The conditional 64-token page-index experiment depended on confirmation of the e
 
 ## Validation and evidence
 
-Every GPU job held the shared hardware lock. The first original-prompt attempt exited before timing because its thermal logger was missing. The helper was restored, and the run was restarted from fresh processes. Both attempts and their exit codes are archived. The combined candidate passed portable, Metal, MoltenVK, lavapipe and cross-backend conformance. Where a subset was selected, its own source revision also required all five profiles. Performance figures apply to the tested Llama 3.1 8B Instruct Q4_K_M checkpoint, 40-core M4 Max and specified inputs. The evidence contains package seals, raw per-call timing ledgers, source patches, replay receipts and the individual conformance exit codes. [Evidence manifest](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/SHA256SUMS)
+Every GPU job held the shared hardware lock. The first original-prompt attempt exited before timing because its thermal logger was missing. The helper was restored, and the run was restarted from fresh processes. Both attempts and their exit codes are archived. The combined candidate passed portable, Metal, MoltenVK, lavapipe and cross-backend conformance. Where a subset was selected, its own source revision also required all five profiles. Performance figures apply to the tested Llama 3.1 8B Instruct Q4_K_M checkpoint, 40-core M4 Max and specified inputs. The evidence contains package seals, raw per-call timing ledgers, source patches, replay receipts and the individual conformance exit codes. [Evidence manifest](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/SHA256SUMS)
 
-The selected primitives JAR has SHA-256 `7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5`. Its selector class matched the Maven build of the qualified source byte for byte. [Package and individual test receipts](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/kernels/results/verified-selection.json)
+The selected primitives JAR has SHA-256 `7504a420daef9a73166d67cf60dbc2b936f023a6a57a0699a08e7112236713d5`. Its selector class matched the Maven build of the qualified source byte for byte. [Package and individual test receipts](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/kernels/results/verified-selection.json)
 
 | Selected-source suite | Reported tests | Skipped by profile | Failures | Errors |
 |---|---|---|---|---|
@@ -174,4 +174,4 @@ The selected primitives JAR has SHA-256 `7504a420daef9a73166d67cf60dbc2b936f023a
 | lavapipe | 192 | 19 | 0 | 0 |
 | cross | 4 | 0 | 0 | 0 |
 
-To recompute the comparisons, use the eight paired blocks in each fixture’s `pairs.csv` and the four fresh pairs in each confirmation attempt. Positive paired savings mean that the candidate finished sooner. The order, complete wall time and all per-call durations are available alongside the full-vector hashes. The local raw archive includes each underlying FP32 vector and native timing log. [Initial model runs](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/results) · [Fresh confirmations](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/confirmations) · [Selection and package provenance](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/runs/selection.json)
+To recompute the comparisons, use the eight paired blocks in each fixture’s `pairs.csv` and the four fresh pairs in each confirmation attempt. Positive paired savings mean that the candidate finished sooner. The order, complete wall time and all per-call durations are available alongside the full-vector hashes. The local raw archive includes each underlying FP32 vector and native timing log. [Initial model runs](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/results) · [Fresh confirmations](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step20/model/confirmations) · [Selection and package provenance](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step20/runs/selection.json)

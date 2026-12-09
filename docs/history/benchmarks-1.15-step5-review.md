@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 Step 5 independent review
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 Reviewed local `perf/1.15` at `f8fb938`, including the test harness at `358e851`, the serial-run evidence and the two subsequent web reviews. This is a review of existing measurements. [Step 5 report][report] · [Run manifest][manifest] · [Conformance results][tests]
 
@@ -59,21 +59,21 @@ Design the explicit permission to reconstruct weights in FP16 now. Require finit
 **Order of work:** fix the evidence and the dense selector, test the batched/split quantized control and shape-specific Q6K correction, then freeze opt-in cutoffs against the winners. Acquire the real-model baseline when its checkpoint is available. Use a longer soak to answer the sustained-performance question independently of those changes.
 
 [report]: benchmarks-1.15-step5.md
-[manifest]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/manifest.jsonl
-[tests]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/conformance.txt
-[routed]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routed-stack-raw-pass.csv
-[stackdata]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/stack-raw-pass.csv
-[soak]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/soak-summary.md
-[soakraw]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/soak-raw.csv.gz
-[stages]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/decode-stages.txt
-[trace]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/decode-raw-pass.csv
-[env]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/environment.json
-[held]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/heldout-summary.csv
-[analyzer]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/analysis/route.py
-[matrix]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routing-matrix.csv
-[validation]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/validation-matrix.csv
-[frozen]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/frozen-decisions.md
-[rawroute]: https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routing-raw-product.csv.gz
+[manifest]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/manifest.jsonl
+[tests]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/conformance.txt
+[routed]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routed-stack-raw-pass.csv
+[stackdata]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/stack-raw-pass.csv
+[soak]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/soak-summary.md
+[soakraw]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/soak-raw.csv.gz
+[stages]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/decode-stages.txt
+[trace]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/decode-raw-pass.csv
+[env]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/environment.json
+[held]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/heldout-summary.csv
+[analyzer]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/analysis/route.py
+[matrix]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routing-matrix.csv
+[validation]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/validation-matrix.csv
+[frozen]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/frozen-decisions.md
+[rawroute]: https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step5/routing-raw-product.csv.gz
 [step2]: benchmarks-1.15-step2.md
 [stream]: ../benchmarks-1.14.1.md
 [prior]: benchmarks-1.15-step3-review.md

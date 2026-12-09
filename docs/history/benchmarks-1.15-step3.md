@@ -1,11 +1,11 @@
 # DynamisGPU 1.15: selector repair, FP16 unpack, and the quantized-prefill gates
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 - **Date:** 2026-11-25
 - **Branch:** `perf/1.15`
 - **Machine:** Apple M4 Max, as in [benchmarks-1.15-phase0.md](../benchmarks-1.15-phase0.md)
-- **Data:** [evidence/benchmarks-1.15-step3/](https://github.com/ljramones/DynamicGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step3), all on both backends:
+- **Data:** [evidence/benchmarks-1.15-step3/](https://github.com/ljramones/DynamisGPU/tree/evidence-1.15/docs/evidence/benchmarks-1.15-step3), all on both backends:
 
 | File | What it holds |
 |---|---|

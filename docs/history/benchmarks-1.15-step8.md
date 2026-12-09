@@ -1,6 +1,6 @@
 # DynamisGPU 1.15 Step 8 — short-prompt Q6K and ordinary Metal decode
 
-Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamicGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
+Raw evidence links open the matching member at the archive tag. To rerun commands that use `docs/evidence/`, extract the [evidence ZIP](https://github.com/ljramones/DynamisGPU/releases/download/evidence-1.15/dynamisgpu-evidence-1.15.zip) at the repository root.
 
 The two experiments use different workloads. The Q6K selector serves products with 14–16 activation rows. The Metal host experiment follows one token through a synthetic 32-layer Q4K stack at a fixed 4K context. The host experiment reuses one physical layer's weights. Its output is a hidden state, and the run includes neither a vocabulary projection nor token sampling.
 
@@ -91,4 +91,4 @@ The 12 completed queue stages and the first rejected host attempt are archived w
 - Retain the dense FP16 selector candidate for further qualification around transposed-B batch two and five-row ordinary-B products. The Step 7 down-projection shuffle saved 1.3% and won 8/12 on Metal, below the adoption gate.
 - For NNJava versus llama.cpp, compare teacher-forced logits on identical checkpoints and tokens, then time decode at matched context depths. The fixed-position stack tests the Java GPU entry point without those model dependencies.
 
-[Step 7 report](benchmarks-1.15-step7.md) · [Step 8 evidence and reproduction instructions](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step8/README.md)
+[Step 7 report](benchmarks-1.15-step7.md) · [Step 8 evidence and reproduction instructions](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/benchmarks-1.15-step8/README.md)
