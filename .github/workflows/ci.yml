@@ -25,7 +25,9 @@ jobs:
       - name: Verify benchmark serialization across runner temp directories
         run: python3 scripts/test_benchmark_lock.py
       - name: Every Apple GPU command waits for the shared GPU lock
-        run: python3 scripts/check-gpu-steps-locked.py .github/workflows/ci.yml
+        run: |
+          python3 scripts/test_check_gpu_steps_locked.py
+          python3 scripts/check-gpu-steps-locked.py .github/workflows/ci.yml
       - name: Check production adapter routing
         run: python3 scripts/check-adapter-routing.py
       - name: Check CPU library adapter dependencies
