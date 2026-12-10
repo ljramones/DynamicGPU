@@ -130,7 +130,24 @@ public final class ComputeDevice implements GpuDevice {
                 && layout.buffers().stream().allMatch(b -> b.slot() < caps.maxBufferBindings()), "Buffer binding slots exceed device limit");
         require(layout.parameterSlot() <= caps.maxBufferBindings(), "Parameter binding slot exceeds device limit");
         caps.validateGroups(descriptor.localSize(), new Dimensions(1, 1, 1));
-        return new Pipeline(new Resource(driver.pipeline(descriptor), driver::releasePipeline), descriptor);
+        var pipeline = new Pipeline(new Resource(driver.pipeline(descriptor), driver::releasePipeline), descriptor);
+        // The group-shared (threadgroup) memory the compiled kernel declares, plus any requested at dispatch (none: the
+        // API has no dynamic group-shared memory yet), must fit the device. Metal runs an over-budget kernel anyway unless
+        // its API validation layer is on, so this check is made here, for every backend, when the size is known.
+        long declared;
+        try {
+            declared = pipeline.limits().groupSharedBytes();
+        } catch (RuntimeException | Error failure) {
+            pipeline.close();
+            throw failure;
+        }
+        long dynamic = 0;
+        if (declared >= 0 && declared + dynamic > caps.maxGroupSharedBytes()) {
+            pipeline.close();
+            throw new ComputeException(RESOURCE_EXHAUSTED, "Kernel " + descriptor.entryPoint() + " declares " + declared
+                    + " bytes of group-shared memory; " + adapter.name() + " allows " + caps.maxGroupSharedBytes());
+        }
+        return pipeline;
     }
     @Override public GpuCommandEncoder encoder() { check(); return new Encoder(); }
     @Override public GpuFence fence() { check(); return new Fence(driver.fence()); }
