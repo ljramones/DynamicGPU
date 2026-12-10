@@ -86,8 +86,10 @@ public final class KernelVariants {
             try {
                 pipeline = device.pipeline(descriptor);
             } catch (ComputeException e) {
-                boolean creationFailure = vulkan && (e.code() == ComputeException.Code.NATIVE_ERROR
-                        || e.code() == ComputeException.Code.RESOURCE_EXHAUSTED);
+                // RESOURCE_EXHAUSTED: the compiled kernel's group-shared memory doesn't fit (checked at creation on every
+                // backend), so the next, smaller variant is tried.
+                boolean creationFailure = (vulkan && e.code() == ComputeException.Code.NATIVE_ERROR)
+                        || e.code() == ComputeException.Code.RESOURCE_EXHAUSTED;
                 if (!creationFailure && e.code() != ComputeException.Code.UNSUPPORTED) throw e;
                 if (vulkan) failures.put(descriptor, e.getMessage());
                 rejected.add(descriptor.kernel().name() + " (" + e.getMessage() + ")");
