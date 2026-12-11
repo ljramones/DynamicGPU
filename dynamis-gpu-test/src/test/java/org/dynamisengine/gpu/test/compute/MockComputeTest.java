@@ -97,6 +97,47 @@ class MockComputeTest extends CapabilityTierConformance {
         }
     }
 
+    @Test void pipelinesOverTheGroupSharedMemoryLimitFailAtCreation() {
+        var driver = new MockComputeProvider.MockDriver();
+        var layout = new BindingLayout(List.of(), 0);
+        var descriptor = new PipelineDescriptor(new KernelBundle("big", "1", kernel().executables()), "vector_add", layout,
+                new Dimensions(64, 1, 1), Map.of(), Set.of(), Set.of());
+        try (var dev = new MockComputeProvider(driver).adapters().getFirst().open()) {
+            long max = dev.capabilities().maxGroupSharedBytes();
+            driver.compiledLimits.put("big", new PipelineLimits(256, 32, max + 1, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE));
+            var over = assertThrows(ComputeException.class, () -> dev.pipeline(descriptor));
+            assertEquals(ComputeException.Code.RESOURCE_EXHAUSTED, over.code());
+            assertTrue(over.getMessage().contains(String.valueOf(max + 1)), over.getMessage());
+            assertEquals(1, driver.pipelinesReleased, "the over-budget native pipeline is released");
+            driver.compiledLimits.put("big", new PipelineLimits(256, 32, max, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE));
+            try (var fits = dev.pipeline(descriptor)) { assertEquals(max, fits.limits().groupSharedBytes()); }
+            driver.compiledLimits.put("big", new PipelineLimits(256, 32, -1, PipelineLimits.SharedMemorySource.UNKNOWN));
+            try (var unknown = dev.pipeline(descriptor)) { assertEquals(-1, unknown.limits().groupSharedBytes()); }
+        }
+    }
+
+    @Test void stagingRecordsEverySubstitution() {
+        var driver = new MockComputeProvider.MockDriver();
+        var layout = new BindingLayout(List.of(), 0);
+        var big = new PipelineDescriptor(new KernelBundle("staged-big", "1", kernel().executables()), "vector_add", layout,
+                new Dimensions(64, 1, 1), Map.of(), Set.of(), Set.of());
+        var small = new PipelineDescriptor(new KernelBundle("staged-small", "1", kernel().executables()), "vector_add", layout,
+                new Dimensions(64, 1, 1), Map.of(), Set.of(), Set.of());
+        try (var dev = new MockComputeProvider(driver).adapters().getFirst().open()) {
+            long max = dev.capabilities().maxGroupSharedBytes();
+            driver.compiledLimits.put("staged-big", new PipelineLimits(256, 32, max + 1, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE));
+            driver.compiledLimits.put("staged-small", new PipelineLimits(256, 32, max / 2, PipelineLimits.SharedMemorySource.COMPILED_PIPELINE));
+            try (var chosen = org.dynamisengine.gpu.api.compute.kit.KernelVariants.staging(big, small).compile(dev)) {
+                assertEquals("staged-small", chosen.descriptor().kernel().name());
+            }
+            var events = org.dynamisengine.gpu.api.compute.kit.KernelVariants.creationFallbacks(dev);
+            assertEquals(1, events.size(), events.toString());
+            assertEquals("staged-big", events.getFirst().preferred());
+            assertEquals("staged-small", events.getFirst().selected());
+            assertTrue(events.getFirst().reason().contains(String.valueOf(max + 1)), events.getFirst().reason());
+        }
+    }
+
     @Test void externalDrawAndPendingSubmissionReleaseEachOwnerExactlyOnce() {
         var driver = new MockComputeProvider.MockDriver();
         try (var local = new MockComputeProvider(driver).adapters().getFirst().open()) {
