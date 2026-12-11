@@ -41,7 +41,11 @@ public final class KernelVariants {
         return new KernelVariants(List.of(preferred), true);
     }
 
-    /** A preferred implementation failed creation and a lower-priority implementation was selected. */
+    /**
+     * A preferred implementation was not used and a lower-priority one was selected: its creation failed, or its compiled
+     * group-shared memory doesn't fit the device (under Metal shader validation, the instrumented size, about twice the
+     * kernel's). Recorded on every backend, so a run that substitutes a variant says so.
+     */
     public record CreationFallback(String preferred, String selected, String reason) {}
     private static final Map<GpuDevice, Map<String, CreationFallback>> FALLBACKS = new WeakHashMap<>();
     private static final System.Logger LOG = System.getLogger(KernelVariants.class.getName());
@@ -56,8 +60,13 @@ public final class KernelVariants {
         var event = new CreationFallback(failed.kernel().name(), used.kernel().name(), reason);
         String key = failed.cacheIdentity(device.adapter().backend(), device.adapter().id());
         if (events.putIfAbsent(key, event) == null)
-            LOG.log(System.Logger.Level.WARNING, "Staging pipeline {0} failed creation on {1}; using {2}. {3}",
+            LOG.log(System.Logger.Level.WARNING, "Staging pipeline {0} was not used on {1}; using {2}. {3}",
                     event.preferred(), device.adapter().id(), event.selected(), event.reason());
+    }
+
+    private static String validationNote(GpuDevice device) {
+        return device.adapter().backend() == Backend.METAL && "1".equals(System.getenv("MTL_SHADER_VALIDATION"))
+                ? " (Metal shader validation is on: it instruments the kernel and about doubles its group-shared memory)" : "";
     }
 
     public GpuComputePipeline compile(GpuDevice device) {
@@ -79,6 +88,7 @@ public final class KernelVariants {
                 }
                 if (declared > limit) {
                     rejected.add(descriptor.kernel().name() + " (declares " + declared + " bytes)");
+                    failures.put(descriptor, "declares " + declared + " bytes of group-shared memory; the device allows " + limit);
                     continue;
                 }
             }
@@ -91,7 +101,7 @@ public final class KernelVariants {
                 boolean creationFailure = (vulkan && e.code() == ComputeException.Code.NATIVE_ERROR)
                         || e.code() == ComputeException.Code.RESOURCE_EXHAUSTED;
                 if (!creationFailure && e.code() != ComputeException.Code.UNSUPPORTED) throw e;
-                if (vulkan) failures.put(descriptor, e.getMessage());
+                failures.put(descriptor, e.getMessage() + validationNote(device));
                 rejected.add(descriptor.kernel().name() + " (" + e.getMessage() + ")");
                 continue;
             }
@@ -106,6 +116,8 @@ public final class KernelVariants {
                     return pipeline;
                 }
                 rejected.add(descriptor.kernel().name() + " (" + caps.groupSharedBytes() + " bytes, " + caps.sharedMemorySource() + ")");
+                failures.put(descriptor, "the compiled pipeline needs " + caps.groupSharedBytes() + " bytes of group-shared memory ("
+                        + caps.sharedMemorySource() + "); the device allows " + limit + validationNote(device));
             } finally {
                 if (!selected) pipeline.close();
             }
